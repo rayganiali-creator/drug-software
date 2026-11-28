@@ -14,7 +14,7 @@ class DemoBanner extends StatelessWidget {
     final c = context.colors;
     // Persistent chrome: cap text scaling so it cannot take over small screens.
     return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 2.0,
+      maxScaleFactor: 1.3,
       child: Semantics(
         container: true,
         child: Container(
