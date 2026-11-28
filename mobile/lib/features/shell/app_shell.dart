@@ -64,6 +64,10 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final navScale = MediaQuery.textScalerOf(context).scale(11) / 11;
+    final navHeight = (LayoutTokens.bottomNavHeight +
+            ((navScale - 1).clamp(0, 1) * 32))
+        .toDouble();
     return Semantics(
       key: const Key('bottom-bar'),
       container: true,
@@ -79,7 +83,7 @@ class _BottomBar extends StatelessWidget {
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: 2.0,
             child: SizedBox(
-              height: LayoutTokens.bottomNavHeight,
+              height: navHeight,
               child: Row(
                 children: [
                   for (var i = 0; i < _dests.length; i++)
