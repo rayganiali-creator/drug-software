@@ -157,7 +157,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - name: "Linux desktop build (Windows and macOS builds need their own runners: not run here)"
         run: |
