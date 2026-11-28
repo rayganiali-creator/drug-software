@@ -86,3 +86,4 @@ await page.screenshot({ path: `${out}/industry-insights.png`, fullPage: true });
 await browser.close();
 if (process.exitCode) process.exit(process.exitCode);
 console.log("Industry aggregate API and browser checks passed.");
+
