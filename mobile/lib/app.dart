@@ -87,6 +87,9 @@ class _MultipliedTextScaler extends TextScaler {
   double scale(double fontSize) => base.scale(fontSize) * factor;
 
   @override
+  double get textScaleFactor => scale(14) / 14;
+
+  @override
   bool operator ==(Object other) =>
       other is _MultipliedTextScaler &&
       other.base == base &&
