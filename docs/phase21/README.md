@@ -54,6 +54,20 @@ This phase does not add clinical rules, mark demonstration rules as approved, us
 - The latest observed GitHub CI run passed on an earlier commit. Current tests, local integration execution and hosted deployments have not been verified in this phase.
 - Phase 11 already defines integration modes and fail-closed adapters. This phase checks that those boundaries support the intended host/provider configuration without duplicating them.
 
+## Route and configuration inspection
+
+| Scenario step | Existing implementation | Phase 21 verification |
+|---|---|---|
+| Patient submits an adverse-event report | `web/scripts/phase9-qa.mjs` logs in as `demo-patient` and creates a report through the API | Reuse the real API setup and assert the record is persisted and remains `NotSubmitted` |
+| Professional review | The same script reviews the report as `demo-physician` and checks that an unrelated physician receives 403 | Extend the scenario to verify the intended queue and browser review view, preserving consent and relationship checks |
+| Pharmacy workflows | `web/scripts/phase10-qa.mjs` checks pharmacy safety events and product concerns through the real API | Keep these as separate flows unless the company presentation needs them |
+| Browser smoke checks | `web/scripts/flow.mjs` exercises assistant, patient-home and role boundaries, but seeds a browser-only demo session | It does not prove that the browser journey uses the real API or the report created by the API test |
+| API configuration | `web/src/api.ts` reads `VITE_API_BASE_URL` at build time; `ApiBackend` uses that shared value | Different hosts can be selected without feature-code changes, but a different web host currently requires a new build |
+| Mobile API configuration | Flutter receives `API_BASE_URL` through a build definition | A different mobile host currently requires rebuilding the app with the new definition |
+| AI configuration | Backend `Ai:Provider` selects Disabled, Mock, External or Local; secrets remain server-side and External is gated | Verify that switching provider configuration does not change web/mobile workflows; no real provider is enabled in this phase |
+
+**Finding:** the repository already supports endpoint selection at build/deployment time and has real-API QA scripts. It does not yet demonstrate a single browser-to-API end-to-end run, or switching the API host at runtime without rebuilding the web/mobile artifacts. Phase 21 must either implement runtime host configuration or document and verify a safe per-environment build/release process. This decision is part of the readiness work because the intended server/API has not yet been selected.
+
 ## Work sequence
 
 1. Map the scenario to existing routes, API endpoints, permissions, seed data and tests.
