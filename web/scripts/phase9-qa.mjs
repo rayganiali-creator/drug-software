@@ -61,7 +61,29 @@ for (const locale of ["en", "fa"]) for (const theme of ["light", "dark"]) for (c
     await ctx.addInitScript(([l, t]) => { localStorage.setItem("ms.locale", l); localStorage.setItem("ms.theme", t); }, [locale, theme]);
     const page = await ctx.newPage();
     await page.goto(base + "/login", { waitUntil: "networkidle" });
-    await page.locator(`[data-account-id="${account}"]`).click();
+    const accountSelector = `[data-account-id="${account}"]`;
+    try {
+      await page.locator(accountSelector).waitFor({ state: "visible", timeout: 10000 });
+    } catch (error) {
+      const diagnostics = await page.evaluate(async () => {
+        let api;
+        try {
+          const response = await fetch("http://localhost:5080/auth/demo-accounts");
+          api = { status: response.status, body: await response.text() };
+        } catch (cause) {
+          api = { error: String(cause) };
+        }
+        return {
+          url: location.href,
+          accountIds: [...document.querySelectorAll("[data-account-id]")].map((button) => button.getAttribute("data-account-id")),
+          body: document.body.innerText,
+          api,
+        };
+      });
+      console.error("Login account selector diagnostics:", JSON.stringify(diagnostics));
+      throw error;
+    }
+    await page.locator(accountSelector).click();
     await page.waitForURL(urlGlob);
     return page;
   };
