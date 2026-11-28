@@ -67,7 +67,7 @@ await context.addInitScript(() => {
 });
 const page = await context.newPage();
 await page.goto(`${base}/login`, { waitUntil: "networkidle" });
-await page.getByRole("button", { name: /Sign in as DEMO Industry User/ }).click();
+await page.locator('[data-account-id="demo-industry"]').click();
 await page.waitForURL("**/app/industry");
 const apiResponse = page.waitForResponse((item) =>
   item.url().includes("/industry/insights") && item.request().method() === "GET",
