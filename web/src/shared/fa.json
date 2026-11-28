@@ -2054,5 +2054,15 @@
   "ph.filter.text": "جست‌وجو در متن",
   "ph.filter.none": "چیزی با این فیلتر نمی‌خواند.",
   "adr.filter.text": "جست‌وجو در متن",
-  "adr.filter.none": "چیزی با این جست‌وجو نمی‌خواند."
+  "adr.filter.none": "چیزی با این جست‌وجو نمی‌خواند.",
+  "profile.palette": "رنگ‌بندی",
+  "profile.palette.teal": "فیروزه‌ای",
+  "profile.palette.blue": "آبی",
+  "profile.palette.sage": "سبز زیتونی",
+  "profile.palette.plum": "بنفش",
+  "profile.fontSize": "اندازهٔ نوشته",
+  "profile.fontSize.small": "کوچک",
+  "profile.fontSize.standard": "معمولی",
+  "profile.fontSize.large": "بزرگ",
+  "profile.fontSize.extraLarge": "خیلی بزرگ"
 }
