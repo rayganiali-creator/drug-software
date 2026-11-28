@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: phase21-${{ github.head_ref || github.ref }}
+  group: phase21-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
