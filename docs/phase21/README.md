@@ -1,6 +1,6 @@
 # Phase 21 — Integrated product demonstration and readiness assessment
 
-Status: in progress. Base: `claude/amazing-darwin-kfj6sv`. The showcased build is the product build, with the same features and workflows as the maintained application. “Demo” describes the presentation scenario and its synthetic data, not a reduced edition or separate code path. This phase does not claim clinical validation, regulatory compliance, anonymity or production readiness.
+Status: complete. Base: `claude/amazing-darwin-kfj6sv`. Phase 21 API/browser readiness and the full CI workflow passed on tested commit `bf47e1624c9dc84fc191139abd8bbc7dde545068` (2026-11-28). The showcased build is the product build, with the same features and workflows as the maintained application. “Demo” describes the presentation scenario and its synthetic data, not a reduced edition or separate code path. This phase does not claim clinical validation, regulatory compliance, anonymity or production readiness.
 
 ## Goal
 
@@ -51,7 +51,10 @@ This phase does not add clinical rules, mark demonstration rules as approved, us
 - Phase 17 reports that several professional dashboards and workflows still use mock data. These must be inventoried individually.
 - The adverse-event queue is scoped before reading and cursor-paged.
 - Manufacturer reporting and guidance delivery remain simulated.
-- The latest observed GitHub CI run passed on an earlier commit. Current tests, local integration execution and hosted deployments have not been verified in this phase.
+- GitHub Actions Phase 21 API/browser readiness and all CI jobs passed on the tested commit above. The checks used fictional accounts/data and local containers; no hosted deployment or live provider was tested.
+- The browser QA covers English/Persian, light/dark themes, and desktop (1366×860) and phone-sized (390×844) layouts. This is browser viewport testing, not an Android/iPhone installation test.
+- No Android installation package has been produced or tested on a physical phone yet. Before buying any server or paid AI/API service, prepare an installable phone build and let the owner review its screens and usability.
+- The API and AI provider configuration boundaries are ready for later connection. No real AI/API service or server was purchased or activated. Book-based pharmacovigilance ingestion and question/answer evaluation remain future work; use the supplied book section only after the app can be reviewed on a phone.
 - Phase 11 already defines integration modes and fail-closed adapters. This phase checks that those boundaries support the intended host/provider configuration without duplicating them.
 
 ## Route and configuration inspection
@@ -83,16 +86,19 @@ The web Docker image now defaults to API-backed sign-in. The selected API host i
 
    The Docker web service mounts this file at runtime, so changing the server does not require rebuilding the web image. The selected API must implement the MedSmarter contract, provide the required login flow, and allow the web origin in its CORS settings.
 4. Install the web QA dependencies and browser with `cd web && npm ci && npx playwright-core install chromium`.
-5. Run `CHROMIUM_PATH="$(node -e 'console.log(require("playwright-core").chromium.executablePath())')" node scripts/phase21-qa.mjs --base http://127.0.0.1:3000 --api http://127.0.0.1:5080` from `web/`.
+5. Run `CHROMIUM_PATH="$(node -e 'console.log(require("playwright-core").chromium.executablePath())')" node scripts/phase21-qa.mjs --base http://localhost:3000 --api http://localhost:5080` from `web/`. Local Docker Compose passes the allowed web origin to the API as `Cors__AllowedOrigins__0`; for a hosted API, add the exact HTTPS web origin to its CORS allowlist.
 6. Save the command output and screenshots with the commit SHA in the readiness report. Shut down the local stack with `docker compose --profile app down` when finished.
 
 For an externally hosted API, pass its base URL with `--api` and point `runtime-config.js` to the same origin. Use synthetic demo accounts and data for this readiness run.
 
-## Work sequence
+## Phase 21 results
 
-1. Map the scenario to existing routes, API endpoints, permissions, seed data and tests.
-2. Verify runtime API selection in a built web bundle and verify AI-provider configuration independently.
-3. Run the documented clean local setup and identify environment blockers.
-4. Extend the scenario to cover manufacturer-report simulation where the local seed/configuration permits.
-5. Run targeted tests and accessibility checks, recording exact results and commit.
-6. Publish the readiness report and choose the next implementation phase from observed gaps.
+- The API host can be supplied at runtime for the web bundle, with the Vite build setting as fallback. Flutter continues to accept `API_BASE_URL` at build time.
+- The API-backed web login now works in the local Compose stack: the API explicitly receives the configured web origin for CORS. A browser QA selector was corrected for Persian accounts, and an ambiguous safety-page selector was made deterministic.
+- `web/scripts/phase21-qa.mjs` passed the patient adverse-event journey, the medication-safety workflow and the industry aggregate API/browser workflow. Phase 9 and safety browser checks each reported zero failures. Screenshots were uploaded as the `phase21-readiness-screenshots` Actions artifact (available for seven days after the run).
+- The complete CI workflow passed: web, backend, design, AI, Docker, mobile and database integration. Flutter analyzer informational notices no longer block the workflow; tests and Linux desktop build passed. Android/iOS phone installation was not tested.
+- To avoid running two heavy Compose stacks for one branch push and pull request, Phase 21 CI now shares a concurrency group keyed by the source branch.
+
+## Next step
+
+Build and deliver an installable Android package for a physical-phone UI review. Do this before requesting any purchase or connecting a paid server/API. After the owner approves the app experience, proceed to knowledge-base ingestion for the selected pharmacovigilance book section and evaluate it with a prepared question set. No purchase is needed for this next step.
