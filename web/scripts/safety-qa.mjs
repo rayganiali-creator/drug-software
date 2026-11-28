@@ -91,7 +91,7 @@ for (const locale of ["en", "fa"]) for (const theme of ["light", "dark"]) for (c
   await axe(p2, `${tag} rules page`);
   if (theme === "light" && vpName === "desktop") await p2.screenshot({ path: join(out, `rules-${locale}.png`), fullPage: true });
   await p2.goto(base + `/app/physician/patients/${SARA}/safety`, { waitUntil: "networkidle" });
-  await p2.locator(".sf-page").waitFor();
+  await p2.locator(".sf-page").first().waitFor();
   check(await noOverflow(p2), `${tag}: physician patient page no overflow`);
   await axe(p2, `${tag} physician page`);
   if (errors.length) check(false, `${tag}: console errors: ${[...new Set(errors)].slice(0, 3).join(" | ")}`);
