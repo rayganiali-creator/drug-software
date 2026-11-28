@@ -69,6 +69,25 @@ This phase does not add clinical rules, mark demonstration rules as approved, us
 
 **Finding:** the Phase 9 and Phase 7 QA scripts already exercise browser journeys against API-backed synthetic data, but there was no single command to run them. Phase 21 adds `web/scripts/phase21-qa.mjs`, which checks API readiness and runs those suites plus the industry aggregate API/browser check in sequence. It accepts separate web/API URLs and stores screenshots under one output directory. The web bundle supports runtime API selection through `web/public/runtime-config.js`, with build-time configuration as a fallback. Flutter still needs a rebuild when its API host changes.
 
+## Run the local presentation and readiness checks
+
+The web Docker image now defaults to API-backed sign-in. The selected API host is supplied by the mounted public runtime config; API keys and other secrets must never be placed in that file.
+
+1. Create local-only credentials with `./scripts/init-env.sh`.
+2. Start the application and its local dependencies with `docker compose --profile app up -d --build --wait`.
+3. In `web/public/runtime-config.js`, set the API origin if it differs from `http://localhost:5080`, for example:
+
+   ```js
+   window.__MEDSMARTER_CONFIG__ = { apiBaseUrl: "https://your-api.example.com" };
+   ```
+
+   The Docker web service mounts this file at runtime, so changing the server does not require rebuilding the web image. The selected API must implement the MedSmarter contract, provide the required login flow, and allow the web origin in its CORS settings.
+4. Install the web QA dependencies and browser with `cd web && npm ci && npx playwright-core install chromium`.
+5. Run `CHROMIUM_PATH="$(node -e 'console.log(require("playwright-core").chromium.executablePath())')" node scripts/phase21-qa.mjs --base http://127.0.0.1:3000 --api http://127.0.0.1:5080` from `web/`.
+6. Save the command output and screenshots with the commit SHA in the readiness report. Shut down the local stack with `docker compose --profile app down` when finished.
+
+For an externally hosted API, pass its base URL with `--api` and point `runtime-config.js` to the same origin. Use synthetic demo accounts and data for this readiness run.
+
 ## Work sequence
 
 1. Map the scenario to existing routes, API endpoints, permissions, seed data and tests.
