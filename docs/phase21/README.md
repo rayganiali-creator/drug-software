@@ -1,6 +1,6 @@
 # Phase 21 — Integrated product demonstration and readiness assessment
 
-Status: complete. Base: `claude/amazing-darwin-kfj6sv`. Phase 21 API/browser readiness and the full CI workflow passed on tested commit `bf47e1624c9dc84fc191139abd8bbc7dde545068` (2026-11-28). The showcased build is the product build, with the same features and workflows as the maintained application. “Demo” describes the presentation scenario and its synthetic data, not a reduced edition or separate code path. This phase does not claim clinical validation, regulatory compliance, anonymity or production readiness.
+Status: complete. Base: `claude/amazing-darwin-kfj6sv`. Phase 21 API/browser readiness and the full CI workflow, including Android APK build, passed on tested commit `a9ef4e6ab11d7b73c35dad3a8ed542bc34554e45` (2026-11-28). The showcased build is the product build, with the same features and workflows as the maintained application. “Demo” describes the presentation scenario and its synthetic data, not a reduced edition or separate code path. This phase does not claim clinical validation, regulatory compliance, anonymity or production readiness.
 
 ## Goal
 
@@ -53,7 +53,9 @@ This phase does not add clinical rules, mark demonstration rules as approved, us
 - Manufacturer reporting and guidance delivery remain simulated.
 - GitHub Actions Phase 21 API/browser readiness and all CI jobs passed on the tested commit above. The checks used fictional accounts/data and local containers; no hosted deployment or live provider was tested.
 - The browser QA covers English/Persian, light/dark themes, and desktop (1366×860) and phone-sized (390×844) layouts. This is browser viewport testing, not an Android/iPhone installation test.
-- No Android installation package has been produced or tested on a physical phone yet. Before buying any server or paid AI/API service, prepare an installable phone build and let the owner review its screens and usability.
+- An installable Android debug APK was built on the tested commit and uploaded as a seven-day CI artifact; it has not yet been installed on a physical phone.
+- The current Flutter app is a patient-only Phase 2 implementation. Home, medication schedule, check-in and the legacy assistant use local MockServices and fictional data; the grounded assistant, drug reference, safety and adverse-event pages call the API. The APK is for reviewing the current mobile interface, not a claim of full feature parity with the web application.
+- Before buying any server or paid AI/API service, install the APK and review its screens and usability.
 - The API and AI provider configuration boundaries are ready for later connection. No real AI/API service or server was purchased or activated. Book-based pharmacovigilance ingestion and question/answer evaluation remain future work; use the supplied book section only after the app can be reviewed on a phone.
 - Phase 11 already defines integration modes and fail-closed adapters. This phase checks that those boundaries support the intended host/provider configuration without duplicating them.
 
@@ -96,9 +98,10 @@ For an externally hosted API, pass its base URL with `--api` and point `runtime-
 - The API host can be supplied at runtime for the web bundle, with the Vite build setting as fallback. Flutter continues to accept `API_BASE_URL` at build time.
 - The API-backed web login now works in the local Compose stack: the API explicitly receives the configured web origin for CORS. A browser QA selector was corrected for Persian accounts, and an ambiguous safety-page selector was made deterministic.
 - `web/scripts/phase21-qa.mjs` passed the patient adverse-event journey, the medication-safety workflow and the industry aggregate API/browser workflow. Phase 9 and safety browser checks each reported zero failures. Screenshots were uploaded as the `phase21-readiness-screenshots` Actions artifact (available for seven days after the run).
-- The complete CI workflow passed: web, backend, design, AI, Docker, mobile and database integration. Flutter analyzer informational notices no longer block the workflow; tests and Linux desktop build passed. Android/iOS phone installation was not tested.
+- The complete CI workflow passed: web, backend, design, AI, Docker, mobile and database integration. Flutter analyzer informational notices no longer block the workflow; Flutter tests, Android APK build and Linux desktop build passed. Installation on a physical phone was not tested.
 - To avoid running two heavy Compose stacks for one branch push and pull request, Phase 21 CI now shares a concurrency group keyed by the source branch.
+- CI artifact `medsmarter-android-preview-apk` contains the installable `app-debug.apk`. It is debug-signed for direct testing and is not a Play Store release.
 
 ## Next step
 
-Build and deliver an installable Android package for a physical-phone UI review. Do this before requesting any purchase or connecting a paid server/API. After the owner approves the app experience, proceed to knowledge-base ingestion for the selected pharmacovigilance book section and evaluate it with a prepared question set. No purchase is needed for this next step.
+Install the Android preview APK on the owner's phone and collect feedback on the mobile interface. The app can be explored with synthetic data without buying or connecting a server. Then close the mobile feature and API gaps before treating it as the full product; after the owner reviews the app, continue with ingestion of the selected pharmacovigilance book section and evaluation using a prepared question set.
