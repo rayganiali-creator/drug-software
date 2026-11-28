@@ -33,16 +33,25 @@ for (const [label, value] of [["web", base], ["API", api]]) {
 }
 mkdirSync(out, { recursive: true });
 
-let readiness;
-try {
-  const response = await fetch(`${api.replace(/\/$/, "")}/health/ready`, { signal: AbortSignal.timeout(5000) });
-  readiness = await response.json();
-  if (!response.ok || readiness.status !== "Healthy") {
-    console.error(`API is reachable but not ready (HTTP ${response.status}, status ${readiness.status ?? "unknown"}).`);
-    process.exit(1);
+const readinessUrl = `${api.replace(/\/$/, "")}/health/ready`;
+let readinessError = "API is not ready yet.";
+let ready = false;
+for (let attempt = 0; attempt < 30; attempt += 1) {
+  try {
+    const response = await fetch(readinessUrl, { signal: AbortSignal.timeout(5000) });
+    const report = await response.json();
+    if (response.ok && report.status === "Healthy") {
+      ready = true;
+      break;
+    }
+    readinessError = `API returned HTTP ${response.status} with status ${report.status ?? "unknown"}.`;
+  } catch (error) {
+    readinessError = error instanceof Error ? error.message : "unknown error";
   }
-} catch (error) {
-  console.error(`API readiness check failed: ${error instanceof Error ? error.message : "unknown error"}`);
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+}
+if (!ready) {
+  console.error(`API readiness check failed after 60 seconds: ${readinessError}`);
   process.exit(1);
 }
 
