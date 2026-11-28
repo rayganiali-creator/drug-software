@@ -2054,5 +2054,15 @@
   "ph.filter.text": "Search in the text",
   "ph.filter.none": "Nothing matches this filter.",
   "adr.filter.text": "Search in the text",
-  "adr.filter.none": "Nothing matches this search."
+  "adr.filter.none": "Nothing matches this search.",
+  "profile.palette": "Color theme",
+  "profile.palette.teal": "Teal",
+  "profile.palette.blue": "Blue",
+  "profile.palette.sage": "Sage",
+  "profile.palette.plum": "Plum",
+  "profile.fontSize": "Text size",
+  "profile.fontSize.small": "Small",
+  "profile.fontSize.standard": "Regular",
+  "profile.fontSize.large": "Large",
+  "profile.fontSize.extraLarge": "Extra large"
 }

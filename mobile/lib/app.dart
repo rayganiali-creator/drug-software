@@ -40,8 +40,14 @@ class _MedSmarterAppState extends State<MedSmarterApp> {
         builder: (context, _) => MaterialApp.router(
           debugShowCheckedModeBanner: false,
           title: widget.controller.t('app.name'),
-          theme: buildTheme(Brightness.light),
-          darkTheme: buildTheme(Brightness.dark),
+          theme: buildTheme(
+            Brightness.light,
+            palette: paletteFromName(widget.controller.palette),
+          ),
+          darkTheme: buildTheme(
+            Brightness.dark,
+            palette: paletteFromName(widget.controller.palette),
+          ),
           themeMode: widget.controller.themeMode,
           locale: widget.controller.locale,
           supportedLocales: const [Locale('fa'), Locale('en')],
@@ -51,8 +57,41 @@ class _MedSmarterAppState extends State<MedSmarterApp> {
             GlobalCupertinoLocalizations.delegate,
           ],
           routerConfig: _router,
+          builder: (context, child) {
+            final media = MediaQuery.of(context);
+            return MediaQuery(
+              data: media.copyWith(
+                textScaler: _MultipliedTextScaler(
+                  media.textScaler,
+                  widget.controller.fontScale,
+                ),
+              ),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
         ),
       ),
     );
   }
+}
+
+
+/// Applies the app's font-size preference on top of the platform accessibility scaler.
+class _MultipliedTextScaler extends TextScaler {
+  const _MultipliedTextScaler(this.base, this.factor);
+
+  final TextScaler base;
+  final double factor;
+
+  @override
+  double scale(double fontSize) => base.scale(fontSize) * factor;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _MultipliedTextScaler &&
+      other.base == base &&
+      other.factor == factor;
+
+  @override
+  int get hashCode => Object.hash(base, factor);
 }

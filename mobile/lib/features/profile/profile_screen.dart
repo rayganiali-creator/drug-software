@@ -108,6 +108,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onChanged: (v) => app.setLocale(Locale(v)),
               ),
               const SizedBox(height: Space.s4),
+              Text(context.t('profile.palette'), style: context.text.label),
+              const SizedBox(height: Space.s2),
+              Wrap(
+                spacing: Space.s2,
+                runSpacing: Space.s2,
+                children: [
+                  for (final palette in AppPalette.values)
+                    ChoiceChip(
+                      avatar: CircleAvatar(
+                        radius: 8,
+                        backgroundColor: paletteSwatch(palette),
+                      ),
+                      label: Text(context.t('profile.palette.${palette.name}')),
+                      selected: app.palette == palette.name,
+                      onSelected: (_) => app.setPalette(palette.name),
+                      selectedColor: context.colors.primaryContainer,
+                    ),
+                ],
+              ),
+              const SizedBox(height: Space.s4),
+              Text(context.t('profile.fontSize'), style: context.text.label),
+              const SizedBox(height: Space.s2),
+              AppSegmented<double>(
+                label: context.t('profile.fontSize'),
+                value: app.fontScale,
+                options: {
+                  0.9: context.t('profile.fontSize.small'),
+                  1.0: context.t('profile.fontSize.standard'),
+                  1.15: context.t('profile.fontSize.large'),
+                  1.3: context.t('profile.fontSize.extraLarge'),
+                },
+                onChanged: app.setFontScale,
+              ),
+              const SizedBox(height: Space.s4),
               Text(context.t('theme.label'), style: context.text.label),
               const SizedBox(height: Space.s2),
               AppSegmented<ThemeMode>(

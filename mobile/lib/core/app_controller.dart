@@ -31,11 +31,15 @@ class AppController extends ChangeNotifier {
     required this.api,
     Locale? locale,
     ThemeMode? themeMode,
+    String? palette,
+    double? fontScale,
     SharedPreferences? prefs,
     DateTime Function()? clock,
   }) : clock = clock ?? DateTime.now,
        _locale = locale ?? const Locale('fa'),
        _themeMode = themeMode ?? ThemeMode.system,
+       _palette = _normalizePalette(palette),
+       _fontScale = _normalizeFontScale(fontScale),
        _prefs = prefs {
     auth.addListener(_syncApi);
     _syncApi();
@@ -80,9 +84,19 @@ class AppController extends ChangeNotifier {
   final DateTime Function() clock;
   Locale _locale;
   ThemeMode _themeMode;
+  String _palette;
+  double _fontScale;
+
+  static const fontScaleOptions = <double>[0.9, 1.0, 1.15, 1.3];
+  static String _normalizePalette(String? value) =>
+      const {'teal', 'blue', 'sage', 'plum'}.contains(value) ? value! : 'teal';
+  static double _normalizeFontScale(double? value) =>
+      value != null && fontScaleOptions.contains(value) ? value : 1.0;
 
   Locale get locale => _locale;
   ThemeMode get themeMode => _themeMode;
+  String get palette => _palette;
+  double get fontScale => _fontScale;
   Formatters get fmt => Formatters(_locale);
   TextDirection get textDirection =>
       _locale.languageCode == 'fa' ? TextDirection.rtl : TextDirection.ltr;
@@ -103,6 +117,22 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setPalette(String value) {
+    final next = _normalizePalette(value);
+    if (next == _palette) return;
+    _palette = next;
+    _prefs?.setString('palette', next);
+    notifyListeners();
+  }
+
+  void setFontScale(double value) {
+    final next = _normalizeFontScale(value);
+    if (next == _fontScale) return;
+    _fontScale = next;
+    _prefs?.setDouble('fontScale', next);
+    notifyListeners();
+  }
+
   static Future<AppController> create({
     AssetBundle? bundle,
     SharedPreferences? prefs,
@@ -117,6 +147,8 @@ class AppController extends ChangeNotifier {
     final data = DemoData(jsonDecode(raw) as Map<String, dynamic>);
     final lang = prefs?.getString('locale');
     final theme = prefs?.getString('theme');
+    final palette = prefs?.getString('palette');
+    final fontScale = prefs?.getDouble('fontScale');
     return AppController(
       strings: strings,
       data: data,
@@ -133,6 +165,8 @@ class AppController extends ChangeNotifier {
       themeMode:
           ThemeMode.values.where((m) => m.name == theme).firstOrNull ??
           ThemeMode.system,
+      palette: palette,
+      fontScale: fontScale,
       prefs: prefs,
     );
   }

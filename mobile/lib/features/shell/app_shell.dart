@@ -77,7 +77,7 @@ class _BottomBar extends StatelessWidget {
           top: false,
           // Labels are tiny and the bar is fixed-height: cap text scaling here only.
           child: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.2,
+            maxScaleFactor: 2.0,
             child: SizedBox(
               height: LayoutTokens.bottomNavHeight,
               child: Row(
