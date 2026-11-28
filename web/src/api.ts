@@ -5,7 +5,28 @@ export interface HealthReport {
   checks: Record<string, HealthState>;
 }
 
-export const apiBaseUrl: string = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:5080";
+declare global {
+  interface Window {
+    __MEDSMARTER_CONFIG__?: {
+      apiBaseUrl?: string;
+    };
+  }
+}
+
+export function resolveApiBaseUrl(
+  runtimeUrl: string | undefined,
+  buildTimeUrl: string | undefined,
+  fallback = "http://localhost:5080",
+): string {
+  const selectedUrl = runtimeUrl?.trim() || buildTimeUrl?.trim() || fallback;
+  return selectedUrl.replace(/\/+$/, "");
+}
+
+const runtimeApiBaseUrl = typeof window === "undefined"
+  ? undefined
+  : window.__MEDSMARTER_CONFIG__?.apiBaseUrl;
+
+export const apiBaseUrl = resolveApiBaseUrl(runtimeApiBaseUrl, import.meta.env.VITE_API_BASE_URL);
 
 /**
  * Reads the API readiness probe. A 503 still carries a valid report (which dependency is down),
