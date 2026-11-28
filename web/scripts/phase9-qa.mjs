@@ -50,7 +50,7 @@ async function axe(page, label) {
 }
 const vps = { desktop: { width: 1366, height: 860 }, phone: { width: 390, height: 844 } };
 const T = {
-  en: { patient: /DEMO Patient — Sara/, doctor: /DEMO Physician — Dr/, signal: "This record is a signal for human review. It is not proof that a medicine caused anything.", orig: "As originally reported (never edited)", asked: "P9-QA: when did the rash start?", note: "P9-QA internal note", cls: "Classification", unrev: "Persian wording not yet reviewed" },
+  en: { patient: "demo-patient", doctor: "demo-physician", signal: "This record is a signal for human review. It is not proof that a medicine caused anything.", orig: "As originally reported (never edited)", asked: "P9-QA: when did the rash start?", note: "P9-QA internal note", cls: "Classification", unrev: "Persian wording not yet reviewed" },
   fa: { patient: /دمو بیمار — سارا/, doctor: /دمو پزشک — دکتر/, signal: "این پرونده نشانه‌ای برای بازبینی انسانی است. اثبات نمی‌کند که دارویی عاملی بوده است.", orig: "همان‌طور که در آغاز گزارش شد (هرگز ویرایش نمی‌شود)", asked: "P9-QA: when did the rash start?", note: "P9-QA internal note", cls: "طبقه‌بندی", unrev: "متن فارسی هنوز بازبینی نشده است" },
 };
 for (const locale of ["en", "fa"]) for (const theme of ["light", "dark"]) for (const [vpName, vp] of Object.entries(vps)) {
@@ -61,7 +61,7 @@ for (const locale of ["en", "fa"]) for (const theme of ["light", "dark"]) for (c
     await ctx.addInitScript(([l, t]) => { localStorage.setItem("ms.locale", l); localStorage.setItem("ms.theme", t); }, [locale, theme]);
     const page = await ctx.newPage();
     await page.goto(base + "/login", { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: account }).first().click();
+    await page.locator(`[data-account-id="${account}"]`).click();
     await page.waitForURL(urlGlob);
     return page;
   };
