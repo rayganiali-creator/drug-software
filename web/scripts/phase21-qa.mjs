@@ -58,6 +58,11 @@ const checks = [
     script: "safety-qa.mjs",
     options: ["--base", base, "--out", join(out, "safety")],
   },
+  {
+    name: "industry aggregate API and browser view",
+    script: "phase21-industry-qa.mjs",
+    options: ["--base", base, "--api", api, "--out", join(out, "industry")],
+  },
 ];
 
 for (const check of checks) {
