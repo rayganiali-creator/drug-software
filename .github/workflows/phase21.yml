@@ -47,7 +47,7 @@ jobs:
         run: |
           export CHROMIUM_PATH="$(node -e 'console.log(require("playwright-core").chromium.executablePath())')"
           node scripts/phase21-qa.mjs \
-            --base http://127.0.0.1:3000 \
+            --base http://localhost:3000 \
             --api http://127.0.0.1:5080 \
             --out /tmp/phase21-shots
 
