@@ -46,7 +46,7 @@ This phase does not add clinical rules, mark demonstration rules as approved, us
 ## Initial inspection notes
 
 - The repository has local setup instructions, synthetic demo accounts, API tests and web QA scripts.
-- `VITE_API_BASE_URL` configures the web API base URL at build time. Flutter receives `API_BASE_URL` as a build definition. The phase must establish how to configure these cleanly for different presentation and hosted environments.
+- The web API can be selected at runtime through `web/public/runtime-config.js`, with `VITE_API_BASE_URL` retained as a build-time fallback. Flutter still receives `API_BASE_URL` as a build definition.
 - The backend exposes AI provider modes and an external-processing gate. The External adapter was exercised against fake HTTP handlers, not a real service. Local AI remains a placeholder.
 - Phase 17 reports that several professional dashboards and workflows still use mock data. These must be inventoried individually.
 - The adverse-event queue is scoped before reading and cursor-paged.
@@ -58,21 +58,21 @@ This phase does not add clinical rules, mark demonstration rules as approved, us
 
 | Scenario step | Existing implementation | Phase 21 verification |
 |---|---|---|
-| Patient submits an adverse-event report | `web/scripts/phase9-qa.mjs` logs in as `demo-patient` and creates a report through the API | Reuse the real API setup and assert the record is persisted and remains `NotSubmitted` |
-| Professional review | The same script reviews the report as `demo-physician` and checks that an unrelated physician receives 403 | Extend the scenario to verify the intended queue and browser review view, preserving consent and relationship checks |
+| Patient submits an adverse-event report | `web/scripts/phase9-qa.mjs` creates a report through the API, then checks the patient's browser list and detail page | Included in `web/scripts/phase21-qa.mjs`; the existing check asserts persistence and `NotSubmitted` status |
+| Professional review | The Phase 9 script adds a review note and information request through the API, checks unrelated-professional 403, then verifies the physician queue and detail page in the browser | Included through the Phase 21 runner; existing checks preserve authorization and patient/professional view separation |
 | Pharmacy workflows | `web/scripts/phase10-qa.mjs` checks pharmacy safety events and product concerns through the real API | Keep these as separate flows unless the company presentation needs them |
 | Browser smoke checks | `web/scripts/flow.mjs` exercises assistant, patient-home and role boundaries, but seeds a browser-only demo session | It does not prove that the browser journey uses the real API or the report created by the API test |
-| API configuration | `web/src/api.ts` reads `VITE_API_BASE_URL` at build time; `ApiBackend` uses that shared value | Different hosts can be selected without feature-code changes, but a different web host currently requires a new build |
+| API configuration | `web/src/api.ts` reads `window.__MEDSMARTER_CONFIG__.apiBaseUrl` first, then `VITE_API_BASE_URL` | Change `web/public/runtime-config.js` per deployment to point the same web bundle to a compatible API without rebuilding |
 | Mobile API configuration | Flutter receives `API_BASE_URL` through a build definition | A different mobile host currently requires rebuilding the app with the new definition |
 | AI configuration | Backend `Ai:Provider` selects Disabled, Mock, External or Local; secrets remain server-side and External is gated | Verify that switching provider configuration does not change web/mobile workflows; no real provider is enabled in this phase |
 
-**Finding:** the Phase 9 and Phase 7 QA scripts already exercise browser journeys against API-backed synthetic data, but there was no single command to run both. Phase 21 now adds `web/scripts/phase21-qa.mjs`, which first checks API readiness and then runs those two existing suites in sequence. It accepts separate web/API URLs and stores screenshots under one output directory. It does not yet cover the industry aggregate view or prove that a separately built web bundle targets the supplied API URL. The web API address is build-time configuration, and Flutter uses a build definition. A different host can be selected without editing feature code, but web/mobile artifacts currently need to be rebuilt for that host.
+**Finding:** the Phase 9 and Phase 7 QA scripts already exercise browser journeys against API-backed synthetic data, but there was no single command to run both. Phase 21 adds `web/scripts/phase21-qa.mjs`, which checks API readiness and runs those suites in sequence. It accepts separate web/API URLs and stores screenshots under one output directory. The web bundle now supports runtime API selection through `web/public/runtime-config.js`, with build-time configuration as a fallback. Flutter still needs a rebuild when its API host changes. The runner does not yet cover the industry aggregate view.
 
 ## Work sequence
 
 1. Map the scenario to existing routes, API endpoints, permissions, seed data and tests.
-2. Trace web and mobile API-base configuration and AI-provider configuration from build/deployment settings to runtime behavior.
+2. Verify runtime API selection in a built web bundle and verify AI-provider configuration independently.
 3. Run the documented clean local setup and identify environment blockers.
-4. Add only missing end-to-end automation and connection/runbook details.
+4. Extend the scenario to cover manufacturer-report simulation and the industry aggregate view where seed/configuration permits.
 5. Run targeted tests and accessibility checks, recording exact results and commit.
 6. Publish the readiness report and choose the next implementation phase from observed gaps.
