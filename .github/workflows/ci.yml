@@ -156,9 +156,21 @@ jobs:
         with:
           channel: stable
           cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
+      - name: Build installable Android preview
+        run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medsmarter-android-preview-apk
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
       - name: "Linux desktop build (Windows and macOS builds need their own runners: not run here)"
         run: |
           sudo apt-get update
