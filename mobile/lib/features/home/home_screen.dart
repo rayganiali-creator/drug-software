@@ -12,7 +12,6 @@ import '../../components/tone.dart';
 import '../../core/app_scope.dart';
 import '../../core/formatters.dart';
 import '../../core/l10n.dart';
-import '../../components/sample_notice.dart';
 import '../../core/models.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.g.dart';
@@ -67,10 +66,6 @@ class HomeScreen extends StatelessWidget {
       title: context.t('nav.home'),
       visuallyHiddenTitle: true,
       children: [
-        const SampleDataNotice(
-          realRoute: '/profile/taking',
-          realLabelKey: 'sample.real.taking',
-        ),
         AsyncView<_HomeData>(
           load: () => _load(context),
           loadingRows: 3,
@@ -126,31 +121,70 @@ class _HomeBody extends StatelessWidget {
         ? 'home.goodAfternoon'
         : 'home.goodEvening';
 
-    final greeting = Row(
-      children: [
-        AppAvatar(name: context.loc(data.patient.name), size: 64),
-        const SizedBox(width: Space.s4),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  context.t(greetKey, {'name': first}),
-                  style: context.text.h2,
-                ),
-              ),
-              Text(
-                '${fmt.weekday(now)}، ${fmt.date(now)}',
-                style: context.text.bodySmall.copyWith(
-                  color: context.colors.textSecondary,
-                ),
-              ),
-            ],
-          ),
+    final colors = context.colors;
+    final greeting = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [
+            colors.primaryContainer,
+            Color.alphaBlend(colors.accent.withValues(alpha: 0.12), colors.surface),
+          ],
         ),
-      ],
+        borderRadius: BorderRadius.circular(32),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(Space.s6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    context.t('app.name'),
+                    style: context.text.label.copyWith(
+                      color: colors.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+                AppAvatar(name: context.loc(data.patient.name), size: 44),
+              ],
+            ),
+            const SizedBox(height: Space.s5),
+            Semantics(
+              header: true,
+              child: Text(
+                context.t(greetKey, {'name': first}),
+                style: context.text.h1.copyWith(color: colors.textPrimary),
+              ),
+            ),
+            Text(
+              '${fmt.weekday(now)} · ${fmt.date(now)}',
+              style: context.text.bodySmall.copyWith(color: colors.textSecondary),
+            ),
+            const SizedBox(height: Space.s5),
+            Wrap(
+              spacing: Space.s2,
+              runSpacing: Space.s2,
+              children: [
+                AppButton(
+                  label: context.t('nav.medications'),
+                  iconStart: 'pill',
+                  onPressed: () => context.go('/medications'),
+                ),
+                AppButton(
+                  label: context.t('nav.assistant'),
+                  iconStart: 'sparkles',
+                  variant: ButtonVariant.tonal,
+                  onPressed: () => context.go('/assistant'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
 
     final alerts = data.alerts.take(2).toList();
@@ -339,13 +373,13 @@ class _HomeBody extends StatelessWidget {
               gap,
               next,
               gap,
+              checkin,
+              gap,
               alertsW,
               if (alerts.isNotEmpty) gap,
               ai,
               gap,
               today,
-              gap,
-              checkin,
               gap,
               adherence,
               gap,
