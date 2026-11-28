@@ -1,57 +1,64 @@
-# Phase 21 — Integrated demonstration and readiness assessment
+# Phase 21 — Integrated product demonstration and readiness assessment
 
-Status: in progress. Base: `claude/amazing-darwin-kfj6sv`. All demo records must be synthetic. This phase verifies the product as it exists and records gaps. It does not claim clinical validation, regulatory compliance, anonymity or production readiness.
+Status: in progress. Base: `claude/amazing-darwin-kfj6sv`. The showcased build is the product build, with the same features and workflows as the maintained application. “Demo” describes the presentation scenario and its synthetic data, not a reduced edition or separate code path. This phase does not claim clinical validation, regulatory compliance, anonymity or production readiness.
 
 ## Goal
 
-Deliver one repeatable local demonstration of the product's main workflow, with clear labels wherever data or delivery is simulated. Keep the AI provider and API server replaceable through configuration and existing provider boundaries. Running the demo must not require a paid AI API, hosted server or external service.
+Prepare one coherent, repeatable company presentation of the application. The product must run against a server/API selected by configuration, and its AI provider must be independently selectable through the existing provider boundary. Local Mock/Disabled modes must remain available for development and cost-free demonstrations. No endpoint, host, credential or provider choice may be hard-coded into feature code.
 
 ## Scenario
 
-1. Start the local API, web app and required local database using the repository's documented setup.
-2. Sign in with a documented synthetic patient account.
-3. View the patient's medication record and submit a synthetic adverse-event report.
-4. Sign in as an authorized synthetic pharmacist or physician and review the report through the consent- and relationship-scoped queue.
-5. Exercise the existing rule assessment and show its evidence, limitations and demo/unapproved status.
-6. Show the report's simulated manufacturer-delivery state and the industry view, where configured, with its privacy and simulated-data notices.
-7. Confirm every write and status transition is visible as persisted state after reload, or explicitly mark the relevant UI as mock/local-only.
+1. Start the same web application and API used by the product, with documented environment-specific settings and synthetic seed data.
+2. Sign in with a documented synthetic patient account and review their medication record.
+3. Submit a synthetic adverse-event report.
+4. Sign in as an authorized synthetic pharmacist or physician and review the report using the existing relationship- and consent-scoped workflow.
+5. Run the existing medication-safety assessment and show its evidence, limitations and demonstration/unapproved status.
+6. Show the simulated manufacturer-delivery state and, when configured, the industry view with its privacy and simulated-data notices.
+7. Reload the relevant pages and confirm that API-backed changes persisted. Label any remaining mock-only screen clearly.
+8. Repeat the connection check with a different configured API base URL and AI provider mode. A server implementing the supported API contract should work without feature-code changes. A server with a different contract may require an adapter, isolated from product workflows.
 
-No report is sent to a manufacturer, regulator, insurer or other external recipient. No real AI model is called.
+All records used in the presentation are synthetic. No report is sent to a manufacturer, regulator, insurer or other external recipient. Real AI processing is optional and remains off unless explicitly configured and authorized.
 
 ## Deliverables
 
-- A clean-checkout runbook with exact prerequisites, startup, demo accounts, scenario steps and teardown.
-- A repeatable end-to-end check for the API and web journey, reusing existing scripts and test fixtures where practical.
-- A readiness report separating working API-backed flows, mock-only screens, simulated integrations and known failures.
-- A small set of screenshots and accessibility results for the documented desktop/mobile web views.
-- A configuration check showing that the API base URL and AI provider mode are supplied outside feature code, secrets stay server-side, and Mock/Disabled operation works without external network access.
+- A clean-checkout runbook with prerequisites, configuration, startup, demo accounts, scenario steps and teardown.
+- A repeatable end-to-end check for the API and web journey, reusing existing scripts and fixtures where practical.
+- A readiness report identifying API-backed functionality, mock-only screens, simulated integrations, platform coverage and known failures.
+- Screenshots and accessibility results for the documented views.
+- A connection guide showing how to configure the API base URL and AI provider independently for local, presentation and hosted environments.
+- A configuration check confirming that credentials stay on the server, Mock/Disabled modes work without external network access, and provider errors fail safely.
 
 ## Acceptance
 
+- The presentation uses the same application build and feature set as the product. Demo accounts and synthetic seed data do not create a separate reduced product.
 - A new developer can follow the runbook from a clean checkout without undocumented secrets or paid services.
 - The patient-to-review-to-simulated-report journey completes with synthetic data and preserves authorization, consent, audit and role boundaries.
-- The automation fails when a required step or visible simulation label is missing.
-- Tests and CI results are recorded with the commit they tested. Previously reported results are not presented as current results.
-- The runbook states exactly which screens remain mock-only and which platform builds have actually been verified.
-- Changing the configured API base URL or AI provider mode does not require changing business workflows or UI feature code. Any unmet part is recorded as a blocker with the owning module.
+- Automation fails when a required step fails or a simulation status is presented as real.
+- Test and CI results cite the exact commit tested. Historical results are not presented as current.
+- The report states exactly which screens remain mock-only and which platform builds have actually been verified.
+- API host and AI provider can be configured independently. Changing endpoints or provider mode does not require editing product workflows or feature UI. When an API has a different contract, its adapter is the only product integration layer that must change.
+- No external service, real AI processing, or paid resource is activated as part of this phase.
 
 ## Boundaries
 
-This phase does not activate real AI, external reporting, push/email/SMS, or production hosting. It does not add clinical rules, treat demo rules as approved, or use real patient data. External services, paid plans, or deployment changes require a separate decision and cost review.
+This phase does not add clinical rules, mark demonstration rules as approved, use real patient data, or claim production readiness. It does not activate external reporting, push/email/SMS or paid hosting. A company presentation may use a configured host chosen by the owner, but deployment and any associated cost or external data processing require an explicit service choice and separate review.
 
 ## Initial inspection notes
 
-- The repository contains existing demo accounts, local setup instructions, backend/API tests and web QA scripts.
-- Phase 17 documents several professional dashboard and workflow screens as mock-backed; the report must identify these individually.
-- The adverse-event queue was scoped before reading and cursor-paged in Phase 18.
+- The repository has local setup instructions, synthetic demo accounts, API tests and web QA scripts.
+- `VITE_API_BASE_URL` configures the web API base URL at build time. Flutter receives `API_BASE_URL` as a build definition. The phase must establish how to configure these cleanly for different presentation and hosted environments.
+- The backend exposes AI provider modes and an external-processing gate. The External adapter was exercised against fake HTTP handlers, not a real service. Local AI remains a placeholder.
+- Phase 17 reports that several professional dashboards and workflows still use mock data. These must be inventoried individually.
+- The adverse-event queue is scoped before reading and cursor-paged.
 - Manufacturer reporting and guidance delivery remain simulated.
-- The current GitHub branch has a passing CI run on its latest commit, but local integration execution and hosted deployments have not been verified in this phase.
-- The integration boundaries already include AI provider modes and an API-backed web client. This phase verifies their configuration and documents any gaps rather than adding a second provider framework.
+- The latest observed GitHub CI run passed on an earlier commit. Current tests, local integration execution and hosted deployments have not been verified in this phase.
+- Phase 11 already defines integration modes and fail-closed adapters. This phase checks that those boundaries support the intended host/provider configuration without duplicating them.
 
 ## Work sequence
 
-1. Map the scenario steps to existing routes, API endpoints, permissions, seed data and tests.
-2. Run the documented clean local setup and identify environment blockers.
-3. Add only the missing end-to-end automation and runbook details.
-4. Run the targeted tests and accessibility flow, recording exact results.
-5. Publish the readiness report and decide the next implementation phase from observed gaps.
+1. Map the scenario to existing routes, API endpoints, permissions, seed data and tests.
+2. Trace web and mobile API-base configuration and AI-provider configuration from build/deployment settings to runtime behavior.
+3. Run the documented clean local setup and identify environment blockers.
+4. Add only missing end-to-end automation and connection/runbook details.
+5. Run targeted tests and accessibility checks, recording exact results and commit.
+6. Publish the readiness report and choose the next implementation phase from observed gaps.
