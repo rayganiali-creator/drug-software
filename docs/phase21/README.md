@@ -66,7 +66,7 @@ This phase does not add clinical rules, mark demonstration rules as approved, us
 | Mobile API configuration | Flutter receives `API_BASE_URL` through a build definition | A different mobile host currently requires rebuilding the app with the new definition |
 | AI configuration | Backend `Ai:Provider` selects Disabled, Mock, External or Local; secrets remain server-side and External is gated | Verify that switching provider configuration does not change web/mobile workflows; no real provider is enabled in this phase |
 
-**Finding:** the repository already supports endpoint selection at build/deployment time and has real-API QA scripts. It does not yet demonstrate a single browser-to-API end-to-end run, or switching the API host at runtime without rebuilding the web/mobile artifacts. Phase 21 must either implement runtime host configuration or document and verify a safe per-environment build/release process. This decision is part of the readiness work because the intended server/API has not yet been selected.
+**Finding:** the Phase 9 and Phase 7 QA scripts already exercise browser journeys against API-backed synthetic data, but there was no single command to run both. Phase 21 now adds `web/scripts/phase21-qa.mjs`, which first checks API readiness and then runs those two existing suites in sequence. It accepts separate web/API URLs and stores screenshots under one output directory. It does not yet cover the industry aggregate view or prove that a separately built web bundle targets the supplied API URL. The web API address is build-time configuration, and Flutter uses a build definition. A different host can be selected without editing feature code, but web/mobile artifacts currently need to be rebuilt for that host.
 
 ## Work sequence
 
