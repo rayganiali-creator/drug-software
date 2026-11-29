@@ -429,8 +429,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                           label: Text(_t('Edit display name', 'ویرایش نام نمایشی')),
                         ),
                         const SizedBox(height: 16),
-                        _panel(context, _t('Verification pending', 'در انتظار تأیید'),
-                          '${_t('Personal identity — official identity provider', 'هویت فردی — دولت من یا مرجع رسمی جایگزین')}${_role == _Role.patient ? '' : '\n${_t(_role!.checkEn, _role!.checkFa)}'}'),
+                        _verificationPanel(context, _role!),
                         const SizedBox(height: 16),
                         Text(_t('Color theme', 'رنگ‌بندی'), style: context.text.h3),
                         Wrap(spacing: 8, children: [
@@ -655,6 +654,53 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   void _language(bool value) {
     setState(() => _english = value);
     widget.prefs?.setBool('local.english', value);
+  }
+
+  Widget _verificationPanel(BuildContext context, _Role role) {
+    final identity = _t('Personal identity', 'هویت فردی');
+    final provider = _t('Official identity provider', 'دولت من یا مرجع رسمی جایگزین');
+    final steps = <(String, String)>[
+      (identity, provider),
+      if (role == _Role.physician || role == _Role.pharmacist) ...[
+        (_t('Professional registration', 'عضویت حرفه‌ای'), _t('Medical Council', 'سازمان نظام پزشکی')),
+        (_t('Licence status', 'اعتبار پروانه'), _t('Issuing authority', 'مرجع صادرکنندهٔ پروانه')),
+      ],
+      if (role == _Role.pharmacy) ...[
+        (_t('Pharmacy licence', 'مجوز داروخانه'), _t('Issuing authority', 'مرجع صادرکنندهٔ مجوز')),
+        (_t('Manager affiliation', 'سمت مدیر'), _t('Pharmacy confirmation', 'تأیید داروخانه')),
+      ],
+      if (role == _Role.industry) ...[
+        (_t('Company licence', 'مجوز شرکت'), _t('Issuing authority', 'مرجع صادرکنندهٔ مجوز')),
+        (_t('Representative authority', 'سمت نماینده'), _t('Company confirmation', 'تأیید شرکت')),
+      ],
+      if (role == _Role.researcher)
+        (_t('Institutional affiliation', 'وابستگی پژوهشی'), _t('University or research institution', 'دانشگاه یا مؤسسهٔ پژوهشی')),
+    ];
+    final colors = context.colors;
+    return Card(
+      margin: EdgeInsets.zero,
+      color: colors.primaryContainer,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(_t('Verification steps', 'مراحل تأیید'),
+              style: context.text.h3.copyWith(color: colors.onPrimaryContainer)),
+            const SizedBox(height: 10),
+            for (final (title, authority) in steps)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.schedule, color: colors.onPrimaryContainer),
+                title: Text(title, style: context.text.label.copyWith(color: colors.onPrimaryContainer)),
+                subtitle: Text('$authority · ${_t('Pending', 'در انتظار تأیید')}',
+                  style: context.text.bodySmall.copyWith(color: colors.onPrimaryContainer)),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _panel(BuildContext context, String title, String body) => DecoratedBox(
