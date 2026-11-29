@@ -7,6 +7,7 @@ import '../../components/display.dart';
 import '../../components/health.dart';
 import '../../components/inputs.dart';
 import '../../components/screen.dart';
+import '../../components/smart_assistant_icon.dart';
 import '../../components/tone.dart';
 import '../../core/app_scope.dart';
 import '../../design/theme.dart';
@@ -106,16 +107,56 @@ class _GroundedAssistantScreenState extends State<GroundedAssistantScreen> {
       title: widget.title ?? context.t('grounded.title'),
       subtitle: context.t('grounded.sub'),
       children: [
-        if (!widget.available)
-          AlertCard(
-            tone: Tone.info,
-            title: context.isRtl
-                ? 'دستیار متصل نیست'
-                : 'Assistant disconnected',
-            body: context.isRtl
-                ? 'ارسال سؤال پس از اتصال سرویس فعال می‌شود.'
-                : 'Questions can be sent after the service is connected.',
+        if (!widget.available) ...[
+          const SizedBox(height: 24),
+          Center(
+            child: Stack(
+              alignment: AlignmentDirectional.bottomEnd,
+              children: [
+                CircleAvatar(
+                  radius: 59,
+                  backgroundColor: context.colors.primaryContainer,
+                  child: SmartAssistantIcon(
+                    size: 75,
+                    color: context.colors.accent,
+                  ),
+                ),
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: context.colors.dangerContainer,
+                  child: Icon(
+                    Icons.wifi_off_rounded,
+                    color: context.colors.onDangerContainer,
+                    size: 19,
+                  ),
+                ),
+              ],
+            ),
           ),
+          const SizedBox(height: 22),
+          Text(
+            context.isRtl ? 'دستیار متصل نیست' : 'Assistant disconnected',
+            textAlign: TextAlign.center,
+            style: context.text.h2,
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            child: Row(
+              children: [
+                Icon(Icons.info_outline_rounded, color: context.colors.accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    context.isRtl
+                        ? 'ارسال سؤال و دریافت پاسخ مستند پس از اتصال سرویس فعال می‌شود.'
+                        : 'Questions and cited answers become available after the service is connected.',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -8,6 +8,25 @@ String _text(BuildContext context, String en, String fa) =>
     context.isRtl ? fa : en;
 
 const _schedulePrefix = 'local.reminder.';
+String doseAmountKey(String medicine) => 'local.doseAmount.$medicine';
+String doseAlertsKey(String medicine) => 'local.doseAlerts.$medicine';
+
+String? doseAmount(SharedPreferences? prefs, String medicine) {
+  final amount = prefs?.getString(doseAmountKey(medicine));
+  return amount == null || amount.isEmpty ? null : amount;
+}
+
+String? scheduledDoseTimes(
+  BuildContext context,
+  SharedPreferences? prefs,
+  String medicine,
+) {
+  final times = _times(prefs, medicine);
+  return times.isEmpty
+      ? null
+      : times.map((value) => _time(value).format(context)).join(' · ');
+}
+
 const doseLogPrefix = 'local.doses.';
 
 const _alarmChannel = MethodChannel('medsmarter/dose_alerts');
@@ -22,7 +41,9 @@ Future<bool> syncDoseAlerts(
     final allowed =
         await _alarmChannel.invokeMethod<bool>('sync', {
           'minutes': {
-            for (final medicine in medicines) ..._times(prefs, medicine),
+            for (final medicine in medicines)
+              if (prefs?.getBool(doseAlertsKey(medicine)) != false)
+                ..._times(prefs, medicine),
           }.toList(),
           'english': english,
         }) ??
@@ -51,6 +72,14 @@ List<int> _times(SharedPreferences? prefs, String medicine) =>
         .toList()
       ..sort();
 
+bool hasDoseSchedule(SharedPreferences? prefs, List<String> medicines) =>
+    medicines.any((medicine) => _times(prefs, medicine).isNotEmpty);
+
+List<String> unscheduledMedicines(
+  SharedPreferences? prefs,
+  List<String> medicines,
+) => medicines.where((medicine) => _times(prefs, medicine).isEmpty).toList();
+
 TimeOfDay _time(int minutes) =>
     TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
 
@@ -69,6 +98,18 @@ class DoseScheduleScreen extends StatefulWidget {
 
 class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
   late final _minutes = _times(widget.prefs, widget.medicine);
+  late final _amount = TextEditingController(
+    text: doseAmount(widget.prefs, widget.medicine),
+  );
+  late bool _alerts =
+      widget.prefs?.getBool(doseAlertsKey(widget.medicine)) ?? true;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
   bool _saving = false;
 
   Future<void> _add() async {
@@ -96,14 +137,27 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
             _minutes.map((time) => '$time').toList(),
           ) ??
           false;
-      if (saved)
+      final savedDetails =
+          saved &&
+          (await widget.prefs?.setString(
+                doseAmountKey(widget.medicine),
+                _amount.text.trim(),
+              ) ??
+              false) &&
+          (await widget.prefs?.setBool(
+                doseAlertsKey(widget.medicine),
+                _alerts,
+              ) ??
+              false);
+      if (saved) {
         await syncDoseAlerts(
           widget.prefs,
           english,
-          request: _minutes.isNotEmpty,
+          request: _alerts && _minutes.isNotEmpty,
         );
+      }
       if (!mounted) return;
-      if (saved) {
+      if (savedDetails) {
         Navigator.of(context).pop();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -125,12 +179,38 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_text(context, 'Dose times', 'زمان‌های مصرف'))),
+    appBar: AppBar(
+      title: Text(_text(context, 'Dose and reminders', 'جزئیات دوز و یادآوری')),
+    ),
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Text(widget.medicine, style: context.text.h1),
-        const SizedBox(height: 16),
+        _doseCard(
+          context,
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: _doseIcon(context, Icons.medication_outlined),
+            title: Text(widget.medicine, style: context.text.h3),
+            subtitle: Text(
+              _text(
+                context,
+                'Edit the existing schedule',
+                'ویرایش برنامهٔ مصرف',
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _amount,
+          enabled: !_saving,
+          maxLength: 60,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.medication_outlined),
+            labelText: _text(context, 'Dose amount', 'مقدار مصرف'),
+          ),
+        ),
+        const SizedBox(height: 8),
         Text(
           _text(context, 'Daily schedule', 'برنامهٔ روزانه'),
           style: context.text.h3,
@@ -155,6 +235,20 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
           label: Text(_text(context, 'Add time', 'افزودن ساعت')),
         ),
         const SizedBox(height: 12),
+        _doseCard(
+          context,
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.notifications_none_rounded),
+            value: _alerts,
+            onChanged: _saving
+                ? null
+                : (value) => setState(() => _alerts = value),
+            title: Text(
+              _text(context, 'Reminder notification', 'اعلان یادآوری'),
+            ),
+          ),
+        ),
         Text(
           _text(
             context,
@@ -246,70 +340,260 @@ class _PatientDoseTimelineState extends State<PatientDoseTimeline> {
     final outstanding = doses.where(
       (dose) => !recorded.containsKey(_doseKey(dose.$2, dose.$1)),
     );
-    final visible = widget.compact ? outstanding.take(1) : doses;
+    final next = outstanding.firstOrNull;
     final now = TimeOfDay.now();
     final currentMinute = now.hour * 60 + now.minute;
+    final colors = context.colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          widget.compact
-              ? _text(context, 'Next unrecorded dose', 'نوبت ثبت‌نشدهٔ بعدی')
-              : _text(context, 'Today’s schedule', 'برنامهٔ مصرف امروز'),
-          style: context.text.h2,
-        ),
-        const SizedBox(height: 8),
-        if (visible.isEmpty)
-          Text(
-            doses.isEmpty
-                ? _text(
-                    context,
-                    'Set dose times from the medication list.',
-                    'زمان مصرف را در بخش داروها تنظیم کنید.',
-                  )
-                : _text(
-                    context,
-                    'All scheduled doses were recorded.',
-                    'همهٔ نوبت‌های امروز ثبت شده‌اند.',
+        if (widget.compact)
+          _doseCard(
+            context,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _text(context, 'Next unrecorded dose', 'نوبت ثبت‌نشدهٔ بعدی'),
+                  style: context.text.h3,
+                ),
+                const SizedBox(height: 9),
+                if (next case (final minutes, final medicine)) ...[
+                  Row(
+                    children: [
+                      _doseIcon(context, Icons.medication_outlined),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(medicine, style: context.text.h4),
+                            if (doseAmount(widget.prefs, medicine)
+                                case final String amount)
+                              Text(amount, style: context.text.bodySmall),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 9),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(
+                        _time(minutes).format(context),
+                        style: context.text.label,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    onPressed: _saving
+                        ? null
+                        : () => _record(medicine, minutes),
+                    icon: const Icon(Icons.check_rounded),
+                    label: Text(_text(context, 'Record intake', 'ثبت مصرف')),
+                  ),
+                ] else
+                  Text(
+                    doses.isEmpty
+                        ? _text(
+                            context,
+                            'Set dose times from the medication list.',
+                            'زمان مصرف را در بخش داروها تنظیم کنید.',
+                          )
+                        : _text(
+                            context,
+                            'All scheduled doses were recorded.',
+                            'همهٔ نوبت‌های امروز ثبت شده‌اند.',
+                          ),
+                  ),
+              ],
+            ),
           ),
-        for (final (minutes, medicine) in visible)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
+        if (doses.isNotEmpty || !widget.compact) ...[
+          if (widget.compact) const SizedBox(height: 16),
+          Text(
+            widget.compact
+                ? _text(context, 'Today’s plan', 'برنامهٔ امروز')
+                : _text(context, 'Reminders', 'یادآوری‌ها'),
+            style: widget.compact ? context.text.h3 : context.text.h1,
+          ),
+          const SizedBox(height: 10),
+          if (!widget.compact)
+            _doseCard(
+              context,
+              Row(
+                children: [
+                  Icon(Icons.calendar_today_outlined, color: colors.accent),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      MaterialLocalizations.of(context)
+                          .formatFullDate(DateTime.now()),
+                      style: context.text.label,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (doses.isEmpty)
+            _doseCard(
+              context,
+              Text(
+                _text(
+                  context,
+                  'Set dose times from the medication list.',
+                  'زمان مصرف را در بخش داروها تنظیم کنید.',
+                ),
+              ),
+            ),
+          for (var i = 0; i < doses.length; i++)
+            _timelineRow(
+              context,
+              doses[i],
+              recorded,
+              currentMinute,
+              last: i == doses.length - 1,
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _timelineRow(
+    BuildContext context,
+    (int, String) dose,
+    Map<String, String> recorded,
+    int now, {
+    required bool last,
+  }) {
+    final (minutes, medicine) = dose;
+    final colors = context.colors;
+    final entry = recorded[_doseKey(medicine, minutes)];
+    final late = entry == null && now > minutes;
+    final color = entry != null
+        ? colors.success
+        : late
+        ? colors.warning
+        : colors.accent;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 32,
+            child: Column(
+              children: [
+                const SizedBox(height: 16),
+                Icon(
+                  entry != null
+                      ? Icons.check_circle
+                      : late
+                      ? Icons.schedule
+                      : Icons.radio_button_unchecked,
+                  color: color,
+                  size: 21,
+                ),
+                if (!last)
+                  Expanded(
+                    child: VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      color: colors.border,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _doseCard(
+              context,
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(medicine, style: context.text.h3),
-                  Text(
-                    _time(minutes).format(context),
-                    style: context.text.body,
-                  ),
-                  if (recorded[_doseKey(medicine, minutes)]
-                      case final String time)
-                    Text(
-                      _text(context, 'Recorded at $time', 'ثبت مصرف در $time'),
-                    )
-                  else ...[
-                    if (currentMinute > minutes)
-                      Text(
-                        _text(context, 'No intake recorded', 'مصرف ثبت نشده'),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(medicine, style: context.text.label),
                       ),
-                    FilledButton(
-                      onPressed: _saving
-                          ? null
-                          : () => _record(medicine, minutes),
-                      child: Text(_text(context, 'Record intake', 'ثبت مصرف')),
+                      const SizedBox(width: 8),
+                      Text(
+                        _time(minutes).format(context),
+                        style: context.text.label,
+                      ),
+                    ],
+                  ),
+                  if (entry != null)
+                    Text(
+                      _text(
+                        context,
+                        'Recorded at $entry',
+                        'ثبت مصرف در $entry',
+                      ),
+                      style: context.text.bodySmall.copyWith(
+                        color: colors.success,
+                      ),
+                    )
+                  else if (late)
+                    Text(
+                      _text(context, 'No intake recorded', 'مصرف ثبت نشده'),
+                      style: context.text.bodySmall.copyWith(
+                        color: colors.warning,
+                      ),
+                    ),
+                  if (!widget.compact && entry == null) ...[
+                    const SizedBox(height: 9),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: FilledButton(
+                        onPressed: _saving
+                            ? null
+                            : () => _record(medicine, minutes),
+                        child: Text(
+                          _text(context, 'Record intake', 'ثبت مصرف'),
+                        ),
+                      ),
                     ),
                   ],
                 ],
               ),
+              tint: entry != null
+                  ? colors.successContainer
+                  : late
+                  ? colors.warningContainer
+                  : null,
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 }
+
+Widget _doseIcon(BuildContext context, IconData icon) => Container(
+  padding: const EdgeInsets.all(10),
+  decoration: BoxDecoration(
+    color: context.colors.primaryContainer,
+    borderRadius: BorderRadius.circular(13),
+  ),
+  child: Icon(icon, color: context.colors.accent),
+);
+
+Widget _doseCard(BuildContext context, Widget child, {Color? tint}) => Card(
+  margin: const EdgeInsets.only(bottom: 8),
+  color: tint ?? context.colors.surface,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(15),
+    side: BorderSide(color: context.colors.border),
+  ),
+  child: Padding(padding: const EdgeInsets.all(13), child: child),
+);
 
 class CareMessagesScreen extends StatelessWidget {
   const CareMessagesScreen({

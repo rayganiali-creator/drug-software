@@ -19,6 +19,8 @@ import '../records/adverse_events_screen.dart';
 import '../drugs/drug_screens.dart';
 import '../safety/safety_screen.dart';
 import 'local_care.dart';
+import 'welcome_art.dart';
+import '../../components/smart_assistant_icon.dart';
 
 enum _Role {
   patient('Patient', 'بیمار', 'Personal identity', 'هویت فردی'),
@@ -186,7 +188,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               key.startsWith('local.taken.') ||
               key.startsWith('local.checkin.') ||
               key.startsWith(_reminderPrefix) ||
-              key.startsWith(doseLogPrefix),
+              key.startsWith(doseLogPrefix) ||
+              key.startsWith('local.doseAmount.') ||
+              key.startsWith('local.doseAlerts.'),
         );
         for (final key in keys.toList()) {
           if (!await prefs.remove(key)) {
@@ -531,8 +535,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                                   if (mounted) setState(() {});
                                 },
                               ),
-                              const SizedBox(height: 16),
-                              _medicationDashboard(context, takenKey),
+                              if (_medications.isEmpty ||
+                                  unscheduledMedicines(
+                                    widget.prefs,
+                                    _medications,
+                                  ).isNotEmpty) ...[
+                                const SizedBox(height: 16),
+                                _medicationDashboard(context, takenKey),
+                              ],
                             ] else
                               _monitoring(context),
                             const SizedBox(height: 16),
@@ -581,7 +591,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       constraints: const BoxConstraints(maxWidth: 520),
       child: ListView(
         key: key,
-        padding: const EdgeInsets.fromLTRB(18, 24, 18, 20),
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
         children: children,
       ),
     ),
@@ -589,36 +599,70 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   Widget _greeting(BuildContext context) {
     final colors = context.colors;
-    return Row(
-      textDirection: TextDirection.ltr,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          width: 84,
-          height: 84,
-          decoration: BoxDecoration(
-            color: colors.accentContainer,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Center(
-            child: _role == _Role.patient
-                ? _pill(colors.accent, size: 48)
-                : Icon(_roleIcon(_role!), color: colors.accent, size: 42),
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Text(
-            _t('Hello, $_name', 'سلام $_name'),
-            textAlign: TextAlign.start,
-            style: context.text.h1.copyWith(
-              fontSize: 29,
-              fontWeight: FontWeight.w700,
+        Text(_t('Home', 'خانه'), style: context.text.h1),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            CircleAvatar(
+              radius: 31,
+              backgroundColor: colors.accentContainer,
+              foregroundColor: colors.accent,
+              child: Icon(_roleIcon(_role!), size: 31),
             ),
-          ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _t('Hello, $_name', 'سلام، $_name!'),
+                    style: context.text.h3,
+                  ),
+                  Text(
+                    _role == _Role.patient
+                        ? _t(
+                            'See your medication schedule for today.',
+                            'برنامهٔ مصرف داروهای امروز را مرور کنید.',
+                          )
+                        : _t(_role!.en, _role!.fa),
+                    style: context.text.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
+        const SizedBox(height: 18),
+        if (_role == _Role.patient)
+          _referenceStrip(
+            context,
+            Icons.calendar_today_outlined,
+            MaterialLocalizations.of(context).formatFullDate(DateTime.now()),
+          ),
       ],
     );
   }
+
+  Widget _referenceStrip(BuildContext context, IconData icon, String label) =>
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: context.colors.primaryContainer,
+          borderRadius: BorderRadius.circular(11),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: context.colors.accent),
+              const SizedBox(width: 9),
+              Expanded(child: Text(label, style: context.text.label)),
+            ],
+          ),
+        ),
+      );
 
   Widget _pill(Color color, {double size = 30}) =>
       AppIcon('pill', size: size, color: color);
@@ -662,6 +706,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                   (4, Icons.person_outline, _t('Account', 'حساب')),
                 ])
                   Expanded(
+                    flex: index == 3 ? 13 : 10,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 2,
@@ -690,19 +735,41 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
-                                  icon,
-                                  size: 23,
-                                  color: _tab == index
-                                      ? colors.accent
-                                      : colors.textSecondary,
-                                ),
+                                if (index == 3)
+                                  SmartAssistantIcon(
+                                    color: _tab == index
+                                        ? colors.accent
+                                        : colors.textSecondary,
+                                  )
+                                else if (index == 1 && _role == _Role.patient)
+                                  _pill(
+                                    _tab == index
+                                        ? colors.accent
+                                        : colors.textSecondary,
+                                    size: 24,
+                                  )
+                                else
+                                  Icon(
+                                    icon,
+                                    size: 23,
+                                    color: _tab == index
+                                        ? colors.accent
+                                        : colors.textSecondary,
+                                  ),
+
                                 const SizedBox(height: 4),
-                                Text(
-                                  label,
-                                  textAlign: TextAlign.center,
-                                  style: context.text.label.copyWith(
-                                    fontSize: 13,
+                                Semantics(
+                                  label: label,
+                                  excludeSemantics: true,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      label,
+                                      textAlign: TextAlign.center,
+                                      style: context.text.label.copyWith(
+                                        fontSize: 12,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -798,29 +865,48 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   Widget _welcome(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const SizedBox(height: 32),
-      Center(child: _pill(context.colors.accent, size: 90)),
-      const SizedBox(height: 20),
+      const SizedBox(height: 7),
+      Center(
+        child: CustomPaint(
+          size: const Size(112, 84),
+          painter: CapsuleBrandLogoPainter(
+            primary: context.colors.accent,
+            mint: context.colors.accentContainer,
+          ),
+        ),
+      ),
+      const SizedBox(height: 10),
       Text(
         _t('MedSmarter', 'مداسمارت‌تر'),
         style: context.text.display,
         textAlign: TextAlign.center,
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 10),
       Text(
         _t(
           'Medication reminders and care-team follow-up',
           'یادآوری مصرف دارو و ارتباط با تیم درمان',
         ),
-        style: context.text.body,
+        style: context.text.h4,
         textAlign: TextAlign.center,
       ),
-      const SizedBox(height: 42),
-      FilledButton(
-        onPressed: () => setState(() => _showRoles = true),
-        child: Text(_t('Create local profile', 'ساخت پروفایل روی گوشی')),
+      const SizedBox(height: 20),
+      Center(
+        child: ExcludeSemantics(
+          child: CustomPaint(
+            size: const Size(210, 165),
+            painter: WelcomeClipboardIllustrationPainter(
+              primary: context.colors.accent,
+              mintFill: context.colors.primaryContainer,
+              mintBorder: context.colors.accentContainer,
+              cardColor: context.colors.surface,
+            ),
+          ),
+        ),
       ),
-      OutlinedButton(
+      const SizedBox(height: 16),
+      FilledButton.icon(
+        icon: const Icon(Icons.login_rounded),
         onPressed: () => _openPage(
           context,
           _t('Sign in', 'ورود'),
@@ -836,7 +922,13 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             ),
           ),
         ),
-        child: Text(_t('Sign in', 'ورود')),
+        label: Text(_t('Sign in', 'ورود')),
+      ),
+      const SizedBox(height: 10),
+      FilledButton.tonalIcon(
+        onPressed: () => setState(() => _showRoles = true),
+        icon: const Icon(Icons.person_add_alt_1_outlined),
+        label: Text(_t('Create local profile', 'ساخت پروفایل روی گوشی')),
       ),
     ],
   );
@@ -862,21 +954,68 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     );
   }
 
-  Widget _monitoring(BuildContext context) => _panel(
-    context,
-    _professional
-        ? _t('Patient monitoring', 'پایش بیماران')
-        : _t('Medication safety', 'ایمنی دارو'),
-    _professional
-        ? _t(
-            'No patients are connected. Monitoring requires a verified care-team account and the patient’s permission.',
-            'هنوز بیماری متصل نشده است. پایش به حساب تأییدشدهٔ تیم درمان و اجازهٔ بیمار نیاز دارد.',
-          )
-        : _t(
-            'There are no connected reports.',
-            'هنوز گزارشی از سرور دریافت نشده است.',
+  Widget _monitoring(BuildContext context) {
+    if (!_professional) {
+      return _panel(
+        context,
+        _t('Medication safety', 'ایمنی دارو'),
+        _t(
+          'There are no connected reports.',
+          'هنوز گزارشی از سرور دریافت نشده است.',
+        ),
+      );
+    }
+    final colors = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(_t(_role!.en, _role!.fa), style: context.text.h1),
+        const SizedBox(height: 8),
+        Text(
+          _t('Patients with active consent', 'بیماران دارای رضایت فعال'),
+          style: context.text.h3,
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (label, icon, color) in [
+              (
+                _t('Consent', 'رضایت'),
+                Icons.verified_user_outlined,
+                colors.successContainer,
+              ),
+              (
+                _t('Follow-up', 'پیگیری'),
+                Icons.flag_outlined,
+                colors.warningContainer,
+              ),
+              (
+                _t('Unrecorded doses', 'مصرف ثبت نشده'),
+                Icons.schedule_outlined,
+                colors.dangerContainer,
+              ),
+            ])
+              Chip(
+                avatar: Icon(icon, size: 17),
+                label: Text(label),
+                backgroundColor: color,
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _panel(
+          context,
+          _t('No connected patients', 'هنوز بیماری متصل نشده است'),
+          _t(
+            'Monitoring requires a verified account and the patient’s permission.',
+            'پایش به حساب تأییدشدهٔ تیم درمان و اجازهٔ بیمار نیاز دارد.',
           ),
-  );
+        ),
+      ],
+    );
+  }
 
   Widget _careLink(BuildContext context) => _workspaceLink(
     context,
@@ -929,9 +1068,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   Widget _accountPage(BuildContext context, bool patient) => Column(
     children: [
-      _panel(context, _name!, _t(_role!.en, _role!.fa)),
+      _referenceStrip(context, Icons.favorite_border, 'MedSmarter'),
       const SizedBox(height: 12),
-      _workspace(context, patient: patient),
+      _panel(
+        context,
+        _t('My account', 'حساب کاربری من'),
+        '$_name · ${_t(_role!.en, _role!.fa)}',
+      ),
+      const SizedBox(height: 12),
       _careLink(context),
       if (widget.controller != null) ...[
         _reportsLink(context),
@@ -988,6 +1132,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               () => _openClinical(context, page),
             ),
       ],
+      const SizedBox(height: 8),
+      _workspace(context, patient: patient),
     ],
   );
 
@@ -996,11 +1142,18 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     IconData icon,
     String label,
     VoidCallback open,
-  ) => ListTile(
-    leading: Icon(icon, color: context.colors.primary),
-    title: Text(label),
-    trailing: const Icon(Icons.navigate_next),
-    onTap: open,
+  ) => Card(
+    margin: const EdgeInsets.symmetric(vertical: 4),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: BorderSide(color: context.colors.border),
+    ),
+    child: ListTile(
+      leading: Icon(icon, color: context.colors.primary),
+      title: Text(label),
+      trailing: const Icon(Icons.navigate_next),
+      onTap: open,
+    ),
   );
 
   Widget _profilePage(BuildContext context) => StatefulBuilder(
@@ -1085,6 +1238,80 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   Widget _medicationDashboard(BuildContext context, String takenKey) {
     final managesList = _tab == 1;
     final colors = context.colors;
+    if (managesList) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(_t('Medications', 'داروها'), style: context.text.h1),
+          const SizedBox(height: 10),
+          Text(_t('Medication list', 'فهرست داروها'), style: context.text.body),
+          const SizedBox(height: 15),
+          FilledButton.tonalIcon(
+            icon: const Icon(Icons.add),
+            onPressed: _savingMedication ? null : () => _addMedication(context),
+            label: Text(_t('Add medication', 'افزودن دارو')),
+          ),
+          const SizedBox(height: 14),
+          if (_medications.isEmpty)
+            _panel(
+              context,
+              _t('No medications recorded', 'دارویی ثبت نشده است'),
+              _t(
+                'Add a medication to set its dose times.',
+                'دارو را اضافه کنید تا ساعت مصرف را تنظیم کنید.',
+              ),
+            ),
+          for (final medicine in _medications)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Card(
+                margin: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(color: colors.border),
+                ),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: colors.primaryContainer,
+                    child: _pill(colors.accent, size: 29),
+                  ),
+                  title: Text(medicine, style: context.text.h4),
+                  subtitle: Text(
+                    [
+                      if (doseAmount(widget.prefs, medicine)
+                          case final String amount)
+                        amount,
+                      scheduledDoseTimes(context, widget.prefs, medicine) ??
+                          _t('Dose and reminders', 'دوز و یادآوری'),
+                    ].join(' · '),
+                  ),
+                  onTap: () async {
+                    await Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => DoseScheduleScreen(
+                          medicine: medicine,
+                          prefs: widget.prefs,
+                        ),
+                      ),
+                    );
+                    if (mounted) setState(() {});
+                  },
+                  trailing: PopupMenuButton<String>(
+                    tooltip: _t('Medication options', 'گزینه‌های دارو'),
+                    onSelected: (_) => _removeMedication(context, medicine),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: 'remove',
+                        child: Text(_t('Remove from list', 'حذف از فهرست')),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
     final selections = _pendingTaken ?? _taken;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1103,9 +1330,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
-                    managesList
-                        ? _t('Medication list', 'فهرست داروها')
-                        : _t('Today’s meds', 'داروهای امروز'),
+                    _t('Today’s meds', 'داروهای امروز'),
                     style: context.text.h3.copyWith(
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
@@ -1119,77 +1344,49 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                       color: colors.onPrimaryContainer,
                     ),
                   ),
-                for (final medication in _medications)
+                for (final medication in unscheduledMedicines(
+                  widget.prefs,
+                  _medications,
+                ))
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
                     child: Material(
                       color: colors.surface,
                       borderRadius: BorderRadius.circular(18),
-                      child: managesList
-                          ? ListTile(
-                              leading: _pill(colors.accent, size: 39),
-                              title: Text(medication, style: context.text.h4),
-                              subtitle: Text(
-                                _t('Set dose and reminder', 'تنظیم دوز و زمان'),
-                              ),
-                              onTap: () async {
-                                await Navigator.of(context).push<void>(
-                                  MaterialPageRoute(
-                                    builder: (_) => DoseScheduleScreen(
-                                      medicine: medication,
-                                      prefs: widget.prefs,
-                                    ),
-                                  ),
-                                );
-                                if (mounted) setState(() {});
-                              },
-                              trailing: IconButton(
-                                tooltip: _t('Remove from list', 'حذف از فهرست'),
-                                icon: const Icon(Icons.remove_circle_outline),
-                                onPressed: _savingMedication
-                                    ? null
-                                    : () => _removeMedication(
-                                        context,
-                                        medication,
-                                      ),
-                              ),
-                            )
-                          : Directionality(
-                              textDirection: TextDirection.ltr,
-                              child: CheckboxListTile(
-                                secondary: _pill(colors.accent, size: 39),
-                                checkboxShape: const CircleBorder(),
-                                checkboxScaleFactor: 1.2,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                title: Align(
-                                  alignment: context.isRtl
-                                      ? Alignment.centerRight
-                                      : Alignment.centerLeft,
-                                  child: Text(
-                                    medication,
-                                    textDirection: Directionality.of(context),
-                                    style: context.text.h4.copyWith(
-                                      fontSize: 20,
-                                    ),
-                                  ),
-                                ),
-                                value: selections.contains(medication),
-                                onChanged: _savingMedication
-                                    ? null
-                                    : (selected) {
-                                        final next = {...selections};
-                                        if (selected == true) {
-                                          next.add(medication);
-                                        } else {
-                                          next.remove(medication);
-                                        }
-                                        setState(() => _pendingTaken = next);
-                                      },
-                              ),
+                      child: Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: CheckboxListTile(
+                          secondary: _pill(colors.accent, size: 39),
+                          checkboxShape: const CircleBorder(),
+                          checkboxScaleFactor: 1.2,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          title: Align(
+                            alignment: context.isRtl
+                                ? Alignment.centerRight
+                                : Alignment.centerLeft,
+                            child: Text(
+                              medication,
+                              textDirection: Directionality.of(context),
+                              style: context.text.h4.copyWith(fontSize: 20),
                             ),
+                          ),
+                          value: selections.contains(medication),
+                          onChanged: _savingMedication
+                              ? null
+                              : (selected) {
+                                  final next = {...selections};
+                                  if (selected == true) {
+                                    next.add(medication);
+                                  } else {
+                                    next.remove(medication);
+                                  }
+                                  setState(() => _pendingTaken = next);
+                                },
+                        ),
+                      ),
                     ),
                   ),
               ],
@@ -1210,21 +1407,19 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               ),
             ),
             icon: Icon(
-              managesList || _medications.isEmpty
-                  ? Icons.add
-                  : Icons.check_rounded,
+              _medications.isEmpty ? Icons.add : Icons.check_rounded,
               size: 25,
             ),
             iconAlignment: IconAlignment.end,
             onPressed: _savingMedication
                 ? null
-                : managesList || _medications.isEmpty
+                : _medications.isEmpty
                 ? () => _addMedication(context)
                 : _pendingTaken == null
                 ? null
                 : () => _recordTaken(context, takenKey, selections),
             label: Text(
-              managesList || _medications.isEmpty
+              _medications.isEmpty
                   ? _t('Add medication', 'افزودن دارو')
                   : _t('Mark taken', 'ثبت مصرف'),
               textDirection: Directionality.of(context),
@@ -1303,6 +1498,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       return;
     }
     await prefs?.remove('$_reminderPrefix$medication');
+    await prefs?.remove(doseAmountKey(medication));
+    await prefs?.remove(doseAlertsKey(medication));
     await syncDoseAlerts(prefs, _english);
     if (mounted) setState(() => _medications = next);
   }

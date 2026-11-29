@@ -210,14 +210,14 @@ AppColors _androidColors(AppColors base, AppPalette palette, bool dark) {
     iconTile,
   ) = switch ((palette, dark)) {
     (AppPalette.teal, false) => (
-      0xFFF5FAFA,
+      0xFFFAF6F1,
       0xFFFFFFFF,
-      0xFFEBF2F2,
-      0xFF142628,
+      0xFFF0EBE5,
+      0xFF172033,
+      0xFF00746B,
+      0xFFD8F4E9,
       0xFF087D77,
-      0xFFDDF3F0,
-      0xFF087D77,
-      0xFFC4E9E6,
+      0xFFCDEFE2,
     ),
     (AppPalette.teal, true) => (
       0xFF1C252B,

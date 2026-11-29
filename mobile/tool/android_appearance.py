@@ -1,7 +1,6 @@
 """Capture the installable build with isolated test data on an emulator."""
 import itertools
 import json
-import re
 from pathlib import Path
 import subprocess
 import sys
@@ -35,20 +34,13 @@ def screenshot(directory, name, expected=None):
         time.sleep(1)
     else:
         raise RuntimeError(f"The app interface did not appear for {name}")
-    if expected in ("Morning", "صبح"):
-        for node in ET.fromstring(view).iter("node"):
-            if expected in (node.get("text", ""), node.get("content-desc", "")):
-                left, top, right, bottom = map(int, re.findall(r"\d+", node.attrib["bounds"]))
-                adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
-                time.sleep(0.3)
-                break
     (directory / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
 
 
-def set_preferences(palette, english, dark, scale, medications):
+def set_preferences(palette, english, dark, scale, medications, role="patient"):
     data = ET.Element("map")
     ET.SubElement(data, "string", {"name": "flutter.local.profile"}).text = json.dumps(
-        {"name": "Sara" if english else "سارا", "role": "patient"},
+        {"name": "Sara" if english else "سارا", "role": role},
         ensure_ascii=False,
     )
     ET.SubElement(data, "string", {"name": "flutter.local.palette"}).text = palette
@@ -59,7 +51,10 @@ def set_preferences(palette, english, dark, scale, medications):
         "VGhpcyBpcyB0aGUgcHJlZml4IGZvciBEb3VibGUu" + str(scale)
     )
     if medications:
-        labels = ["Morning", "Evening"] if english else ["صبح", "عصر"]
+        labels = ["Sample medication"] if english else ["داروی نمونه"]
+        ET.SubElement(data, "string", {"name": f"flutter.local.reminder.{labels[0]}"}).text = (
+            "VGhpcyBpcyB0aGUgcHJlZml4IGZvciBhIGxpc3Qu!" + json.dumps(["480", "840", "1200"])
+        )
         ET.SubElement(data, "string", {"name": "flutter.local.medications"}).text = (
             "VGhpcyBpcyB0aGUgcHJlZml4IGZvciBhIGxpc3Qu!" + json.dumps(labels, ensure_ascii=False)
         )
@@ -91,6 +86,12 @@ def main():
         language = "en" if english else "fa"
         mode = "dark" if dark else "light"
         screenshot(output, f"fixture-{palette}-{language}-{mode}-{scale}", "Next unrecorded dose" if english else "نوبت ثبت‌نشدهٔ بعدی")
+
+    for role in ("physician", "pharmacist"):
+        set_preferences("teal", False, False, 1.0, False, role=role)
+        start()
+        screenshot(output, f"{role}-home-fa", "هنوز بیماری متصل نشده است")
+
 
 
 if __name__ == "__main__":
