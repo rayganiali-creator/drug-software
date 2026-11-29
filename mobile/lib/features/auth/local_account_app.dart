@@ -136,14 +136,42 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     super.dispose();
   }
 
+  ThemeData _appearance(Brightness brightness) {
+    final base = buildTheme(brightness, palette: _palette);
+    final scheme = base.colorScheme;
+    final background = Color.alphaBlend(
+      scheme.primary.withValues(alpha: brightness == Brightness.dark ? 0.08 : 0.04),
+      base.scaffoldBackgroundColor,
+    );
+    return base.copyWith(
+      scaffoldBackgroundColor: background,
+      navigationBarTheme: NavigationBarThemeData(
+        elevation: 0,
+        backgroundColor: scheme.surface,
+        indicatorColor: scheme.primaryContainer,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 52),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationThemeData(
+        filled: true,
+        fillColor: scheme.surface,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     locale: Locale(_english ? 'en' : 'fa'),
     supportedLocales: const [Locale('fa'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: buildTheme(Brightness.light, palette: _palette),
-    darkTheme: buildTheme(Brightness.dark, palette: _palette),
+    theme: _appearance(Brightness.light),
+    darkTheme: _appearance(Brightness.dark),
     themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
     home: Builder(builder: (context) {
       final colors = context.colors;
@@ -184,8 +212,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                       ),
                       const SizedBox(height: 24),
                       if (!account) ..._registration(context)
-                      else if (_tab == 0) ...[
-                        Row(children: [
+                      else if (_tab < 2) ...[
+                        if (_tab == 0) Row(children: [
                           Expanded(child: Text(_t('Hello, $_name', 'سلام، $_name'), style: context.text.h1)),
                           Container(
                             padding: const EdgeInsets.all(18),
@@ -241,7 +269,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                             _t('Available after verification', 'پس از تأیید نقش فعال می‌شود'),
                           ),
                           const SizedBox(height: 16),
-                          FilledButton(onPressed: () => setState(() => _tab = 1), child: Text(_t('View verification steps', 'مراحل تأیید'))),
+                          FilledButton(onPressed: () => setState(() => _tab = 2), child: Text(_t('View verification steps', 'مراحل تأیید'))),
                         ],
                       ] else ...[
                         _panel(context, _name!, _t(_role!.en, _role!.fa)),
@@ -283,10 +311,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               ),
             ),
             bottomNavigationBar: account ? NavigationBar(
-              selectedIndex: _tab,
-              onDestinationSelected: (tab) => setState(() => _tab = tab),
+              selectedIndex: _role == _Role.patient ? _tab : (_tab == 0 ? 0 : 1),
+              onDestinationSelected: (tab) => setState(() => _tab = _role == _Role.patient || tab == 0 ? tab : 2),
               destinations: [
                 NavigationDestination(icon: const Icon(Icons.home_outlined), label: _t('Home', 'خانه')),
+                if (_role == _Role.patient)
+                  NavigationDestination(icon: const Icon(Icons.medication_outlined), label: _t('Medications', 'داروها')),
                 NavigationDestination(icon: const Icon(Icons.person_outline), label: _t('Profile', 'پروفایل')),
               ],
             ) : null,
