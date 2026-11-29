@@ -307,42 +307,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     super.dispose();
   }
 
-  ThemeData _appearance(Brightness brightness) {
-    final base = buildTheme(brightness, palette: _palette);
-    final scheme = base.colorScheme;
-    final background = Color.alphaBlend(
-      scheme.primary.withValues(alpha: brightness == Brightness.dark ? 0.08 : 0.04),
-      base.scaffoldBackgroundColor,
-    );
-    return base.copyWith(
-      scaffoldBackgroundColor: background,
-      navigationBarTheme: NavigationBarThemeData(
-        elevation: 0,
-        backgroundColor: scheme.surface,
-        indicatorColor: scheme.primaryContainer,
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 52),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        ),
-      ),
-      inputDecorationTheme: InputDecorationThemeData(
-        filled: true,
-        fillColor: scheme.surface,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     locale: Locale(_english ? 'en' : 'fa'),
     supportedLocales: const [Locale('fa'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: _appearance(Brightness.light),
-    darkTheme: _appearance(Brightness.dark),
+    theme: buildTheme(Brightness.light, palette: _palette),
+    darkTheme: buildTheme(Brightness.dark, palette: _palette),
     themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
     home: Builder(builder: (context) {
       final colors = context.colors;

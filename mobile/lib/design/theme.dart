@@ -204,7 +204,31 @@ ThemeData buildTheme(Brightness brightness, {AppPalette palette = AppPalette.tea
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: c.background,
+    scaffoldBackgroundColor: Color.alphaBlend(
+      c.primary.withValues(alpha: isDark ? 0.08 : 0.04),
+      c.background,
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      elevation: 0,
+      backgroundColor: c.surface,
+      indicatorColor: c.primaryContainer,
+    ),
+    cardTheme: CardThemeData(
+      color: c.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: c.surface,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
+    ),
     fontFamily: TypeScale.fontFamily,
     textTheme: TextTheme(
       displayLarge: t(TypeScale.display),
