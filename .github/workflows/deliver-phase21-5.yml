@@ -15,17 +15,17 @@ jobs:
       - name: Wait for the exact Android build to finish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run watch 46276222452 -R "$GITHUB_REPOSITORY" --exit-status --interval 15
+        run: gh run watch 46276319027 -R "$GITHUB_REPOSITORY" --exit-status --interval 15
       - uses: actions/download-artifact@v4
         with:
-          run-id: 46276222452
+          run-id: 46276319027
           github-token: ${{ github.token }}
-          name: MedSmarter-21.5-e89ee2372bd2760bcaca7ca212cba6576fcc50b6
+          name: MedSmarter-21.5-4156752f5f10a58676a0b170fa574456891cb62e
       - name: Verify the build and attach it to the draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test "$(cat commit.txt)" = "e89ee2372bd2760bcaca7ca212cba6576fcc50b6"
+          test "$(cat commit.txt)" = "4156752f5f10a58676a0b170fa574456891cb62e"
           sha256sum -c SHA256SUMS
           test "$(gh api "repos/$GITHUB_REPOSITORY/releases/462433547" --jq .draft)" = true
           curl --fail-with-body --silent --show-error \
