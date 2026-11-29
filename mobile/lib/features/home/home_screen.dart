@@ -8,11 +8,11 @@ import '../../components/containers.dart';
 import '../../components/display.dart';
 import '../../components/health.dart';
 import '../../components/screen.dart';
-import '../../components/sample_notice.dart';
 import '../../components/tone.dart';
 import '../../core/app_scope.dart';
 import '../../core/formatters.dart';
 import '../../core/l10n.dart';
+import '../../components/sample_notice.dart';
 import '../../core/models.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.g.dart';
@@ -126,66 +126,29 @@ class _HomeBody extends StatelessWidget {
         ? 'home.goodAfternoon'
         : 'home.goodEvening';
 
-    final colors = context.colors;
-    final greeting = Column(
+    final greeting = Row(
       children: [
-        Wrap(
-          spacing: Space.s4,
-          runSpacing: Space.s2,
-          children: [
-            AppButton(
-              label: 'فارسی',
-              variant: ButtonVariant.tonal,
-              onPressed: () => context.app.setLocale(const Locale('fa')),
-            ),
-            AppButton(
-              label: 'EN',
-              variant: ButtonVariant.tonal,
-              onPressed: () => context.app.setLocale(const Locale('en')),
-            ),
-            AppIconButton(
-              icon: 'sun',
-              label: context.t('theme.light'),
-              onPressed: () => context.app.setThemeMode(ThemeMode.light),
-            ),
-            AppIconButton(
-              icon: 'moon',
-              label: context.t('theme.dark'),
-              onPressed: () => context.app.setThemeMode(ThemeMode.dark),
-            ),
-          ],
-        ),
-        const SizedBox(height: Space.s6),
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      context.t(greetKey, {'name': first}),
-                      style: context.text.h1,
-                    ),
-                  ),
-                  Text('${fmt.weekday(now)} · ${fmt.date(now)}',
-                    style: context.text.bodySmall,
-                  ),
-                ],
+        AppAvatar(name: context.loc(data.patient.name), size: 64),
+        const SizedBox(width: Space.s4),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  context.t(greetKey, {'name': first}),
+                  style: context.text.h2,
+                ),
               ),
-            ),
-            const SizedBox(width: Space.s3),
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: colors.primaryContainer,
-                borderRadius: BorderRadius.circular(22),
+              Text(
+                '${fmt.weekday(now)}، ${fmt.date(now)}',
+                style: context.text.bodySmall.copyWith(
+                  color: context.colors.textSecondary,
+                ),
               ),
-              child: Center(child: AppIcon('pill', size: 32, color: colors.primary)),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -374,15 +337,15 @@ class _HomeBody extends StatelessWidget {
             children: [
               greeting,
               gap,
-              today,
-              gap,
               next,
-              gap,
-              checkin,
               gap,
               alertsW,
               if (alerts.isNotEmpty) gap,
               ai,
+              gap,
+              today,
+              gap,
+              checkin,
               gap,
               adherence,
               gap,
