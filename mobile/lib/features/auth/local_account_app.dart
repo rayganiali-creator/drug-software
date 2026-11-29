@@ -1,0 +1,222 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../design/theme.dart';
+
+enum _Role {
+  patient('Patient', 'بیمار', 'Personal identity', 'هویت فردی'),
+  physician('Physician', 'پزشک', 'Medical registration and licence', 'شماره نظام پزشکی و پروانه'),
+  pharmacist('Pharmacist', 'داروساز', 'Professional registration and licence', 'شماره نظام پزشکی و پروانه'),
+  pharmacy('Pharmacy manager', 'مدیر داروخانه', 'Pharmacy licence and affiliation', 'مجوز داروخانه و سمت'),
+  industry('Industry representative', 'نماینده صنعت', 'Company licence and representation', 'مجوز شرکت و نمایندگی'),
+  researcher('Researcher', 'پژوهشگر', 'Institutional affiliation', 'وابستگی دانشگاهی یا سازمانی');
+
+  const _Role(this.en, this.fa, this.checkEn, this.checkFa);
+  final String en, fa, checkEn, checkFa;
+}
+
+class LocalAccountApp extends StatefulWidget {
+  const LocalAccountApp({super.key, required this.prefs});
+
+  final SharedPreferences? prefs;
+
+  @override
+  State<LocalAccountApp> createState() => _LocalAccountAppState();
+}
+
+class _LocalAccountAppState extends State<LocalAccountApp> {
+  late bool _english = widget.prefs?.getBool('local.english') ?? false;
+  late bool _dark = widget.prefs?.getBool('local.dark') ?? false;
+  late AppPalette _palette = paletteFromName(widget.prefs?.getString('local.palette') ?? 'blue');
+  late double _scale = widget.prefs?.getDouble('local.scale') ?? 1;
+  late String? _name = widget.prefs?.getString('local.name');
+  late _Role? _role = _Role.values.where(
+    (role) => role.name == widget.prefs?.getString('local.role'),
+  ).firstOrNull;
+  final _form = GlobalKey<FormState>();
+  final _nameField = TextEditingController();
+  final _testIdField = TextEditingController();
+  int _tab = 0;
+
+  String _t(String en, String fa) => _english ? en : fa;
+
+  @override
+  void dispose() {
+    _nameField.dispose();
+    _testIdField.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    locale: Locale(_english ? 'en' : 'fa'),
+    supportedLocales: const [Locale('fa'), Locale('en')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    theme: buildTheme(Brightness.light, palette: _palette),
+    darkTheme: buildTheme(Brightness.dark, palette: _palette),
+    themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
+    home: Builder(builder: (context) {
+      final colors = context.colors;
+      final account = _name != null && _role != null;
+      return MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 2,
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear((MediaQuery.textScalerOf(context).scale(16) / 16 * _scale).clamp(0.8, 2.0).toDouble()),
+          ),
+          child: Scaffold(
+            body: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: ListView(
+                    padding: const EdgeInsets.all(22),
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          ChoiceChip(label: const Text('فارسی'), selected: !_english, onSelected: (_) => _language(false)),
+                          ChoiceChip(label: const Text('EN'), selected: _english, onSelected: (_) => _language(true)),
+                          IconButton(
+                            tooltip: _t('Switch appearance', 'تغییر روشنایی'),
+                            icon: Icon(_dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+                            onPressed: () {
+                              setState(() => _dark = !_dark);
+                              widget.prefs?.setBool('local.dark', _dark);
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      if (!account) ..._registration(context)
+                      else if (_tab == 0) ...[
+                        Row(children: [
+                          Expanded(child: Text(_t('Hello, $_name', 'سلام، $_name'), style: context.text.h1)),
+                          Container(
+                            padding: const EdgeInsets.all(18),
+                            decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(22)),
+                            child: Icon(Icons.medication_outlined, color: colors.primary, size: 32),
+                          ),
+                        ]),
+                        const SizedBox(height: 24),
+                        _panel(context,
+                          _role == _Role.patient ? _t('Today’s medications', 'داروهای امروز') : _t(_role!.en, _role!.fa),
+                          _role == _Role.patient ? _t('No medications recorded', 'دارویی ثبت نشده است') : _t('Awaiting role verification', 'در انتظار تأیید نقش'),
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton(onPressed: () => setState(() => _tab = 1), child: Text(_t('View profile', 'مشاهده پروفایل'))),
+                      ] else ...[
+                        _panel(context, _name!, _t(_role!.en, _role!.fa)),
+                        const SizedBox(height: 16),
+                        _panel(context, _t('Verification pending', 'در انتظار تأیید'),
+                          '${_t('Personal identity', 'هویت فردی')}${_role == _Role.patient ? '' : '\n${_t(_role!.checkEn, _role!.checkFa)}'}'),
+                        const SizedBox(height: 16),
+                        Text(_t('Color theme', 'رنگ‌بندی'), style: context.text.h3),
+                        Wrap(spacing: 8, children: [
+                          for (final palette in AppPalette.values)
+                            ChoiceChip(
+                              label: Text(switch (palette) {
+                                AppPalette.teal => _t('Teal', 'فیروزه‌ای'),
+                                AppPalette.blue => _t('Blue', 'آبی'),
+                                AppPalette.sage => _t('Sage', 'سبز'),
+                                AppPalette.plum => _t('Plum', 'بنفش'),
+                              }),
+                              selected: _palette == palette,
+                              onSelected: (_) {
+                                setState(() => _palette = palette);
+                                widget.prefs?.setString('local.palette', palette.name);
+                              },
+                            ),
+                        ]),
+                        Text(_t('Text size', 'اندازه نوشته'), style: context.text.h3),
+                        Slider(value: _scale, min: 0.9, max: 1.3, divisions: 4, onChanged: (value) {
+                          setState(() => _scale = value);
+                          widget.prefs?.setDouble('local.scale', value);
+                        }),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            bottomNavigationBar: account ? NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: (tab) => setState(() => _tab = tab),
+              destinations: [
+                NavigationDestination(icon: const Icon(Icons.home_outlined), label: _t('Home', 'خانه')),
+                NavigationDestination(icon: const Icon(Icons.person_outline), label: _t('Profile', 'پروفایل')),
+              ],
+            ) : null,
+          ),
+        ),
+      );
+    }),
+  );
+
+  void _language(bool value) {
+    setState(() => _english = value);
+    widget.prefs?.setBool('local.english', value);
+  }
+
+  Widget _panel(BuildContext context, String title, String body) => DecoratedBox(
+    decoration: BoxDecoration(color: context.colors.primaryContainer, borderRadius: BorderRadius.circular(24)),
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(title, style: context.text.h3),
+        const SizedBox(height: 8),
+        Text(body, style: context.text.body),
+      ]),
+    ),
+  );
+
+  List<Widget> _registration(BuildContext context) => [
+    Text(_role == null ? _t('What is your role?', 'با چه نقشی وارد می‌شوی؟') : _t('Create your profile', 'ساخت پروفایل'), style: context.text.h1),
+    const SizedBox(height: 16),
+    if (_role == null)
+      for (final role in _Role.values)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: OutlinedButton(
+            onPressed: () => setState(() => _role = role),
+            child: Text(_t(role.en, role.fa)),
+          ),
+        )
+    else
+      Form(
+        key: _form,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(_t(_role!.en, _role!.fa), style: context.text.h3),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _nameField,
+            decoration: InputDecoration(labelText: _t('Display name', 'نام نمایشی')),
+            validator: (value) => (value ?? '').trim().isEmpty ? _t('Enter a name', 'نام را وارد کن') : null,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _testIdField,
+            decoration: InputDecoration(labelText: _t('Test identity code', 'شناسهٔ آزمایشی هویت'), helperText: _t('Use TEST-01', 'از TEST-01 استفاده کن')),
+            validator: (value) => value?.trim().toUpperCase() == 'TEST-01' ? null : _t('Enter TEST-01', 'TEST-01 را وارد کن'),
+          ),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: () async {
+              if (!_form.currentState!.validate()) return;
+              final name = _nameField.text.trim();
+              final role = _role!;
+              await widget.prefs?.setString('local.role', role.name);
+              await widget.prefs?.setString('local.name', name);
+              if (!mounted) return;
+              _testIdField.clear();
+              setState(() => _name = name);
+            },
+            child: Text(_t('Create profile', 'ساخت پروفایل')),
+          ),
+          TextButton(onPressed: () => setState(() => _role = null), child: Text(_t('Change role', 'تغییر نقش'))),
+        ]),
+      ),
+  ];
+}
