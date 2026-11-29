@@ -45,6 +45,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   final _affiliationField = TextEditingController();
   bool _saving = false;
   int _tab = 0;
+  Set<String>? _pendingTaken;
+  bool _savingMedication = false;
   final _checkIn = TextEditingController();
   String? _checkInDay;
   bool _savingCheckIn = false;
@@ -130,6 +132,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         _medications = [];
         _taken = {};
         _loadedTakenKey = null;
+        _pendingTaken = null;
         _checkInDay = null;
       });
     } finally {
@@ -348,6 +351,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       if (_loadedTakenKey != takenKey) {
         _taken = (widget.prefs?.getStringList(takenKey) ?? []).toSet();
         _loadedTakenKey = takenKey;
+        _pendingTaken = null;
       }
       return MediaQuery.withClampedTextScaling(
         maxScaleFactor: 2,
@@ -390,50 +394,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                           ),
                         ]),
                         const SizedBox(height: 24),
-                        _panel(context,
-                          _role == _Role.patient ? (_tab == 1 ? _t('Medication list', 'فهرست داروها') : _t('Today’s medications', 'داروهای امروز')) : _t(_role!.en, _role!.fa),
-                          _role == _Role.patient ? (_medications.isEmpty ? _t('No medications recorded', 'دارویی ثبت نشده است') : (_tab == 1 ? _t('Manage the medications shown on Home', 'داروهای صفحهٔ خانه را مدیریت کن') : _t('Mark each medication when taken', 'مصرف هر دارو را پس از مصرف ثبت کن'))) : _t('Awaiting role verification', 'در انتظار تأیید نقش'),
-                        ),
-                        const SizedBox(height: 16),
-                        if (_role == _Role.patient) ...[
-                          for (final medication in _medications)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Card(
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                                child: _tab == 1
-                                    ? ListTile(
-                                        leading: Icon(Icons.medication_outlined, color: colors.primary),
-                                        title: Text(medication),
-                                        trailing: IconButton(
-                                          tooltip: _t('Remove from list', 'حذف از فهرست'),
-                                          icon: const Icon(Icons.remove_circle_outline),
-                                          onPressed: () => _removeMedication(context, medication),
-                                        ),
-                                      )
-                                    : CheckboxListTile(
-                                  secondary: Icon(Icons.medication_outlined, color: colors.primary),
-                                  title: Text(medication),
-                                  value: _taken.contains(medication),
-                                  onChanged: (selected) {
-                                    setState(() {
-                                      if (selected == true) {
-                                        _taken.add(medication);
-                                      } else {
-                                        _taken.remove(medication);
-                                      }
-                                    });
-                                    widget.prefs?.setStringList(takenKey, _taken.toList());
-                                  },
-                                ),
-                              ),
-                            ),
-                          FilledButton.icon(
-                            icon: const Icon(Icons.add),
-                            onPressed: () => _addMedication(context),
-                            label: Text(_t('Add medication', 'افزودن دارو')),
-                          ),
-                        ] else ...[
+                        if (_role == _Role.patient)
+                          _medicationDashboard(context, takenKey)
+                        else ...[
+                          _panel(context, _t(_role!.en, _role!.fa),
+                            _t('Awaiting role verification', 'در انتظار تأیید نقش')),
+                          const SizedBox(height: 16),
                           _panel(
                             context,
                             switch (_role!) {
@@ -516,6 +482,114 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       );
     }),
   );
+
+  Widget _medicationDashboard(BuildContext context, String takenKey) {
+    final managesList = _tab == 1;
+    final colors = context.colors;
+    final selections = _pendingTaken ?? _taken;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.primaryContainer,
+            borderRadius: BorderRadius.circular(26),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    managesList
+                        ? _t('Medication list', 'فهرست داروها')
+                        : _t('Today’s medications', 'داروهای امروز'),
+                    style: context.text.h3.copyWith(color: colors.onPrimaryContainer),
+                  ),
+                ),
+                if (_medications.isEmpty)
+                  Text(
+                    _t('No medications recorded', 'دارویی ثبت نشده است'),
+                    style: context.text.body.copyWith(color: colors.onPrimaryContainer),
+                  ),
+                for (final medication in _medications)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Material(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(18),
+                      child: managesList
+                          ? ListTile(
+                              leading: Icon(Icons.medication_outlined, color: colors.primary),
+                              title: Text(medication),
+                              trailing: IconButton(
+                                tooltip: _t('Remove from list', 'حذف از فهرست'),
+                                icon: const Icon(Icons.remove_circle_outline),
+                                onPressed: _savingMedication ? null : () => _removeMedication(context, medication),
+                              ),
+                            )
+                          : CheckboxListTile(
+                              secondary: Icon(Icons.medication_outlined, color: colors.primary),
+                              title: Text(medication),
+                              value: selections.contains(medication),
+                              onChanged: _savingMedication ? null : (selected) {
+                                final next = {...selections};
+                                if (selected == true) {
+                                  next.add(medication);
+                                } else {
+                                  next.remove(medication);
+                                }
+                                setState(() => _pendingTaken = next);
+                              },
+                            ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (managesList || _medications.isEmpty)
+          FilledButton.icon(
+            icon: const Icon(Icons.add),
+            onPressed: _savingMedication ? null : () => _addMedication(context),
+            label: Text(_t('Add medication', 'افزودن دارو')),
+          )
+        else
+          FilledButton.icon(
+            icon: const Icon(Icons.check),
+            onPressed: _pendingTaken == null || _savingMedication
+                ? null
+                : () => _recordTaken(context, takenKey, selections),
+            label: Text(_t('Save medication intake', 'ثبت مصرف')),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _recordTaken(BuildContext context, String key, Set<String> values) async {
+    setState(() => _savingMedication = true);
+    try {
+      final prefs = widget.prefs;
+      final saved = prefs == null || await prefs.setStringList(key, values.toList());
+      if (!mounted) return;
+      if (saved && _loadedTakenKey == key) {
+        setState(() {
+          _taken = values;
+          _pendingTaken = null;
+        });
+      }
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(saved
+            ? _t('Medication intake saved', 'مصرف دارو ثبت شد')
+            : _t('Could not save', 'ذخیره انجام نشد'))),
+      );
+    } finally {
+      if (mounted) setState(() => _savingMedication = false);
+    }
+  }
 
   Future<void> _removeMedication(BuildContext context, String medication) async {
     final remove = await showDialog<bool>(
