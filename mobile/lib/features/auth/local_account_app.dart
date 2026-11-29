@@ -39,7 +39,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   final _testIdField = TextEditingController();
   int _tab = 0;
   late List<String> _medications = widget.prefs?.getStringList('local.medications') ?? [];
-  late Set<String> _taken = (widget.prefs?.getStringList(_takenKey) ?? []).toSet();
+  String? _loadedTakenKey;
+  Set<String> _taken = {};
 
   String get _takenKey {
     final today = DateTime.now().toIso8601String().substring(0, 10);
@@ -67,6 +68,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     home: Builder(builder: (context) {
       final colors = context.colors;
       final account = _name != null && _role != null;
+      final takenKey = _takenKey;
+      if (_loadedTakenKey != takenKey) {
+        _taken = (widget.prefs?.getStringList(takenKey) ?? []).toSet();
+        _loadedTakenKey = takenKey;
+      }
       return MediaQuery.withClampedTextScaling(
         maxScaleFactor: 2,
         child: MediaQuery(
@@ -131,7 +137,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                                         _taken.remove(medication);
                                       }
                                     });
-                                    widget.prefs?.setStringList(_takenKey, _taken.toList());
+                                    widget.prefs?.setStringList(takenKey, _taken.toList());
                                   },
                                 ),
                               ),
