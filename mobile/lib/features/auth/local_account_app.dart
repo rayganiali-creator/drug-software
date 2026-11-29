@@ -440,7 +440,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         ),
       ),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: _dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        value: (_dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+            .copyWith(
+              systemNavigationBarColor: Colors.transparent,
+              systemNavigationBarContrastEnforced: false,
+              systemNavigationBarIconBrightness: _dark
+                  ? Brightness.light
+                  : Brightness.dark,
+            ),
         child: child!,
       ),
     ),
@@ -553,7 +560,10 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           child: Text(
             _t('Hello, $_name', 'سلام $_name'),
             textAlign: TextAlign.start,
-            style: context.text.h1.copyWith(fontWeight: FontWeight.w700),
+            style: context.text.h1.copyWith(
+              fontSize: 29,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],
@@ -612,6 +622,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                                 if (index == 0)
                                   Icon(
                                     Icons.home_outlined,
+                                    size: 29,
                                     color: _tab == index
                                         ? colors.accent
                                         : colors.textSecondary,
@@ -621,13 +632,15 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                                     _tab == index
                                         ? colors.accent
                                         : colors.textSecondary,
-                                    size: 25,
+                                    size: 29,
                                   ),
                                 const SizedBox(height: 4),
                                 Text(
                                   label,
                                   textAlign: TextAlign.center,
-                                  style: context.text.label,
+                                  style: context.text.label.copyWith(
+                                    fontSize: 15,
+                                  ),
                                 ),
                               ],
                             ),
@@ -891,6 +904,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                         ? _t('Medication list', 'فهرست داروها')
                         : _t('Today’s meds', 'داروهای امروز'),
                     style: context.text.h3.copyWith(
+                      fontSize: 24,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -910,8 +924,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                       borderRadius: BorderRadius.circular(18),
                       child: managesList
                           ? ListTile(
-                              leading: _pill(colors.accent),
-                              title: Text(medication),
+                              leading: _pill(colors.accent, size: 39),
+                              title: Text(medication, style: context.text.h4),
                               trailing: IconButton(
                                 tooltip: _t('Remove from list', 'حذف از فهرست'),
                                 icon: const Icon(Icons.remove_circle_outline),
@@ -926,11 +940,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                           : Directionality(
                               textDirection: TextDirection.ltr,
                               child: CheckboxListTile(
-                                secondary: _pill(colors.accent),
+                                secondary: _pill(colors.accent, size: 39),
                                 checkboxShape: const CircleBorder(),
+                                checkboxScaleFactor: 1.2,
                                 contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 6,
+                                  horizontal: 12,
+                                  vertical: 8,
                                 ),
                                 title: Align(
                                   alignment: context.isRtl
@@ -939,6 +954,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                                   child: Text(
                                     medication,
                                     textDirection: Directionality.of(context),
+                                    style: context.text.h4.copyWith(
+                                      fontSize: 20,
+                                    ),
                                   ),
                                 ),
                                 value: selections.contains(medication),
@@ -962,21 +980,41 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           ),
         ),
         const SizedBox(height: 28),
-        if (managesList || _medications.isEmpty)
-          FilledButton.icon(
-            icon: const Icon(Icons.add),
-            onPressed: _savingMedication ? null : () => _addMedication(context),
-            label: Text(_t('Add medication', 'افزودن دارو')),
-          )
-        else
-          FilledButton.icon(
-            icon: const Icon(Icons.check_rounded),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: _palette == AppPalette.sage
+                  ? const Color(0xFFCF553F)
+                  : null,
+              textStyle: context.text.button.copyWith(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            icon: Icon(
+              managesList || _medications.isEmpty
+                  ? Icons.add
+                  : Icons.check_rounded,
+              size: 25,
+            ),
             iconAlignment: IconAlignment.end,
-            onPressed: _pendingTaken == null || _savingMedication
+            onPressed: _savingMedication
+                ? null
+                : managesList || _medications.isEmpty
+                ? () => _addMedication(context)
+                : _pendingTaken == null
                 ? null
                 : () => _recordTaken(context, takenKey, selections),
-            label: Text(_t('Mark taken', 'ثبت مصرف')),
+            label: Text(
+              managesList || _medications.isEmpty
+                  ? _t('Add medication', 'افزودن دارو')
+                  : _t('Mark taken', 'ثبت مصرف'),
+              textDirection: Directionality.of(context),
+              textAlign: TextAlign.center,
+            ),
           ),
+        ),
       ],
     );
   }
@@ -1107,7 +1145,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         foregroundColor: _english == english
             ? colors.onPrimary
             : colors.textPrimary,
-        minimumSize: const Size(44, 44),
+        minimumSize: const Size(57, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        textStyle: context.text.button.copyWith(fontSize: 16),
       ),
       onPressed: () {
         _language(english);
@@ -1135,10 +1175,18 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     return Wrap(
       textDirection: TextDirection.ltr,
       alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 6,
       runSpacing: 8,
       children: [
         group([language(false, 'فارسی'), language(true, 'EN')]),
+        if (MediaQuery.sizeOf(context).width >= 340 &&
+            MediaQuery.textScalerOf(context).scale(16) <= 25.6)
+          SizedBox(
+            width: 1,
+            height: 31,
+            child: ColoredBox(color: colors.border),
+          ),
         group([
           brightness(false, Icons.light_mode_outlined, _t('Light', 'روشن')),
           brightness(true, Icons.dark_mode_outlined, _t('Dark', 'تیره')),
