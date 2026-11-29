@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,9 +32,10 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   late bool _dark = widget.prefs?.getBool('local.dark') ?? false;
   late AppPalette _palette = paletteFromName(widget.prefs?.getString('local.palette') ?? 'blue');
   late double _scale = widget.prefs?.getDouble('local.scale') ?? 1;
-  late String? _name = widget.prefs?.getString('local.name');
+  late final _storedProfile = _readProfile();
+  late String? _name = _storedProfile['name'];
   late _Role? _role = _Role.values.where(
-    (role) => role.name == widget.prefs?.getString('local.role'),
+    (role) => role.name == _storedProfile['role'],
   ).firstOrNull;
   final _form = GlobalKey<FormState>();
   final _nameField = TextEditingController();
@@ -43,6 +46,62 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   late List<String> _medications = widget.prefs?.getStringList('local.medications') ?? [];
   String? _loadedTakenKey;
   Set<String> _taken = {};
+
+  Map<String, String> _readProfile() {
+    final prefs = widget.prefs;
+    final raw = prefs?.getString('local.profile');
+    if (raw != null) {
+      try {
+        final profile = jsonDecode(raw);
+        if (profile is Map && profile['name'] is String && profile['role'] is String) {
+          return {'name': profile['name'] as String, 'role': profile['role'] as String};
+        }
+      } on FormatException {
+        return {};
+      }
+    }
+    final name = prefs?.getString('local.name');
+    final role = prefs?.getString('local.role');
+    return name == null || role == null ? {} : {'name': name, 'role': role};
+  }
+
+  Future<bool> _saveProfile(String name, _Role role) async {
+    final prefs = widget.prefs;
+    if (prefs == null) return true;
+    return prefs.setString('local.profile', jsonEncode({'name': name, 'role': role.name}));
+  }
+
+  Future<void> _editName(BuildContext context) async {
+    var draft = _name!;
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_t('Edit display name', 'ویرایش نام نمایشی')),
+        content: TextFormField(
+          initialValue: draft,
+          autofocus: true,
+          maxLength: 80,
+          onChanged: (value) => draft = value.trim(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(_t('Cancel', 'انصراف')),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (draft.isNotEmpty) Navigator.of(dialogContext).pop(draft);
+            },
+            child: Text(_t('Save', 'ذخیره')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || name == null) return;
+    if (await _saveProfile(name, _role!) && mounted) {
+      setState(() => _name = name);
+    }
+  }
 
   String get _takenKey {
     final today = DateTime.now().toIso8601String().substring(0, 10);
@@ -186,6 +245,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                         ],
                       ] else ...[
                         _panel(context, _name!, _t(_role!.en, _role!.fa)),
+                        TextButton.icon(
+                          onPressed: () => _editName(context),
+                          icon: const Icon(Icons.edit_outlined),
+                          label: Text(_t('Edit display name', 'ویرایش نام نمایشی')),
+                        ),
                         const SizedBox(height: 16),
                         _panel(context, _t('Verification pending', 'در انتظار تأیید'),
                           '${_t('Personal identity — official identity provider', 'هویت فردی — دولت من یا مرجع رسمی جایگزین')}${_role == _Role.patient ? '' : '\n${_t(_role!.checkEn, _role!.checkFa)}'}'),
@@ -306,6 +370,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _nameField,
+            maxLength: 80,
             decoration: InputDecoration(labelText: _t('Display name', 'نام نمایشی')),
             validator: (value) => (value ?? '').trim().isEmpty ? _t('Enter a name', 'نام را وارد کن') : null,
           ),
@@ -336,9 +401,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               final role = _role!;
               setState(() => _saving = true);
               try {
-                await widget.prefs?.setString('local.role', role.name);
-                await widget.prefs?.setString('local.name', name);
-                if (!mounted) return;
+                final saved = await _saveProfile(name, role);
+                if (!context.mounted) return;
+                if (!saved) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(_t('Could not save profile', 'ذخیرهٔ پروفایل انجام نشد')),
+                  ));
+                  return;
+                }
                 _testIdField.clear();
                 _roleCodeField.clear();
                 setState(() => _name = name);
