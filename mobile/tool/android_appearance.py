@@ -78,7 +78,7 @@ def main():
     adb("shell", "wm", "size", "1080x2280")
     adb("shell", "wm", "density", "480")
     start()
-    screenshot(output, "fresh-start-fa-light", "با چه نقشی وارد می‌شوی؟")
+    screenshot(output, "fresh-start-fa-light", "ساخت پروفایل روی گوشی")
     set_preferences("blue", False, False, 1.0, False)
     start()
     screenshot(output, "empty-home-fa-light", "دارویی ثبت نشده است")
@@ -90,7 +90,7 @@ def main():
         start()
         language = "en" if english else "fa"
         mode = "dark" if dark else "light"
-        screenshot(output, f"fixture-{palette}-{language}-{mode}-{scale}", "Morning" if english else "صبح")
+        screenshot(output, f"fixture-{palette}-{language}-{mode}-{scale}", "Next unrecorded dose" if english else "نوبت ثبت‌نشدهٔ بعدی")
 
 
 if __name__ == "__main__":

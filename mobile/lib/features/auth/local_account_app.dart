@@ -7,6 +7,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../components/app_icon.dart';
 import '../../design/theme.dart';
+import '../../core/app_controller.dart';
+import '../../core/app_scope.dart';
+import '../assistant/grounded_screen.dart';
+import '../records/records_screen.dart';
+import '../records/batches_screen.dart';
+import '../records/taking_screen.dart';
+import '../records/sharing_screen.dart';
+import '../records/messages_screen.dart';
+import '../records/adverse_events_screen.dart';
+import '../drugs/drug_screens.dart';
+import '../safety/safety_screen.dart';
+import 'local_care.dart';
 
 enum _Role {
   patient('Patient', 'بیمار', 'Personal identity', 'هویت فردی'),
@@ -46,9 +58,10 @@ enum _Role {
 }
 
 class LocalAccountApp extends StatefulWidget {
-  const LocalAccountApp({super.key, required this.prefs});
+  const LocalAccountApp({super.key, required this.prefs, this.controller});
 
   final SharedPreferences? prefs;
+  final AppController? controller;
 
   @override
   State<LocalAccountApp> createState() => _LocalAccountAppState();
@@ -58,7 +71,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   late bool _english = widget.prefs?.getBool('local.english') ?? false;
   late bool _dark = widget.prefs?.getBool('local.dark') ?? false;
   late AppPalette _palette = paletteFromName(
-    widget.prefs?.getString('local.palette') ?? 'blue',
+    widget.prefs?.getString('local.palette') ?? 'teal',
   );
   late double _scale = (widget.prefs?.getDouble('local.scale') ?? 1.0)
       .clamp(0.9, 1.3)
@@ -75,6 +88,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   final _roleCodeField = TextEditingController();
   final _affiliationField = TextEditingController();
   bool _saving = false;
+  bool _showRoles = false;
+  final _reportDrafts = <Map<String, dynamic>>[];
+  final _careDrafts = <String, String>{};
+  bool get _professional =>
+      _role == _Role.physician || _role == _Role.pharmacist;
+  static const _reminderPrefix = 'local.reminder.';
   int _tab = 0;
   Set<String>? _pendingTaken;
   bool _savingMedication = false;
@@ -165,7 +184,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 'local.medications',
               }.contains(key) ||
               key.startsWith('local.taken.') ||
-              key.startsWith('local.checkin.'),
+              key.startsWith('local.checkin.') ||
+              key.startsWith(_reminderPrefix) ||
+              key.startsWith(doseLogPrefix),
         );
         for (final key in keys.toList()) {
           if (!await prefs.remove(key)) {
@@ -185,11 +206,16 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         }
       }
       if (!mounted) return;
+      await syncDoseAlerts(prefs, _english);
+      if (!mounted) return;
       _nameField.clear();
       _affiliationField.clear();
       _checkIn.clear();
       setState(() {
         _name = null;
+        _showRoles = false;
+        _careDrafts.clear();
+        _reportDrafts.clear();
         _role = null;
         _affiliation = '';
         _tab = 0;
@@ -246,7 +272,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         .where(
           (key) =>
               key.startsWith('local.checkin.') ||
-              key.startsWith('local.taken.'),
+              key.startsWith('local.taken.') ||
+              key.startsWith(doseLogPrefix),
         )
         .toList();
     final dates = keys.map((key) => key.split('.').last).toSet().toList()
@@ -278,6 +305,13 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                     style: context.text.h3,
                   ),
                   const SizedBox(height: 8),
+                  if (doseHistory(prefs, date) case final rows
+                      when rows.isNotEmpty)
+                    _panel(
+                      context,
+                      _t('Scheduled doses', 'نوبت‌های زمان‌بندی‌شده'),
+                      rows.join('\n'),
+                    ),
                   if (prefs?.getString('local.checkin.$date')
                       case final String note)
                     _panel(context, _t('Daily check-in', 'وضعیت روزانه'), note),
@@ -414,7 +448,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) {
+    final controller = widget.controller;
+    return controller == null
+        ? _app()
+        : AppScope(controller: controller, child: _app());
+  }
+
+  Widget _app() => MaterialApp(
     debugShowCheckedModeBanner: false,
     locale: Locale(_english ? 'en' : 'fa'),
     supportedLocales: const [Locale('fa'), Locale('en')],
@@ -463,64 +504,73 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         }
         return Scaffold(
           body: SafeArea(
-            child: _pageList(
-              key: ValueKey((account, _tab, account ? null : _role)),
-              children: [
-                _appearanceToolbar(context),
-                const SizedBox(height: 28),
-                if (!account)
-                  ..._registration(context)
-                else if (_tab == 0) ...[
-                  _greeting(context),
-                  const SizedBox(height: 28),
-                  if (patient)
-                    _medicationDashboard(context, takenKey)
-                  else ...[
-                    _panel(
-                      context,
-                      _t(_role!.en, _role!.fa),
-                      _t('Awaiting role verification', 'در انتظار تأیید نقش'),
-                    ),
-                    const SizedBox(height: 16),
-                    _panel(
-                      context,
-                      switch (_role!) {
-                        _Role.physician => _t(
-                          'Clinical workspace',
-                          'میز کار پزشک',
-                        ),
-                        _Role.pharmacist => _t(
-                          'Medication safety',
-                          'ایمنی دارو',
-                        ),
-                        _Role.pharmacy => _t(
-                          'Pharmacy operations',
-                          'مدیریت داروخانه',
-                        ),
-                        _Role.industry => _t(
-                          'Safety reports',
-                          'گزارش‌های ایمنی',
-                        ),
-                        _Role.researcher => _t(
-                          'Research projects',
-                          'طرح‌های پژوهشی',
-                        ),
-                        _Role.patient => _t('Medications', 'داروها'),
-                      },
-                      _t(
-                        'Available after verification',
-                        'پس از تأیید نقش فعال می‌شود',
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  _workspace(context, patient: patient),
-                ] else
-                  _medicationDashboard(context, takenKey),
-              ],
-            ),
+            child: _tab == 3 && account
+                ? _assistant(context)
+                : _pageList(
+                    key: ValueKey((account, _tab, account ? null : _role)),
+                    children: [
+                      if (!account) ...[
+                        _appearanceToolbar(context),
+                        const SizedBox(height: 28),
+                        if (_showRoles || _role != null)
+                          ..._registration(context)
+                        else
+                          _welcome(context),
+                      ] else
+                        ...switch (_tab) {
+                          0 => [
+                            _greeting(context),
+                            const SizedBox(height: 24),
+                            if (patient) ...[
+                              PatientDoseTimeline(
+                                prefs: widget.prefs,
+                                medicines: _medications,
+                                today: _today,
+                                compact: true,
+                                onChanged: () {
+                                  if (mounted) setState(() {});
+                                },
+                              ),
+                              const SizedBox(height: 16),
+                              _medicationDashboard(context, takenKey),
+                            ] else
+                              _monitoring(context),
+                            const SizedBox(height: 16),
+                            _careLink(context),
+                            if (patient) ...[
+                              const SizedBox(height: 16),
+                              _workspace(context, patient: patient),
+                            ],
+                          ],
+                          1 =>
+                            patient
+                                ? [_medicationDashboard(context, takenKey)]
+                                : [_monitoring(context)],
+                          2 =>
+                            patient
+                                ? [
+                                    PatientDoseTimeline(
+                                      prefs: widget.prefs,
+                                      medicines: _medications,
+                                      today: _today,
+                                      onChanged: () {
+                                        if (mounted) setState(() {});
+                                      },
+                                    ),
+                                    _workspaceLink(
+                                      context,
+                                      Icons.history,
+                                      _t('Activity history', 'سابقهٔ ثبت‌ها'),
+                                      () => _openHistory(context),
+                                    ),
+                                  ]
+                                : [_careLink(context), _reportsLink(context)],
+                          _ => [_accountPage(context, patient)],
+                        },
+                    ],
+                  ),
           ),
-          bottomNavigationBar: account && patient ? _bottomBar(context) : null,
+          bottomNavigationBar: account ? _bottomBar(context) : null,
         );
       },
     ),
@@ -584,17 +634,38 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: Row(
-              textDirection: TextDirection.ltr,
               children: [
-                for (final (index, label) in [
-                  (0, _t('Home', 'خانه')),
-                  (1, _t('Meds', 'داروها')),
+                for (final (index, icon, label) in [
+                  (0, Icons.home_outlined, _t('Home', 'خانه')),
+                  if (_role == _Role.patient) ...[
+                    (1, Icons.medication_outlined, _t('Meds', 'داروها')),
+                    (
+                      2,
+                      Icons.notifications_none_rounded,
+                      _t('Reminders', 'یادآوری'),
+                    ),
+                  ] else ...[
+                    (
+                      1,
+                      Icons.groups_outlined,
+                      _professional
+                          ? _t('Patients', 'بیماران')
+                          : _t('Workspace', 'میز کار'),
+                    ),
+                    (2, Icons.flag_outlined, _t('Follow-up', 'پیگیری')),
+                  ],
+                  (
+                    3,
+                    Icons.auto_awesome_outlined,
+                    _t('AI assistant', 'دستیار هوشمند'),
+                  ),
+                  (4, Icons.person_outline, _t('Account', 'حساب')),
                 ])
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 15,
-                        vertical: 9,
+                        horizontal: 2,
+                        vertical: 5,
                       ),
                       child: Semantics(
                         selected: _tab == index,
@@ -619,27 +690,19 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (index == 0)
-                                  Icon(
-                                    Icons.home_outlined,
-                                    size: 29,
-                                    color: _tab == index
-                                        ? colors.accent
-                                        : colors.textSecondary,
-                                  )
-                                else
-                                  _pill(
-                                    _tab == index
-                                        ? colors.accent
-                                        : colors.textSecondary,
-                                    size: 29,
-                                  ),
+                                Icon(
+                                  icon,
+                                  size: 23,
+                                  color: _tab == index
+                                      ? colors.accent
+                                      : colors.textSecondary,
+                                ),
                                 const SizedBox(height: 4),
                                 Text(
                                   label,
                                   textAlign: TextAlign.center,
                                   style: context.text.label.copyWith(
-                                    fontSize: 15,
+                                    fontSize: 13,
                                   ),
                                 ),
                               ],
@@ -727,65 +790,205 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             _t('Activity history', 'سابقهٔ ثبت‌ها'),
             () => _openHistory(context),
           ),
-          for (final (icon, title, description) in [
+        ],
+      ],
+    ),
+  );
+
+  Widget _welcome(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: 32),
+      Center(child: _pill(context.colors.accent, size: 90)),
+      const SizedBox(height: 20),
+      Text(
+        _t('MedSmarter', 'مداسمارت‌تر'),
+        style: context.text.display,
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: 12),
+      Text(
+        _t(
+          'Medication reminders and care-team follow-up',
+          'یادآوری مصرف دارو و ارتباط با تیم درمان',
+        ),
+        style: context.text.body,
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: 42),
+      FilledButton(
+        onPressed: () => setState(() => _showRoles = true),
+        child: Text(_t('Create local profile', 'ساخت پروفایل روی گوشی')),
+      ),
+      OutlinedButton(
+        onPressed: () => _openPage(
+          context,
+          _t('Sign in', 'ورود'),
+          (context) => _panel(
+            context,
+            _t(
+              'Account connection is unavailable',
+              'ورود به حساب هنوز فعال نیست',
+            ),
+            _t(
+              'A local profile opens automatically on this device.',
+              'پروفایل محلی از روی همین دستگاه باز می‌شود.',
+            ),
+          ),
+        ),
+        child: Text(_t('Sign in', 'ورود')),
+      ),
+    ],
+  );
+
+  Widget _assistant(BuildContext context) {
+    if (widget.controller != null) {
+      return GroundedAssistantScreen(
+        title: _t('AI assistant', 'دستیار هوشمند'),
+        available: false,
+      );
+    }
+    return _pageList(
+      children: [
+        _panel(
+          context,
+          _t('AI assistant', 'دستیار هوشمند'),
+          _t(
+            'The AI service is not connected.',
+            'سرویس هوش مصنوعی هنوز متصل نیست.',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _monitoring(BuildContext context) => _panel(
+    context,
+    _professional
+        ? _t('Patient monitoring', 'پایش بیماران')
+        : _t('Medication safety', 'ایمنی دارو'),
+    _professional
+        ? _t(
+            'No patients are connected. Monitoring requires a verified care-team account and the patient’s permission.',
+            'هنوز بیماری متصل نشده است. پایش به حساب تأییدشدهٔ تیم درمان و اجازهٔ بیمار نیاز دارد.',
+          )
+        : _t(
+            'There are no connected reports.',
+            'هنوز گزارشی از سرور دریافت نشده است.',
+          ),
+  );
+
+  Widget _careLink(BuildContext context) => _workspaceLink(
+    context,
+    Icons.forum_outlined,
+    _t('Care team messages', 'گفت‌وگو با تیم درمان'),
+    () => Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => CareMessagesScreen(
+          drafts: _careDrafts,
+          contacts: [
+            if (_role != _Role.patient)
+              (_t('Patient', 'بیمار'), Icons.person_outline),
+            if (_role != _Role.physician)
+              (_t('Physician', 'پزشک'), Icons.monitor_heart_outlined),
+            if (_role != _Role.pharmacist)
+              (_t('Pharmacist', 'داروساز'), Icons.local_pharmacy_outlined),
+            if (_role != _Role.industry)
+              (
+                _t('Pharmaceutical company', 'شرکت دارویی'),
+                Icons.business_outlined,
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _reportsLink(BuildContext context) => _workspaceLink(
+    context,
+    Icons.report_outlined,
+    _t('Adverse-event reports', 'گزارش عارضهٔ دارویی'),
+    () => _openClinical(
+      context,
+      AdverseEventsScreen(
+        drafts: _reportDrafts,
+        onOpen: (context, id) =>
+            _openClinical(context, AdverseEventDetailScreen(id: id)),
+      ),
+    ),
+  );
+
+  void _openClinical(BuildContext context, Widget page) {
+    if (widget.controller == null) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(appBar: AppBar(), body: page),
+      ),
+    );
+  }
+
+  Widget _accountPage(BuildContext context, bool patient) => Column(
+    children: [
+      _panel(context, _name!, _t(_role!.en, _role!.fa)),
+      const SizedBox(height: 12),
+      _workspace(context, patient: patient),
+      _careLink(context),
+      if (widget.controller != null) ...[
+        _reportsLink(context),
+        if (patient)
+          for (final (icon, label, page) in [
             (
               Icons.folder_open,
               _t('Health record', 'پروندهٔ سلامت'),
-              _t(
-                'Health records, medication history, batch tracking and sharing will appear after connecting your account.',
-                'پروندهٔ سلامت، سوابق دارویی، رهگیری سری ساخت و اشتراک‌گذاری پس از اتصال حساب در دسترس خواهند بود.',
-              ),
+              const RecordsScreen(),
             ),
             (
-              Icons.menu_book_outlined,
-              _t('Drug reference', 'مرجع دارو'),
-              _t(
-                'Drug search and reference details require a connection.',
-                'جست‌وجو و اطلاعات مرجع دارو به اتصال نیاز دارند.',
-              ),
+              Icons.history,
+              _t('Medication records', 'سوابق دارویی'),
+              const TakingScreen(),
+            ),
+            (
+              Icons.inventory_2_outlined,
+              _t('Batch tracking', 'رهگیری سری ساخت'),
+              const BatchesScreen(),
+            ),
+            (
+              Icons.lock_person_outlined,
+              _t('Care-team access', 'دسترسی تیم درمان'),
+              const SharingScreen(),
             ),
             (
               Icons.shield_outlined,
               _t('Medication safety', 'ایمنی دارو'),
-              _t(
-                'Safety notices and adverse-event reports require a connection.',
-                'اطلاعیه‌های ایمنی و گزارش عوارض دارویی به اتصال نیاز دارند.',
-              ),
+              const SafetyScreen(),
             ),
             (
               Icons.mail_outline,
-              _t('Messages', 'پیام‌ها'),
-              _t(
-                'Messages from your care team will appear after connecting your account.',
-                'پیام‌های تیم درمان پس از اتصال حساب اینجا نمایش داده می‌شوند.',
-              ),
+              _t('Care notifications', 'پیام‌های پیگیری'),
+              const MessagesScreen(),
             ),
             (
-              Icons.chat_bubble_outline,
-              _t('Assistant', 'دستیار'),
-              _t(
-                'Questions, cited answers and conversation history require a connection.',
-                'پرسش‌ها، پاسخ‌های مستند و سابقهٔ گفت‌وگو به اتصال نیاز دارند.',
+              Icons.menu_book_outlined,
+              _t('Drug reference', 'مرجع دارو'),
+              DrugSearchScreen(
+                onOpen: (context, id) => _openClinical(
+                  context,
+                  DrugDetailScreen(
+                    id: id,
+                    onBack: () => Navigator.of(context).pop(),
+                  ),
+                ),
               ),
             ),
           ])
             _workspaceLink(
               context,
               icon,
-              title,
-              () => _openPage(
-                context,
-                title,
-                (context) => _panel(
-                  context,
-                  _t('Server disconnected', 'سرور متصل نیست'),
-                  description,
-                ),
-              ),
+              label,
+              () => _openClinical(context, page),
             ),
-        ],
       ],
-    ),
+    ],
   );
 
   Widget _workspaceLink(
@@ -926,6 +1129,20 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                           ? ListTile(
                               leading: _pill(colors.accent, size: 39),
                               title: Text(medication, style: context.text.h4),
+                              subtitle: Text(
+                                _t('Set dose and reminder', 'تنظیم دوز و زمان'),
+                              ),
+                              onTap: () async {
+                                await Navigator.of(context).push<void>(
+                                  MaterialPageRoute(
+                                    builder: (_) => DoseScheduleScreen(
+                                      medicine: medication,
+                                      prefs: widget.prefs,
+                                    ),
+                                  ),
+                                );
+                                if (mounted) setState(() {});
+                              },
                               trailing: IconButton(
                                 tooltip: _t('Remove from list', 'حذف از فهرست'),
                                 icon: const Icon(Icons.remove_circle_outline),
@@ -1085,6 +1302,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         );
       return;
     }
+    await prefs?.remove('$_reminderPrefix$medication');
+    await syncDoseAlerts(prefs, _english);
     if (mounted) setState(() => _medications = next);
   }
 
@@ -1197,6 +1416,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   void _language(bool value) {
     setState(() => _english = value);
+    widget.controller?.setLocale(Locale(value ? 'en' : 'fa'));
+    syncDoseAlerts(widget.prefs, value);
     widget.prefs?.setBool('local.english', value);
   }
 

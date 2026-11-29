@@ -14,8 +14,13 @@ Future<void> main() async {
   } catch (_) {
     // Preferences are a convenience; the app works without them.
   }
-  if (AppConfig.debugAutoSignIn == null && AppConfig.debugInitialRoute == null) {
-    runApp(LocalAccountApp(prefs: prefs));
+  if (AppConfig.debugAutoSignIn == null &&
+      AppConfig.debugInitialRoute == null) {
+    final controller = await AppController.create();
+    controller.setLocale(
+      Locale(prefs?.getBool('local.english') == true ? 'en' : 'fa'),
+    );
+    runApp(LocalAccountApp(prefs: prefs, controller: controller));
     return;
   }
   final controller = await AppController.create(

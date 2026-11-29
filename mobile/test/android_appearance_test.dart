@@ -41,6 +41,8 @@ void main() {
               Directionality.of(context),
               english ? TextDirection.ltr : TextDirection.rtl,
             );
+            await tester.scrollUntilVisible(find.byType(CheckboxListTile), 100);
+            await tester.pumpAndSettle();
             expect(find.byType(CheckboxListTile), findsOneWidget);
             expect(tester.takeException(), isNull);
 
@@ -53,6 +55,14 @@ void main() {
             await tester.tap(find.byKey(const ValueKey('local-tab-0')));
             await tester.pumpAndSettle();
 
+            await tester.tap(find.byKey(const ValueKey('local-tab-3')));
+            await tester.pumpAndSettle();
+            expect(
+              find.text(english ? 'AI assistant' : 'دستیار هوشمند'),
+              findsWidgets,
+            );
+            await tester.tap(find.byKey(const ValueKey('local-tab-4')));
+            await tester.pumpAndSettle();
             final link = find.byIcon(Icons.edit_note_outlined);
             await tester.scrollUntilVisible(link, 160);
             await tester.pumpAndSettle();
