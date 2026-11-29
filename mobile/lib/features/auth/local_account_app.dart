@@ -91,6 +91,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   final _affiliationField = TextEditingController();
   bool _saving = false;
   bool _showRoles = false;
+  _Role? _selectedRegistrationRole;
   final _reportDrafts = <Map<String, dynamic>>[];
   final _careDrafts = <String, String>{};
   bool get _professional =>
@@ -218,6 +219,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       setState(() {
         _name = null;
         _showRoles = false;
+        _selectedRegistrationRole = null;
         _careDrafts.clear();
         _reportDrafts.clear();
         _role = null;
@@ -907,21 +909,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       const SizedBox(height: 16),
       FilledButton.icon(
         icon: const Icon(Icons.login_rounded),
-        onPressed: () => _openPage(
-          context,
-          _t('Sign in', 'ورود'),
-          (context) => _panel(
-            context,
-            _t(
-              'Account connection is unavailable',
-              'ورود به حساب هنوز فعال نیست',
-            ),
-            _t(
-              'A local profile opens automatically on this device.',
-              'پروفایل محلی از روی همین دستگاه باز می‌شود.',
-            ),
-          ),
-        ),
+        onPressed: () => _openPage(context, _t('Sign in', 'ورود'), _signInPage),
         label: Text(_t('Sign in', 'ورود')),
       ),
       const SizedBox(height: 10),
@@ -929,6 +917,58 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         onPressed: () => setState(() => _showRoles = true),
         icon: const Icon(Icons.person_add_alt_1_outlined),
         label: Text(_t('Create local profile', 'ساخت پروفایل روی گوشی')),
+      ),
+    ],
+  );
+
+  Widget _signInPage(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: 20),
+      Text(
+        _t('Sign in to MedSmarter', 'ورود به مداسمارت‌تر'),
+        style: context.text.h1,
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: 10),
+      Text(
+        _t(
+          'Account sign-in requires a connection.',
+          'برای ورود به حساب، اتصال سرویس لازم است.',
+        ),
+        textAlign: TextAlign.center,
+        style: context.text.body,
+      ),
+      const SizedBox(height: 24),
+      TextField(
+        enabled: false,
+        decoration: InputDecoration(
+          labelText: _t('Mobile number', 'شمارهٔ موبایل'),
+          prefixIcon: const Icon(Icons.phone_android),
+        ),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        enabled: false,
+        obscureText: true,
+        decoration: InputDecoration(
+          labelText: _t('Password', 'رمز عبور'),
+          prefixIcon: const Icon(Icons.lock_outline),
+        ),
+      ),
+      const SizedBox(height: 28),
+      FilledButton.icon(
+        onPressed: null,
+        icon: const Icon(Icons.login_rounded),
+        label: Text(_t('Sign in', 'ورود')),
+      ),
+      const SizedBox(height: 8),
+      TextButton(
+        onPressed: () {
+          setState(() => _showRoles = true);
+          Navigator.of(context).pop();
+        },
+        child: Text(_t('Create local profile', 'ساخت پروفایل روی گوشی')),
       ),
     ],
   );
@@ -1719,6 +1759,30 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         ),
       );
 
+  Widget _roleChoice(BuildContext context, _Role role) {
+    final selected = _selectedRegistrationRole == role;
+    final colors = context.colors;
+    return Card(
+      color: selected ? colors.primaryContainer : colors.surface,
+      margin: const EdgeInsets.only(bottom: 7),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(13),
+        side: BorderSide(color: selected ? colors.accent : colors.border),
+      ),
+      child: ListTile(
+        selected: selected,
+        leading: Icon(_roleIcon(role), color: colors.accent),
+        title: Text(_t(role.en, role.fa), style: context.text.label),
+        trailing: Icon(
+          selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+          color: colors.accent,
+          size: 19,
+        ),
+        onTap: () => setState(() => _selectedRegistrationRole = role),
+      ),
+    );
+  }
+
   List<Widget> _registration(BuildContext context) => [
     Text(
       _role == null
@@ -1727,24 +1791,31 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       style: context.text.h1,
     ),
     const SizedBox(height: 16),
-    if (_role == null)
-      for (final role in _Role.values)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Card(
-            color: context.colors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: ListTile(
-              leading: Icon(_roleIcon(role), color: context.colors.primary),
-              title: Text(_t(role.en, role.fa)),
-              trailing: const Icon(Icons.navigate_next),
-              onTap: () => setState(() => _role = role),
-            ),
-          ),
-        )
-    else
+    if (_role == null) ...[
+      Text(
+        _t(
+          'Choose the role that matches how you use the app.',
+          'نقش مناسب خود را برای استفاده از برنامه انتخاب کنید.',
+        ),
+        style: context.text.body,
+      ),
+      const SizedBox(height: 12),
+      Text(_t('Care roles', 'نقش‌های اصلی'), style: context.text.h3),
+      const SizedBox(height: 8),
+      for (final role in _Role.values.take(3)) _roleChoice(context, role),
+      const SizedBox(height: 12),
+      Text(_t('Other roles', 'سایر نقش‌ها'), style: context.text.h3),
+      const SizedBox(height: 8),
+      for (final role in _Role.values.skip(3)) _roleChoice(context, role),
+      const SizedBox(height: 12),
+      FilledButton.icon(
+        onPressed: _selectedRegistrationRole == null
+            ? null
+            : () => setState(() => _role = _selectedRegistrationRole),
+        icon: const Icon(Icons.arrow_forward_rounded),
+        label: Text(_t('Continue', 'ادامه')),
+      ),
+    ] else
       Form(
         key: _form,
         child: Column(

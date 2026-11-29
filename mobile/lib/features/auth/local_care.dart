@@ -612,23 +612,48 @@ class CareMessagesScreen extends StatelessWidget {
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Text(
-          _text(context, 'No connected contacts', 'هنوز مخاطبی متصل نشده است'),
-          style: context.text.h2,
-        ),
+        Text(_text(context, 'Messages', 'پیام‌ها'), style: context.text.h1),
         const SizedBox(height: 10),
-        Text(
-          _text(
-            context,
-            'Messaging requires a connected account and an eligible recipient.',
-            'ارسال پیام به حساب متصل و گیرندهٔ مجاز نیاز دارد.',
+        _doseCard(
+          context,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _doseIcon(context, Icons.mail_outline),
+              const SizedBox(height: 8),
+              Text(
+                _text(
+                  context,
+                  'No connected contacts',
+                  'هنوز مخاطبی متصل نشده است',
+                ),
+                style: context.text.h3,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _text(
+                  context,
+                  'Messaging requires a connected account and an eligible recipient.',
+                  'ارسال پیام به حساب متصل و گیرندهٔ مجاز نیاز دارد.',
+                ),
+              ),
+            ],
           ),
+          tint: context.colors.primaryContainer,
         ),
         const SizedBox(height: 12),
         for (final (label, icon) in contacts)
           Card(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: context.colors.border),
+            ),
             child: ListTile(
-              leading: Icon(icon, color: context.colors.accent),
+              leading: CircleAvatar(
+                backgroundColor: context.colors.primaryContainer,
+                child: Icon(icon, color: context.colors.accent),
+              ),
+              trailing: const Icon(Icons.chevron_right),
               title: Text(label),
               subtitle: Text(
                 _text(context, 'Open message draft', 'باز کردن پیش‌نویس پیام'),
