@@ -367,21 +367,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                   child: ListView(
                     padding: const EdgeInsets.all(22),
                     children: [
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          ChoiceChip(label: const Text('فارسی'), selected: !_english, onSelected: (_) => _language(false)),
-                          ChoiceChip(label: const Text('EN'), selected: _english, onSelected: (_) => _language(true)),
-                          IconButton(
-                            tooltip: _t('Switch appearance', 'تغییر روشنایی'),
-                            icon: Icon(_dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
-                            onPressed: () {
-                              setState(() => _dark = !_dark);
-                              widget.prefs?.setBool('local.dark', _dark);
-                            },
-                          ),
-                        ],
-                      ),
+                      _appearanceToolbar(context),
                       const SizedBox(height: 24),
                       if (!account) ..._registration(context)
                       else if (_tab < 2) ...[
@@ -649,6 +635,56 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     if (!mounted || medication == null || _medications.contains(medication)) return;
     setState(() => _medications = [..._medications, medication]);
     await widget.prefs?.setStringList('local.medications', _medications);
+  }
+
+  Widget _appearanceToolbar(BuildContext context) {
+    final colors = context.colors;
+    Widget group(List<Widget> children) => DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: colors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: Row(mainAxisSize: MainAxisSize.min, children: children),
+      ),
+    );
+    Widget language(bool english, String label) => TextButton(
+      style: TextButton.styleFrom(
+        backgroundColor: _english == english ? colors.primaryContainer : null,
+        foregroundColor: _english == english ? colors.onPrimaryContainer : colors.textPrimary,
+        minimumSize: const Size(44, 44),
+      ),
+      onPressed: () => _language(english),
+      child: Text(label),
+    );
+    Widget brightness(bool dark, IconData icon, String label) => IconButton(
+      tooltip: label,
+      isSelected: _dark == dark,
+      style: IconButton.styleFrom(
+        backgroundColor: _dark == dark ? colors.primaryContainer : null,
+        foregroundColor: _dark == dark ? colors.onPrimaryContainer : colors.textSecondary,
+      ),
+      icon: Icon(icon),
+      onPressed: () {
+        if (_dark == dark) return;
+        setState(() => _dark = dark);
+        widget.prefs?.setBool('local.dark', dark);
+      },
+    );
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: 12,
+      runSpacing: 8,
+      children: [
+        group([language(false, 'فارسی'), language(true, 'EN')]),
+        group([
+          brightness(false, Icons.light_mode_outlined, _t('Light', 'روشن')),
+          brightness(true, Icons.dark_mode_outlined, _t('Dark', 'تیره')),
+        ]),
+      ],
+    );
   }
 
   void _language(bool value) {
