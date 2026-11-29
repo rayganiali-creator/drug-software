@@ -122,69 +122,59 @@ class _HomeBody extends StatelessWidget {
         : 'home.goodEvening';
 
     final colors = context.colors;
-    final greeting = DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [
-            colors.primaryContainer,
-            Color.alphaBlend(colors.accent.withValues(alpha: 0.12), colors.surface),
+    final greeting = Column(
+      children: [
+        Wrap(
+          spacing: Space.s4,
+          runSpacing: Space.s2,
+          children: [
+            AppButton(
+              label: 'فارسی',
+              variant: ButtonVariant.tonal,
+              onPressed: () => context.app.setLocale(const Locale('fa')),
+            ),
+            AppButton(
+              label: 'EN',
+              variant: ButtonVariant.tonal,
+              onPressed: () => context.app.setLocale(const Locale('en')),
+            ),
+            AppIconButton(
+              icon: 'sun',
+              label: context.t('theme.light'),
+              onPressed: () => context.app.setThemeMode(ThemeMode.light),
+            ),
+            AppIconButton(
+              icon: 'moon',
+              label: context.t('theme.dark'),
+              onPressed: () => context.app.setThemeMode(ThemeMode.dark),
+            ),
           ],
         ),
-        borderRadius: BorderRadius.circular(32),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(Space.s6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        const SizedBox(height: Space.s6),
+        Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.t('app.name'),
-                    style: context.text.label.copyWith(
-                      color: colors.onPrimaryContainer,
-                    ),
-                  ),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  context.t(greetKey, {'name': first}),
+                  style: context.text.h1,
                 ),
-                AppAvatar(name: context.loc(data.patient.name), size: 44),
-              ],
-            ),
-            const SizedBox(height: Space.s5),
-            Semantics(
-              header: true,
-              child: Text(
-                context.t(greetKey, {'name': first}),
-                style: context.text.h1.copyWith(color: colors.textPrimary),
               ),
             ),
-            Text(
-              '${fmt.weekday(now)} · ${fmt.date(now)}',
-              style: context.text.bodySmall.copyWith(color: colors.textSecondary),
-            ),
-            const SizedBox(height: Space.s5),
-            Wrap(
-              spacing: Space.s2,
-              runSpacing: Space.s2,
-              children: [
-                AppButton(
-                  label: context.t('nav.medications'),
-                  iconStart: 'pill',
-                  onPressed: () => context.go('/medications'),
-                ),
-                AppButton(
-                  label: context.t('nav.assistant'),
-                  iconStart: 'sparkles',
-                  variant: ButtonVariant.tonal,
-                  onPressed: () => context.go('/assistant'),
-                ),
-              ],
+            const SizedBox(width: Space.s3),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: colors.primaryContainer,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Center(child: AppIcon('pill', size: 32, color: colors.primary)),
             ),
           ],
         ),
-      ),
+      ],
     );
 
     final alerts = data.alerts.take(2).toList();
@@ -371,6 +361,8 @@ class _HomeBody extends StatelessWidget {
             children: [
               greeting,
               gap,
+              today,
+              gap,
               next,
               gap,
               checkin,
@@ -378,8 +370,6 @@ class _HomeBody extends StatelessWidget {
               alertsW,
               if (alerts.isNotEmpty) gap,
               ai,
-              gap,
-              today,
               gap,
               adherence,
               gap,
