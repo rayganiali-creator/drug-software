@@ -1,0 +1,31 @@
+name: Deliver the verified phase 21.5 APK
+
+on:
+  push:
+    branches: [delivery/phase21-5-apk]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 46256803942
+          github-token: ${{ github.token }}
+          name: MedSmarter-21.5-864649ccf8ea1c4da579e44939849598caf16edd
+      - name: Verify the build and attach it to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(cat commit.txt)" = "864649ccf8ea1c4da579e44939849598caf16edd"
+          sha256sum -c SHA256SUMS
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/462308136" --jq .draft)" = true
+          curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            --data-binary @MedSmarter-21.5.apk \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/462308136/assets?name=MedSmarter-21.5.apk"
