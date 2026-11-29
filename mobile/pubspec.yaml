@@ -1,7 +1,7 @@
 name: medsmarter_mobile
-description: "AI MedSmarter patient app (Phase 2 prototype: Mock services, fictional demo data)."
+description: "AI MedSmarter medication and pharmacovigilance app."
 publish_to: 'none'
-version: 0.1.2+3
+version: 0.1.3+4
 
 environment:
   sdk: ^3.13.4

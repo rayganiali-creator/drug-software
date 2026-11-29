@@ -55,6 +55,7 @@ void main() {
 
             final link = find.byIcon(Icons.edit_note_outlined);
             await tester.scrollUntilVisible(link, 160);
+            await tester.pumpAndSettle();
             await tester.tap(link);
             await tester.pumpAndSettle();
             expect(find.byType(TextField), findsOneWidget);
