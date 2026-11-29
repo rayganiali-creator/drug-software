@@ -391,8 +391,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                         ]),
                         const SizedBox(height: 24),
                         _panel(context,
-                          _role == _Role.patient ? _t('Today’s medications', 'داروهای امروز') : _t(_role!.en, _role!.fa),
-                          _role == _Role.patient ? (_medications.isEmpty ? _t('No medications recorded', 'دارویی ثبت نشده است') : _t('Mark each medication when taken', 'مصرف هر دارو را پس از مصرف ثبت کن')) : _t('Awaiting role verification', 'در انتظار تأیید نقش'),
+                          _role == _Role.patient ? (_tab == 1 ? _t('Medication list', 'فهرست داروها') : _t('Today’s medications', 'داروهای امروز')) : _t(_role!.en, _role!.fa),
+                          _role == _Role.patient ? (_medications.isEmpty ? _t('No medications recorded', 'دارویی ثبت نشده است') : (_tab == 1 ? _t('Manage the medications shown on Home', 'داروهای صفحهٔ خانه را مدیریت کن') : _t('Mark each medication when taken', 'مصرف هر دارو را پس از مصرف ثبت کن'))) : _t('Awaiting role verification', 'در انتظار تأیید نقش'),
                         ),
                         const SizedBox(height: 16),
                         if (_role == _Role.patient) ...[
@@ -401,7 +401,17 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                               padding: const EdgeInsets.only(bottom: 8),
                               child: Card(
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                                child: CheckboxListTile(
+                                child: _tab == 1
+                                    ? ListTile(
+                                        leading: Icon(Icons.medication_outlined, color: colors.primary),
+                                        title: Text(medication),
+                                        trailing: IconButton(
+                                          tooltip: _t('Remove from list', 'حذف از فهرست'),
+                                          icon: const Icon(Icons.remove_circle_outline),
+                                          onPressed: () => _removeMedication(context, medication),
+                                        ),
+                                      )
+                                    : CheckboxListTile(
                                   secondary: Icon(Icons.medication_outlined, color: colors.primary),
                                   title: Text(medication),
                                   value: _taken.contains(medication),
@@ -506,6 +516,36 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       );
     }),
   );
+
+  Future<void> _removeMedication(BuildContext context, String medication) async {
+    final remove = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(_t('Remove from list?', 'از فهرست حذف شود؟')),
+        content: Text(medication),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(_t('Cancel', 'انصراف')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(_t('Remove', 'حذف')),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted || remove != true) return;
+    final next = _medications.where((name) => name != medication).toList();
+    final prefs = widget.prefs;
+    if (prefs != null && !await prefs.setStringList('local.medications', next)) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_t('Could not update list', 'فهرست به‌روز نشد'))),
+      );
+      return;
+    }
+    if (mounted) setState(() => _medications = next);
+  }
 
   Future<void> _addMedication(BuildContext context) async {
     var name = '';
