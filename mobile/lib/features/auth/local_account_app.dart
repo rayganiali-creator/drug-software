@@ -74,6 +74,61 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     return prefs.setString('local.profile', jsonEncode({'name': name, 'role': role.name}));
   }
 
+  Future<void> _resetLocalProfile(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(_t('Remove local profile?', 'پروفایل این گوشی حذف شود؟')),
+        content: Text(_t(
+          'This removes the profile, medication list and check-ins from this device.',
+          'پروفایل، فهرست داروها و وضعیت‌های ثبت‌شده از این گوشی پاک می‌شوند.',
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(_t('Cancel', 'انصراف')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(_t('Remove', 'حذف')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    setState(() => _saving = true);
+    try {
+      final prefs = widget.prefs;
+      if (prefs != null) {
+        final keys = prefs.getKeys().where((key) =>
+          const {'local.profile', 'local.name', 'local.role', 'local.medications'}.contains(key) ||
+          key.startsWith('local.taken.') || key.startsWith('local.checkin.'));
+        for (final key in keys.toList()) {
+          if (!await prefs.remove(key)) {
+            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(_t('Could not remove local data', 'حذف همهٔ داده‌های محلی انجام نشد'))),
+            );
+            return;
+          }
+        }
+      }
+      if (!mounted) return;
+      _nameField.clear();
+      _checkIn.clear();
+      setState(() {
+        _name = null;
+        _role = null;
+        _tab = 0;
+        _medications = [];
+        _taken = {};
+        _loadedTakenKey = null;
+        _checkInDay = null;
+      });
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Future<void> _editName(BuildContext context) async {
     var draft = _name!;
     final name = await showDialog<String>(
@@ -353,6 +408,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                           setState(() => _scale = value);
                           widget.prefs?.setDouble('local.scale', value);
                         }),
+                        const SizedBox(height: 20),
+                        OutlinedButton(
+                          onPressed: _saving ? null : () => _resetLocalProfile(context),
+                          child: Text(_t('Remove local profile', 'حذف پروفایل این گوشی')),
+                        ),
                       ],
                     ],
                   ),
