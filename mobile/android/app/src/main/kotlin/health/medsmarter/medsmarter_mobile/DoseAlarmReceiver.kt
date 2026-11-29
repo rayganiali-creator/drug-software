@@ -26,8 +26,8 @@ class DoseAlarmReceiver : BroadcastReceiver() {
         if (!manager.areNotificationsEnabled()) return
         val english = prefs(context).getBoolean("english", false)
         val title = if (english) "Medication reminder" else "یادآوری مصرف دارو"
-        val body = if (english) "Open MedSmarter to see your scheduled dose."
-            else "برای دیدن نوبت مصرف، مداسمارت‌تر را باز کنید."
+        val body = if (english) "Open med smarter to see your scheduled dose."
+            else "برای دیدن نوبت مصرف، med smarter را باز کنید."
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_DEFAULT))
         }

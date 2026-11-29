@@ -30,6 +30,29 @@ void main() {
             await tester.pumpWidget(LocalAccountApp(prefs: prefs));
             await tester.pumpAndSettle();
 
+            if (!english) {
+              final assistant = find.text('دستیار هوشمند');
+              final context = tester.element(assistant);
+              expect(Directionality.of(context), TextDirection.rtl);
+              expect(
+                Theme.of(context).brightness,
+                dark ? Brightness.dark : Brightness.light,
+              );
+              expect(find.text('نوبت فعالی در انتظار نیست'), findsOneWidget);
+              await tester.tap(find.text('داروها'));
+              await tester.pumpAndSettle();
+              expect(find.text('فهرست داروهای شما'), findsOneWidget);
+              expect(find.text('Example entry'), findsOneWidget);
+              await tester.tap(assistant);
+              await tester.pumpAndSettle();
+              expect(find.text('دستیار متصل نیست'), findsOneWidget);
+              await tester.tap(find.text('حساب'));
+              await tester.pumpAndSettle();
+              expect(find.text('med smarter'), findsOneWidget);
+              expect(tester.takeException(), isNull);
+              return;
+            }
+
             final context = tester.element(
               find.byKey(const ValueKey('local-tab-0')),
             );

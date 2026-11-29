@@ -21,7 +21,7 @@ String? scheduledDoseTimes(
   SharedPreferences? prefs,
   String medicine,
 ) {
-  final times = _times(prefs, medicine);
+  final times = doseMinutes(prefs, medicine);
   return times.isEmpty
       ? null
       : times.map((value) => _time(value).format(context)).join(' · ');
@@ -43,7 +43,7 @@ Future<bool> syncDoseAlerts(
           'minutes': {
             for (final medicine in medicines)
               if (prefs?.getBool(doseAlertsKey(medicine)) != false)
-                ..._times(prefs, medicine),
+                ...doseMinutes(prefs, medicine),
           }.toList(),
           'english': english,
         }) ??
@@ -63,7 +63,7 @@ List<String> doseHistory(SharedPreferences? prefs, String day) => [
       '${Uri.decodeComponent(key.substring(0, key.lastIndexOf(':')))} · $scheduled → $recorded',
 ];
 
-List<int> _times(SharedPreferences? prefs, String medicine) =>
+List<int> doseMinutes(SharedPreferences? prefs, String medicine) =>
     (prefs?.getStringList('$_schedulePrefix$medicine') ?? const <String>[])
         .map(int.tryParse)
         .whereType<int>()
@@ -73,12 +73,14 @@ List<int> _times(SharedPreferences? prefs, String medicine) =>
       ..sort();
 
 bool hasDoseSchedule(SharedPreferences? prefs, List<String> medicines) =>
-    medicines.any((medicine) => _times(prefs, medicine).isNotEmpty);
+    medicines.any((medicine) => doseMinutes(prefs, medicine).isNotEmpty);
 
 List<String> unscheduledMedicines(
   SharedPreferences? prefs,
   List<String> medicines,
-) => medicines.where((medicine) => _times(prefs, medicine).isEmpty).toList();
+) => medicines
+    .where((medicine) => doseMinutes(prefs, medicine).isEmpty)
+    .toList();
 
 TimeOfDay _time(int minutes) =>
     TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
@@ -97,7 +99,7 @@ class DoseScheduleScreen extends StatefulWidget {
 }
 
 class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
-  late final _minutes = _times(widget.prefs, widget.medicine);
+  late final _minutes = doseMinutes(widget.prefs, widget.medicine);
   late final _amount = TextEditingController(
     text: doseAmount(widget.prefs, widget.medicine),
   );
@@ -334,7 +336,7 @@ class _PatientDoseTimelineState extends State<PatientDoseTimeline> {
     final recorded = {for (final row in entries) row[0]: row[2]};
     final doses = [
       for (final medicine in widget.medicines)
-        for (final minutes in _times(widget.prefs, medicine))
+        for (final minutes in doseMinutes(widget.prefs, medicine))
           (minutes, medicine),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     final outstanding = doses.where(

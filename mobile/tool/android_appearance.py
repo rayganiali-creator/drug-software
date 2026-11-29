@@ -73,10 +73,10 @@ def main():
     adb("shell", "wm", "size", "1080x2280")
     adb("shell", "wm", "density", "480")
     start()
-    screenshot(output, "fresh-start-fa-light", "ساخت پروفایل روی گوشی")
+    screenshot(output, "fresh-start-fa-light", "ساخت حساب")
     set_preferences("blue", False, False, 1.0, False)
     start()
-    screenshot(output, "empty-home-fa-light", "دارویی ثبت نشده است")
+    screenshot(output, "empty-home-fa-light", "نوبت فعالی در انتظار نیست")
     for palette, english, dark, scale in itertools.chain(
         itertools.product(("teal", "blue", "sage", "plum"), (False, True), (False, True), (1.0,)),
         itertools.product(("blue",), (False, True), (False, True), (1.3,)),
@@ -85,12 +85,12 @@ def main():
         start()
         language = "en" if english else "fa"
         mode = "dark" if dark else "light"
-        screenshot(output, f"fixture-{palette}-{language}-{mode}-{scale}", "Next unrecorded dose" if english else "نوبت ثبت‌نشدهٔ بعدی")
+        screenshot(output, f"fixture-{palette}-{language}-{mode}-{scale}", "Next unrecorded dose" if english else "نوبت بعدی دارو")
 
     for role in ("physician", "pharmacist"):
         set_preferences("teal", False, False, 1.0, False, role=role)
         start()
-        screenshot(output, f"{role}-home-fa", "هنوز بیماری متصل نشده است")
+        screenshot(output, f"{role}-home-fa", "در انتظار تأیید دسترسی حرفه‌ای" if role == "physician" else "داروساز")
 
 
 

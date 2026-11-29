@@ -1,3 +1,5 @@
+import '../../medsmarter_ui.dart' as supplied;
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -91,6 +93,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   final _affiliationField = TextEditingController();
   bool _saving = false;
   bool _showRoles = false;
+  bool _signingIn = false;
+  bool _loginUnavailable = false;
+  int _scheduleDayOffset = 0;
+  bool get _useSupplied => !_english;
+
   _Role? _selectedRegistrationRole;
   final _reportDrafts = <Map<String, dynamic>>[];
   final _careDrafts = <String, String>{};
@@ -463,19 +470,24 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   Widget _app() => MaterialApp(
     debugShowCheckedModeBanner: false,
+    title: 'med smarter',
     locale: Locale(_english ? 'en' : 'fa'),
     supportedLocales: const [Locale('fa'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: buildTheme(
-      Brightness.light,
-      palette: _palette,
-      androidAppearance: true,
-    ),
-    darkTheme: buildTheme(
-      Brightness.dark,
-      palette: _palette,
-      androidAppearance: true,
-    ),
+    theme: _useSupplied
+        ? _suppliedTheme(false)
+        : buildTheme(
+            Brightness.light,
+            palette: _palette,
+            androidAppearance: true,
+          ),
+    darkTheme: _useSupplied
+        ? _suppliedTheme(true)
+        : buildTheme(
+            Brightness.dark,
+            palette: _palette,
+            androidAppearance: true,
+          ),
     themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
     themeAnimationDuration: const Duration(milliseconds: 160),
     builder: (context, child) => MediaQuery(
@@ -508,6 +520,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           _loadedTakenKey = takenKey;
           _pendingTaken = null;
         }
+        if (_useSupplied)
+          return _suppliedRoot(context, account: account, patient: patient);
         return Scaffold(
           body: SafeArea(
             child: _tab == 3 && account
@@ -587,6 +601,405 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       },
     ),
   );
+
+  ThemeData _suppliedTheme(bool dark) {
+    final provided = dark
+        ? supplied.MedSmarterTheme.darkTheme()
+        : supplied.MedSmarterTheme.lightTheme();
+    final shared = buildTheme(
+      dark ? Brightness.dark : Brightness.light,
+      palette: _palette,
+      androidAppearance: true,
+    );
+    if (_palette == AppPalette.teal) {
+      return provided.copyWith(
+        extensions: [
+          ...provided.extensions.values,
+          ...shared.extensions.values,
+        ],
+      );
+    }
+    final tokens = shared.extension<AppTokens>()!.colors;
+    final defaults = provided.extension<supplied.MedSmarterColors>()!;
+    return shared.copyWith(
+      extensions: [
+        ...shared.extensions.values,
+        defaults.copyWith(
+          bgPhone: tokens.background,
+          surface: tokens.surface,
+          border: tokens.border,
+          navy: tokens.textPrimary,
+          muted: tokens.textSecondary,
+          primary: tokens.primary,
+          onPrimary: tokens.onPrimary,
+          mintFill: tokens.primaryContainer,
+          mintBorder: tokens.borderControl,
+          mintDeep: tokens.accentContainer,
+        ),
+      ],
+    );
+  }
+
+  Widget _suppliedRoot(
+    BuildContext context, {
+    required bool account,
+    required bool patient,
+  }) {
+    if (!account) {
+      if (_role != null) {
+        return Scaffold(
+          body: SafeArea(
+            child: _pageList(
+              children: [
+                _appearanceToolbar(context),
+                ..._registration(context),
+              ],
+            ),
+          ),
+        );
+      }
+      if (_signingIn) {
+        return supplied.LoginScreen(
+          onBackTap: () => setState(() {
+            _signingIn = false;
+            _loginUnavailable = false;
+          }),
+          onSubmitLogin: (_, __) => setState(() => _loginUnavailable = true),
+          onForgotPasswordTap: () => setState(() => _loginUnavailable = true),
+          errorMessage: _loginUnavailable
+              ? 'ورود و بازیابی رمز به اتصال سرویس نیاز دارند.'
+              : null,
+        );
+      }
+      if (_showRoles) {
+        return supplied.RoleSelectionScreen(
+          onBackTap: () => setState(() => _showRoles = false),
+          onContinueWithRole: (role) => setState(
+            () => _role = switch (role) {
+              supplied.UserRole.patient => _Role.patient,
+              supplied.UserRole.doctor => _Role.physician,
+              supplied.UserRole.pharmacist => _Role.pharmacist,
+              supplied.UserRole.caregiver => _Role.industry,
+              supplied.UserRole.careManager => _Role.pharmacy,
+              supplied.UserRole.researcher => _Role.researcher,
+            },
+          ),
+        );
+      }
+      return Scaffold(
+        body: supplied.WelcomeScreen(
+          onLoginTap: () => setState(() => _signingIn = true),
+          onCreateAccountTap: () => setState(() => _showRoles = true),
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: _appearanceToolbar(context),
+          ),
+        ),
+      );
+    }
+
+    final today = DateTime.now();
+    final date = DateUtils.addDaysToDate(today, _scheduleDayOffset);
+    final entries = _suppliedDoses(context, _tab == 2 ? date : today);
+    final pending = entries.where(
+      (entry) => entry.status == supplied.DoseLogStatus.notLogged,
+    );
+    final body = switch (_tab) {
+      0 when patient => supplied.PatientHomeScreen(
+        patientName: _name!,
+        todayDateLabel: MaterialLocalizations.of(context).formatFullDate(today),
+        nextDose: pending.firstOrNull,
+        todayTimeline: entries,
+        onLogDoseTap: (entry) => _logSuppliedDose(context, entry, today),
+        onProfileTap: () => setState(() => _tab = 4),
+        onAddMedicationTap: () => _openSuppliedMedication(context),
+      ),
+      1 when patient => supplied.MedicationsListScreen(
+        medications: _medications.map(_suppliedMedication).toList(),
+        onAddMedicationTap: () => _openSuppliedMedication(context),
+        onSelectMedication: (medicine) =>
+            _openSuppliedMedication(context, medicine),
+      ),
+      2 when patient => supplied.RemindersScreen(
+        selectedDateLabel: MaterialLocalizations.of(context)
+            .formatFullDate(date),
+        entries: entries,
+        onPreviousDayTap: () => setState(() => _scheduleDayOffset--),
+        onNextDayTap: () => setState(() => _scheduleDayOffset++),
+        onLogDoseTap: (entry) => _logSuppliedDose(context, entry, date),
+      ),
+      0 when _role == _Role.physician => supplied.DoctorDashboardScreen(
+        isProfessionalVerified: false,
+        patients: const [],
+        onSelectPatient: (_) {},
+      ),
+      0 || 1 when _professional => supplied.PharmacistPatientsScreen(
+        isProfessionalVerified: false,
+        patients: const [],
+        onSelectPatient: (_) {},
+      ),
+      3 => supplied.SmartAssistantScreen(
+        connectionState: supplied.AssistantConnectionState.disconnected,
+        messages: const [],
+        onSendPrompt: (_) {},
+        onRetryConnection: () =>
+            _noticeUnavailable(context, 'سرویس دستیار هنوز متصل نیست.'),
+      ),
+      4 => supplied.AccountOverviewScreen(
+        isDarkMode: _dark,
+        onToggleDarkMode: (value) {
+          setState(() => _dark = value);
+          widget.prefs?.setBool('local.dark', value);
+        },
+        onHealthRecordTap: () => _openSuppliedRecord(context),
+        onDrugSafetyTap: () => _openSuppliedSafety(context),
+        onMessagesTap: () => _openSuppliedCare(context),
+        onTeamAccessTap: () => _openClinical(context, const SharingScreen()),
+      ),
+      _ => _pageList(
+        children: [
+          _monitoring(context),
+          _careLink(context),
+          _reportsLink(context),
+        ],
+      ),
+    };
+    return Scaffold(
+      body: body,
+      floatingActionButton: _tab == 4 || (_tab == 2 && patient)
+          ? FloatingActionButton.small(
+              heroTag: 'med-smarter-more',
+              tooltip: _tab == 4 ? 'تنظیمات و امکانات حساب' : 'سابقهٔ ثبت‌ها',
+              onPressed: _tab == 4
+                  ? () => _openPage(
+                      context,
+                      'امکانات حساب',
+                      (context) => _accountPage(context, patient),
+                    )
+                  : () => _openHistory(context),
+              child: Icon(_tab == 4 ? Icons.settings_outlined : Icons.history),
+            )
+          : null,
+      bottomNavigationBar: supplied.MsBottomNavBar(
+        isProviderRole: !patient,
+        currentIndex: _tab,
+        onTap: (index) => setState(() => _tab = index),
+      ),
+    );
+  }
+
+  void _noticeUnavailable(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _openSuppliedRecord(BuildContext context) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (pageContext) => supplied.HealthRecordScreen(
+          hasRecords: false,
+          onBackTap: () => Navigator.of(pageContext).pop(),
+          onAddRecordTap: () =>
+              _openClinical(pageContext, const RecordsScreen()),
+        ),
+      ),
+    );
+  }
+
+  void _openSuppliedSafety(BuildContext context) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (pageContext) => supplied.MedicationSafetyScreen(
+          onBackTap: () => Navigator.of(pageContext).pop(),
+          onReportAdverseEventTap: () => _openClinical(
+            pageContext,
+            AdverseEventsScreen(drafts: _reportDrafts),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openSuppliedCare(BuildContext context) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (pageContext) => supplied.CareTeamMessagesListScreen(
+          threads: const [],
+          onBackTap: () => Navigator.of(pageContext).pop(),
+          onSelectThread: (_) {},
+          onStartNewMessageTap: () {
+            _openCareDrafts(pageContext);
+          },
+        ),
+      ),
+    );
+  }
+
+  List<supplied.DoseScheduleEntry> _suppliedDoses(
+    BuildContext context,
+    DateTime date,
+  ) {
+    final prefs = widget.prefs;
+    final day = date.toIso8601String().substring(0, 10);
+    final stored = prefs?.getStringList('$doseLogPrefix$day') ?? [];
+    final logged = stored.map((row) => row.split('\t').first).toSet();
+    final rows = <(int, String)>[
+      for (final medicine in _medications)
+        for (final time in doseMinutes(prefs, medicine)) (time, medicine),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    final next = rows.indexWhere(
+      (row) => !logged.contains('${Uri.encodeComponent(row.$2)}:${row.$1}'),
+    );
+    return [
+      for (final (index, (time, medicine)) in rows.indexed)
+        supplied.DoseScheduleEntry(
+          id: '${Uri.encodeComponent(medicine)}:$time',
+          medicationId: medicine,
+          medicationName: medicine,
+          doseLabel: doseAmount(prefs, medicine) ?? '',
+          scheduledTime: TimeOfDay(
+            hour: time ~/ 60,
+            minute: time % 60,
+          ).format(context),
+          status: logged.contains('${Uri.encodeComponent(medicine)}:$time')
+              ? supplied.DoseLogStatus.loggedOnTime
+              : supplied.DoseLogStatus.notLogged,
+          isNextUp: index == next,
+        ),
+    ];
+  }
+
+  Future<void> _logSuppliedDose(
+    BuildContext context,
+    supplied.DoseScheduleEntry entry,
+    DateTime date,
+  ) async {
+    if (_savingMedication) return;
+    final day = date.toIso8601String().substring(0, 10);
+    if (day != _today) {
+      _noticeUnavailable(context, 'ثبت مصرف در برنامهٔ امروز انجام می‌شود.');
+      return;
+    }
+    final key = '$doseLogPrefix$day';
+    final prefs = widget.prefs;
+    final entries = prefs?.getStringList(key) ?? [];
+    if (entries.any((row) => row.startsWith('${entry.id}\t'))) return;
+    final stamp = TimeOfDay.now().format(context);
+    setState(() => _savingMedication = true);
+    try {
+      final saved =
+          await prefs?.setStringList(key, [
+            ...entries,
+            '${entry.id}\t${entry.scheduledTime}\t$stamp',
+          ]) ??
+          false;
+      if (context.mounted)
+        _noticeUnavailable(
+          context,
+          saved ? 'مصرف ثبت شد.' : 'ثبت مصرف انجام نشد.',
+        );
+    } finally {
+      if (mounted) setState(() => _savingMedication = false);
+    }
+  }
+
+  supplied.MedicationItem _suppliedMedication(String medicine) {
+    final prefs = widget.prefs;
+    final times = doseMinutes(prefs, medicine)
+        .map(
+          (minutes) =>
+              '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}',
+        )
+        .toList();
+    return supplied.MedicationItem(
+      id: medicine,
+      name: medicine,
+      dosageForm: '',
+      doseAmount: doseAmount(prefs, medicine) ?? '',
+      scheduleSummary: times.isEmpty
+          ? 'ساعت مصرف تنظیم نشده'
+          : 'روزانه · ${times.length} نوبت',
+      times: times,
+      repeatRule: 'روزانه',
+      reminderEnabled: prefs?.getBool(doseAlertsKey(medicine)) ?? true,
+    );
+  }
+
+  void _openSuppliedMedication(
+    BuildContext context, [
+    supplied.MedicationItem? initial,
+  ]) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (pageContext) => supplied.MedicationDetailAndFormScreen(
+          initialMedication: initial,
+          onBackTap: () => Navigator.of(pageContext).pop(),
+          onSaveMedication: (medicine) async {
+            if (_savingMedication) return;
+            if (medicine.repeatRule != 'روزانه') {
+              _noticeUnavailable(
+                pageContext,
+                'در این نسخه فقط برنامهٔ روزانه ذخیره می‌شود.',
+              );
+              return;
+            }
+            if (initial == null && _medications.contains(medicine.name)) {
+              _noticeUnavailable(pageContext, 'این دارو در فهرست وجود دارد.');
+              return;
+            }
+            setState(() => _savingMedication = true);
+            try {
+              final prefs = widget.prefs;
+              final name = initial?.name ?? medicine.name;
+              final next = initial == null
+                  ? [..._medications, name]
+                  : _medications;
+              final minutes = medicine.times
+                  .map((value) => value.split(':'))
+                  .where((value) => value.length == 2)
+                  .map(
+                    (value) =>
+                        (int.tryParse(value[0]) ?? -1) * 60 +
+                        (int.tryParse(value[1]) ?? -1),
+                  )
+                  .where((value) => value >= 0 && value < 1440);
+              final saved =
+                  prefs != null &&
+                  await prefs.setStringList(
+                    'local.reminder.$name',
+                    minutes.map((value) => '$value').toList(),
+                  ) &&
+                  await prefs.setString(
+                    doseAmountKey(name),
+                    medicine.doseAmount,
+                  ) &&
+                  await prefs.setBool(
+                    doseAlertsKey(name),
+                    medicine.reminderEnabled,
+                  ) &&
+                  await prefs.setStringList('local.medications', next);
+              if (saved) {
+                await syncDoseAlerts(
+                  prefs,
+                  false,
+                  request: medicine.reminderEnabled,
+                );
+                if (mounted) setState(() => _medications = next);
+                if (pageContext.mounted) Navigator.of(pageContext).pop();
+              } else if (pageContext.mounted) {
+                _noticeUnavailable(pageContext, 'ذخیرهٔ دارو انجام نشد.');
+              }
+            } finally {
+              if (mounted) setState(() => _savingMedication = false);
+            }
+          },
+        ),
+      ),
+    );
+  }
 
   Widget _pageList({Key? key, required List<Widget> children}) => Center(
     child: ConstrainedBox(
@@ -879,7 +1292,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       ),
       const SizedBox(height: 10),
       Text(
-        _t('MedSmarter', 'مداسمارت‌تر'),
+        'med smarter',
         style: context.text.display,
         textAlign: TextAlign.center,
       ),
@@ -926,7 +1339,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     children: [
       const SizedBox(height: 20),
       Text(
-        _t('Sign in to MedSmarter', 'ورود به مداسمارت‌تر'),
+        _t('Sign in to med smarter', 'ورود به med smarter'),
         style: context.text.h1,
         textAlign: TextAlign.center,
       ),
@@ -1061,27 +1474,30 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     context,
     Icons.forum_outlined,
     _t('Care team messages', 'گفت‌وگو با تیم درمان'),
-    () => Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => CareMessagesScreen(
-          drafts: _careDrafts,
-          contacts: [
-            if (_role != _Role.patient)
-              (_t('Patient', 'بیمار'), Icons.person_outline),
-            if (_role != _Role.physician)
-              (_t('Physician', 'پزشک'), Icons.monitor_heart_outlined),
-            if (_role != _Role.pharmacist)
-              (_t('Pharmacist', 'داروساز'), Icons.local_pharmacy_outlined),
-            if (_role != _Role.industry)
-              (
-                _t('Pharmaceutical company', 'شرکت دارویی'),
-                Icons.business_outlined,
-              ),
-          ],
-        ),
-      ),
-    ),
+    () => _openCareDrafts(context),
   );
+
+  void _openCareDrafts(BuildContext context) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => CareMessagesScreen(
+            drafts: _careDrafts,
+            contacts: [
+              if (_role != _Role.patient)
+                (_t('Patient', 'بیمار'), Icons.person_outline),
+              if (_role != _Role.physician)
+                (_t('Physician', 'پزشک'), Icons.monitor_heart_outlined),
+              if (_role != _Role.pharmacist)
+                (_t('Pharmacist', 'داروساز'), Icons.local_pharmacy_outlined),
+              if (_role != _Role.industry)
+                (
+                  _t('Pharmaceutical company', 'شرکت دارویی'),
+                  Icons.business_outlined,
+                ),
+            ],
+          ),
+        ),
+      );
 
   Widget _reportsLink(BuildContext context) => _workspaceLink(
     context,
@@ -1108,7 +1524,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   Widget _accountPage(BuildContext context, bool patient) => Column(
     children: [
-      _referenceStrip(context, Icons.favorite_border, 'MedSmarter'),
+      _referenceStrip(context, Icons.favorite_border, 'med smarter'),
       const SizedBox(height: 12),
       _panel(
         context,
@@ -1116,6 +1532,39 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         '$_name · ${_t(_role!.en, _role!.fa)}',
       ),
       const SizedBox(height: 12),
+      if (_useSupplied && patient && _medications.isNotEmpty)
+        _workspaceLink(
+          context,
+          Icons.medication_outlined,
+          'مدیریت داروهای ثبت‌شده',
+          () => _openPage(
+            context,
+            'مدیریت داروها',
+            (context) => StatefulBuilder(
+              builder: (context, refresh) => Column(
+                children: [
+                  for (final medicine in _medications)
+                    ListTile(
+                      title: Text(medicine),
+                      trailing: IconButton(
+                        tooltip: 'حذف از فهرست',
+                        icon: const Icon(Icons.remove_circle_outline),
+                        onPressed: () async {
+                          await _removeMedication(context, medicine);
+                          if (context.mounted) refresh(() {});
+                        },
+                      ),
+                    ),
+                  if (unscheduledMedicines(
+                    widget.prefs,
+                    _medications,
+                  ).isNotEmpty)
+                    _medicationDashboard(context, _takenKey, refresh: refresh),
+                ],
+              ),
+            ),
+          ),
+        ),
       _careLink(context),
       if (widget.controller != null) ...[
         _reportsLink(context),
@@ -1275,7 +1724,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     ],
   );
 
-  Widget _medicationDashboard(BuildContext context, String takenKey) {
+  Widget _medicationDashboard(
+    BuildContext context,
+    String takenKey, {
+    StateSetter? refresh,
+  }) {
     final managesList = _tab == 1;
     final colors = context.colors;
     if (managesList) {
@@ -1424,6 +1877,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                                     next.remove(medication);
                                   }
                                   setState(() => _pendingTaken = next);
+                                  refresh?.call(() {});
                                 },
                         ),
                       ),
@@ -1457,7 +1911,10 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 ? () => _addMedication(context)
                 : _pendingTaken == null
                 ? null
-                : () => _recordTaken(context, takenKey, selections),
+                : () async {
+                    await _recordTaken(context, takenKey, selections);
+                    if (context.mounted) refresh?.call(() {});
+                  },
             label: Text(
               _medications.isEmpty
                   ? _t('Add medication', 'افزودن دارو')
