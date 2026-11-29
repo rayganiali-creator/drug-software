@@ -43,6 +43,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   final _roleCodeField = TextEditingController();
   bool _saving = false;
   int _tab = 0;
+  final _checkIn = TextEditingController();
+  String? _checkInDay;
+  bool _savingCheckIn = false;
   late List<String> _medications = widget.prefs?.getStringList('local.medications') ?? [];
   String? _loadedTakenKey;
   Set<String> _taken = {};
@@ -103,9 +106,52 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     }
   }
 
-  String get _takenKey {
-    final today = DateTime.now().toIso8601String().substring(0, 10);
-    return 'local.taken.$today';
+  String get _today => DateTime.now().toIso8601String().substring(0, 10);
+
+  String get _takenKey => 'local.taken.$_today';
+
+  Widget _checkInPage(BuildContext context) {
+    final day = _today;
+    if (_checkInDay != day) {
+      _checkInDay = day;
+      _checkIn.text = widget.prefs?.getString('local.checkin.$day') ?? '';
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(_t('Daily check-in', 'ثبت وضعیت روزانه'), style: context.text.h1),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _checkIn,
+          maxLength: 500,
+          minLines: 3,
+          maxLines: 5,
+          decoration: InputDecoration(
+            labelText: _t('How are you feeling today?', 'امروز حالت چطور است؟'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        FilledButton(
+          onPressed: _savingCheckIn ? null : () async {
+            final value = _checkIn.text.trim();
+            if (value.isEmpty) return;
+            setState(() => _savingCheckIn = true);
+            try {
+              final saved = await widget.prefs?.setString('local.checkin.$day', value) ?? false;
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(saved
+                    ? _t('Saved on this device', 'روی این دستگاه ذخیره شد')
+                    : _t('Could not save', 'ذخیره انجام نشد')),
+              ));
+            } finally {
+              if (mounted) setState(() => _savingCheckIn = false);
+            }
+          },
+          child: Text(_t('Save check-in', 'ذخیرهٔ وضعیت')),
+        ),
+      ],
+    );
   }
 
   String _t(String en, String fa) => _english ? en : fa;
@@ -133,6 +179,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     _nameField.dispose();
     _testIdField.dispose();
     _roleCodeField.dispose();
+    _checkIn.dispose();
     super.dispose();
   }
 
@@ -271,7 +318,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                           const SizedBox(height: 16),
                           FilledButton(onPressed: () => setState(() => _tab = 2), child: Text(_t('View verification steps', 'مراحل تأیید'))),
                         ],
-                      ] else ...[
+                      ] else if (_role == _Role.patient && _tab == 3)
+                        _checkInPage(context)
+                      else ...[
                         _panel(context, _name!, _t(_role!.en, _role!.fa)),
                         TextButton.icon(
                           onPressed: () => _editName(context),
@@ -318,6 +367,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 if (_role == _Role.patient)
                   NavigationDestination(icon: const Icon(Icons.medication_outlined), label: _t('Medications', 'داروها')),
                 NavigationDestination(icon: const Icon(Icons.person_outline), label: _t('Profile', 'پروفایل')),
+                if (_role == _Role.patient)
+                  NavigationDestination(icon: const Icon(Icons.edit_note_outlined), label: _t('Check-in', 'وضعیت')),
               ],
             ) : null,
           ),
