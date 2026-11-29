@@ -34,6 +34,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   late double _scale = widget.prefs?.getDouble('local.scale') ?? 1;
   late final _storedProfile = _readProfile();
   late String? _name = _storedProfile['name'];
+  late String _affiliation = _storedProfile['affiliation'] ?? '';
   late _Role? _role = _Role.values.where(
     (role) => role.name == _storedProfile['role'],
   ).firstOrNull;
@@ -41,6 +42,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   final _nameField = TextEditingController();
   final _testIdField = TextEditingController();
   final _roleCodeField = TextEditingController();
+  final _affiliationField = TextEditingController();
   bool _saving = false;
   int _tab = 0;
   final _checkIn = TextEditingController();
@@ -57,7 +59,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       try {
         final profile = jsonDecode(raw);
         if (profile is Map && profile['name'] is String && profile['role'] is String) {
-          return {'name': profile['name'] as String, 'role': profile['role'] as String};
+          return {
+            'name': profile['name'] as String,
+            'role': profile['role'] as String,
+            if (profile['affiliation'] is String) 'affiliation': profile['affiliation'] as String,
+          };
         }
       } on FormatException {
         return {};
@@ -68,10 +74,10 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     return name == null || role == null ? {} : {'name': name, 'role': role};
   }
 
-  Future<bool> _saveProfile(String name, _Role role) async {
+  Future<bool> _saveProfile(String name, _Role role, {String? affiliation}) async {
     final prefs = widget.prefs;
     if (prefs == null) return true;
-    return prefs.setString('local.profile', jsonEncode({'name': name, 'role': role.name}));
+    return prefs.setString('local.profile', jsonEncode({'name': name, 'role': role.name, 'affiliation': affiliation ?? _affiliation}));
   }
 
   Future<void> _resetLocalProfile(BuildContext context) async {
@@ -114,10 +120,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       }
       if (!mounted) return;
       _nameField.clear();
+      _affiliationField.clear();
       _checkIn.clear();
       setState(() {
         _name = null;
         _role = null;
+        _affiliation = '';
         _tab = 0;
         _medications = [];
         _taken = {};
@@ -211,6 +219,15 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   String _t(String en, String fa) => _english ? en : fa;
 
+  String get _affiliationLabel => switch (_role) {
+    _Role.pharmacy => _t('Pharmacy name', 'نام داروخانه'),
+    _Role.industry => _t('Company name', 'نام شرکت'),
+    _Role.researcher => _t('University or institution', 'نام دانشگاه یا مؤسسه'),
+    _Role.physician => _t('Specialty', 'تخصص'),
+    _Role.pharmacist => _t('Workplace', 'محل فعالیت'),
+    _ => '',
+  };
+
   String get _roleIdentifierLabel => switch (_role) {
     _Role.physician || _Role.pharmacist =>
       _t('Test professional registration number', 'شمارهٔ آزمایشی نظام پزشکی'),
@@ -234,6 +251,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     _nameField.dispose();
     _testIdField.dispose();
     _roleCodeField.dispose();
+    _affiliationField.dispose();
     _checkIn.dispose();
     super.dispose();
   }
@@ -377,6 +395,10 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                         _checkInPage(context)
                       else ...[
                         _panel(context, _name!, _t(_role!.en, _role!.fa)),
+                        if (_affiliation.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          _panel(context, _affiliationLabel, _affiliation),
+                        ],
                         TextButton.icon(
                           onPressed: () => _editName(context),
                           icon: const Icon(Icons.edit_outlined),
@@ -524,6 +546,15 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           if (_role != _Role.patient) ...[
             const SizedBox(height: 12),
             TextFormField(
+              controller: _affiliationField,
+              maxLength: 100,
+              decoration: InputDecoration(labelText: _affiliationLabel),
+              validator: (value) => (value ?? '').trim().isEmpty
+                  ? _t('Fill in this field', 'این بخش را تکمیل کن')
+                  : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
               controller: _roleCodeField,
               decoration: InputDecoration(
                 labelText: _roleIdentifierLabel,
@@ -542,7 +573,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               final role = _role!;
               setState(() => _saving = true);
               try {
-                final saved = await _saveProfile(name, role);
+                final affiliation = role == _Role.patient ? '' : _affiliationField.text.trim();
+                final saved = await _saveProfile(name, role, affiliation: affiliation);
                 if (!context.mounted) return;
                 if (!saved) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -552,7 +584,10 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 }
                 _testIdField.clear();
                 _roleCodeField.clear();
-                setState(() => _name = name);
+                setState(() {
+                  _name = name;
+                  _affiliation = affiliation;
+                });
               } finally {
                 if (mounted) setState(() => _saving = false);
               }
