@@ -37,6 +37,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   final _form = GlobalKey<FormState>();
   final _nameField = TextEditingController();
   final _testIdField = TextEditingController();
+  final _roleCodeField = TextEditingController();
+  bool _saving = false;
   int _tab = 0;
   late List<String> _medications = widget.prefs?.getStringList('local.medications') ?? [];
   String? _loadedTakenKey;
@@ -49,10 +51,29 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   String _t(String en, String fa) => _english ? en : fa;
 
+  String get _roleIdentifierLabel => switch (_role) {
+    _Role.physician || _Role.pharmacist =>
+      _t('Test professional registration number', 'شمارهٔ آزمایشی نظام پزشکی'),
+    _Role.pharmacy => _t('Test pharmacy licence number', 'شمارهٔ آزمایشی مجوز داروخانه'),
+    _Role.industry => _t('Test company identifier', 'شناسهٔ آزمایشی شرکت'),
+    _Role.researcher => _t('Test institution identifier', 'شناسهٔ آزمایشی مؤسسه'),
+    _ => '',
+  };
+
+  IconData _roleIcon(_Role role) => switch (role) {
+    _Role.patient => Icons.person_outline,
+    _Role.physician => Icons.monitor_heart_outlined,
+    _Role.pharmacist => Icons.medication_outlined,
+    _Role.pharmacy => Icons.local_pharmacy_outlined,
+    _Role.industry => Icons.business_outlined,
+    _Role.researcher => Icons.biotech_outlined,
+  };
+
   @override
   void dispose() {
     _nameField.dispose();
     _testIdField.dispose();
+    _roleCodeField.dispose();
     super.dispose();
   }
 
@@ -110,7 +131,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                           Container(
                             padding: const EdgeInsets.all(18),
                             decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(22)),
-                            child: Icon(Icons.medication_outlined, color: colors.primary, size: 32),
+                            child: Icon(_roleIcon(_role!), color: colors.primary, size: 32),
                           ),
                         ]),
                         const SizedBox(height: 24),
@@ -147,13 +168,27 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                             onPressed: () => _addMedication(context),
                             label: Text(_t('Add medication', 'افزودن دارو')),
                           ),
-                        ] else
-                          FilledButton(onPressed: () => setState(() => _tab = 1), child: Text(_t('View profile', 'مشاهده پروفایل'))),
+                        ] else ...[
+                          _panel(
+                            context,
+                            switch (_role!) {
+                              _Role.physician => _t('Clinical workspace', 'میز کار پزشک'),
+                              _Role.pharmacist => _t('Medication safety', 'ایمنی دارو'),
+                              _Role.pharmacy => _t('Pharmacy operations', 'مدیریت داروخانه'),
+                              _Role.industry => _t('Safety reports', 'گزارش‌های ایمنی'),
+                              _Role.researcher => _t('Research projects', 'طرح‌های پژوهشی'),
+                              _Role.patient => _t('Medications', 'داروها'),
+                            },
+                            _t('Available after verification', 'پس از تأیید نقش فعال می‌شود'),
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton(onPressed: () => setState(() => _tab = 1), child: Text(_t('View verification steps', 'مراحل تأیید'))),
+                        ],
                       ] else ...[
                         _panel(context, _name!, _t(_role!.en, _role!.fa)),
                         const SizedBox(height: 16),
                         _panel(context, _t('Verification pending', 'در انتظار تأیید'),
-                          '${_t('Personal identity', 'هویت فردی')}${_role == _Role.patient ? '' : '\n${_t(_role!.checkEn, _role!.checkFa)}'}'),
+                          '${_t('Personal identity — official identity provider', 'هویت فردی — دولت من یا مرجع رسمی جایگزین')}${_role == _Role.patient ? '' : '\n${_t(_role!.checkEn, _role!.checkFa)}'}'),
                         const SizedBox(height: 16),
                         Text(_t('Color theme', 'رنگ‌بندی'), style: context.text.h3),
                         Wrap(spacing: 8, children: [
@@ -252,9 +287,15 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       for (final role in _Role.values)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: OutlinedButton(
-            onPressed: () => setState(() => _role = role),
-            child: Text(_t(role.en, role.fa)),
+          child: Card(
+            color: context.colors.surface,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            child: ListTile(
+              leading: Icon(_roleIcon(role), color: context.colors.primary),
+              title: Text(_t(role.en, role.fa)),
+              trailing: const Icon(Icons.navigate_next),
+              onTap: () => setState(() => _role = role),
+            ),
           ),
         )
     else
@@ -274,21 +315,40 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             decoration: InputDecoration(labelText: _t('Test identity code', 'شناسهٔ آزمایشی هویت'), helperText: _t('Use TEST-01', 'از TEST-01 استفاده کن')),
             validator: (value) => value?.trim().toUpperCase() == 'TEST-01' ? null : _t('Enter TEST-01', 'TEST-01 را وارد کن'),
           ),
+          if (_role != _Role.patient) ...[
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _roleCodeField,
+              decoration: InputDecoration(
+                labelText: _roleIdentifierLabel,
+                helperText: _t('Use TEST-02', 'از TEST-02 استفاده کن'),
+              ),
+              validator: (value) => value?.trim().toUpperCase() == 'TEST-02'
+                  ? null
+                  : _t('Enter TEST-02', 'TEST-02 را وارد کن'),
+            ),
+          ],
           const SizedBox(height: 20),
           FilledButton(
-            onPressed: () async {
+            onPressed: _saving ? null : () async {
               if (!_form.currentState!.validate()) return;
               final name = _nameField.text.trim();
               final role = _role!;
-              await widget.prefs?.setString('local.role', role.name);
-              await widget.prefs?.setString('local.name', name);
-              if (!mounted) return;
-              _testIdField.clear();
-              setState(() => _name = name);
+              setState(() => _saving = true);
+              try {
+                await widget.prefs?.setString('local.role', role.name);
+                await widget.prefs?.setString('local.name', name);
+                if (!mounted) return;
+                _testIdField.clear();
+                _roleCodeField.clear();
+                setState(() => _name = name);
+              } finally {
+                if (mounted) setState(() => _saving = false);
+              }
             },
             child: Text(_t('Create profile', 'ساخت پروفایل')),
           ),
-          TextButton(onPressed: () => setState(() => _role = null), child: Text(_t('Change role', 'تغییر نقش'))),
+          TextButton(onPressed: _saving ? null : () => setState(() => _role = null), child: Text(_t('Change role', 'تغییر نقش'))),
         ]),
       ),
   ];

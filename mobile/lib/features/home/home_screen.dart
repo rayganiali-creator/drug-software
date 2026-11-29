@@ -8,6 +8,7 @@ import '../../components/containers.dart';
 import '../../components/display.dart';
 import '../../components/health.dart';
 import '../../components/screen.dart';
+import '../../components/sample_notice.dart';
 import '../../components/tone.dart';
 import '../../core/app_scope.dart';
 import '../../core/formatters.dart';
@@ -66,6 +67,10 @@ class HomeScreen extends StatelessWidget {
       title: context.t('nav.home'),
       visuallyHiddenTitle: true,
       children: [
+        const SampleDataNotice(
+          realRoute: '/profile/taking',
+          realLabelKey: 'sample.real.taking',
+        ),
         AsyncView<_HomeData>(
           load: () => _load(context),
           loadingRows: 3,
@@ -154,12 +159,20 @@ class _HomeBody extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  context.t(greetKey, {'name': first}),
-                  style: context.text.h1,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      context.t(greetKey, {'name': first}),
+                      style: context.text.h1,
+                    ),
+                  ),
+                  Text('${fmt.weekday(now)} · ${fmt.date(now)}',
+                    style: context.text.bodySmall,
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: Space.s3),
