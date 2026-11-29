@@ -38,6 +38,13 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   final _nameField = TextEditingController();
   final _testIdField = TextEditingController();
   int _tab = 0;
+  late List<String> _medications = widget.prefs?.getStringList('local.medications') ?? [];
+  late Set<String> _taken = (widget.prefs?.getStringList(_takenKey) ?? []).toSet();
+
+  String get _takenKey {
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    return 'local.taken.$today';
+  }
 
   String _t(String en, String fa) => _english ? en : fa;
 
@@ -103,10 +110,39 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                         const SizedBox(height: 24),
                         _panel(context,
                           _role == _Role.patient ? _t('Today’s medications', 'داروهای امروز') : _t(_role!.en, _role!.fa),
-                          _role == _Role.patient ? _t('No medications recorded', 'دارویی ثبت نشده است') : _t('Awaiting role verification', 'در انتظار تأیید نقش'),
+                          _role == _Role.patient ? (_medications.isEmpty ? _t('No medications recorded', 'دارویی ثبت نشده است') : _t('Mark each medication when taken', 'مصرف هر دارو را پس از مصرف ثبت کن')) : _t('Awaiting role verification', 'در انتظار تأیید نقش'),
                         ),
                         const SizedBox(height: 16),
-                        FilledButton(onPressed: () => setState(() => _tab = 1), child: Text(_t('View profile', 'مشاهده پروفایل'))),
+                        if (_role == _Role.patient) ...[
+                          for (final medication in _medications)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Card(
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                child: CheckboxListTile(
+                                  secondary: Icon(Icons.medication_outlined, color: colors.primary),
+                                  title: Text(medication),
+                                  value: _taken.contains(medication),
+                                  onChanged: (selected) {
+                                    setState(() {
+                                      if (selected == true) {
+                                        _taken.add(medication);
+                                      } else {
+                                        _taken.remove(medication);
+                                      }
+                                    });
+                                    widget.prefs?.setStringList(_takenKey, _taken.toList());
+                                  },
+                                ),
+                              ),
+                            ),
+                          FilledButton.icon(
+                            icon: const Icon(Icons.add),
+                            onPressed: () => _addMedication(context),
+                            label: Text(_t('Add medication', 'افزودن دارو')),
+                          ),
+                        ] else
+                          FilledButton(onPressed: () => setState(() => _tab = 1), child: Text(_t('View profile', 'مشاهده پروفایل'))),
                       ] else ...[
                         _panel(context, _name!, _t(_role!.en, _role!.fa)),
                         const SizedBox(height: 16),
@@ -154,6 +190,37 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       );
     }),
   );
+
+  Future<void> _addMedication(BuildContext context) async {
+    var name = '';
+    final medication = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_t('Add medication', 'افزودن دارو')),
+        content: TextField(
+          autofocus: true,
+          maxLength: 100,
+          decoration: InputDecoration(labelText: _t('Medication name', 'نام دارو')),
+          onChanged: (value) => name = value.trim(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(_t('Cancel', 'انصراف')),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (name.isNotEmpty) Navigator.of(dialogContext).pop(name);
+            },
+            child: Text(_t('Save', 'ذخیره')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || medication == null || _medications.contains(medication)) return;
+    setState(() => _medications = [..._medications, medication]);
+    await widget.prefs?.setStringList('local.medications', _medications);
+  }
 
   void _language(bool value) {
     setState(() => _english = value);
