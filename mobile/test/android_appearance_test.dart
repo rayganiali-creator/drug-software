@@ -6,43 +6,62 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   for (final palette in ['teal', 'blue', 'sage', 'plum']) {
     for (final dark in [false, true]) {
-      testWidgets('Patient appearance: $palette, dark=$dark', (tester) async {
-        tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = const Size(360, 800);
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        SharedPreferences.setMockInitialValues({
-          'local.profile': '{"name":"Sara","role":"patient"}',
-          'local.palette': palette,
-          'local.dark': dark,
-          'local.english': !dark,
-          'local.scale': 1.3,
-          'local.medications': ['Example entry'],
-        });
-        final prefs = await SharedPreferences.getInstance();
-        await tester.pumpWidget(LocalAccountApp(prefs: prefs));
-        await tester.pumpAndSettle();
+      for (final english in [false, true]) {
+        testWidgets(
+          'Patient appearance: $palette, dark=$dark, English=$english',
+          (tester) async {
+            tester.view.devicePixelRatio = 1;
+            tester.view.physicalSize = const Size(360, 800);
+            tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+            addTearDown(tester.view.resetPhysicalSize);
+            addTearDown(tester.view.resetDevicePixelRatio);
+            addTearDown(
+              tester.platformDispatcher.clearTextScaleFactorTestValue,
+            );
+            SharedPreferences.setMockInitialValues({
+              'local.profile': '{"name":"Sara","role":"patient"}',
+              'local.palette': palette,
+              'local.dark': dark,
+              'local.english': english,
+              'local.scale': 1.3,
+              'local.medications': ['Example entry'],
+            });
+            final prefs = await SharedPreferences.getInstance();
+            await tester.pumpWidget(LocalAccountApp(prefs: prefs));
+            await tester.pumpAndSettle();
 
-        final context = tester.element(find.byType(NavigationBar));
-        expect(Theme.of(context).brightness, dark ? Brightness.dark : Brightness.light);
-        expect(Directionality.of(context), dark ? TextDirection.rtl : TextDirection.ltr);
-        expect(find.byType(CheckboxListTile), findsOneWidget);
-        expect(tester.takeException(), isNull);
+            final context = tester.element(
+              find.byKey(const ValueKey('local-tab-0')),
+            );
+            expect(
+              Theme.of(context).brightness,
+              dark ? Brightness.dark : Brightness.light,
+            );
+            expect(
+              Directionality.of(context),
+              english ? TextDirection.ltr : TextDirection.rtl,
+            );
+            expect(find.byType(CheckboxListTile), findsOneWidget);
+            expect(tester.takeException(), isNull);
 
-        for (final icon in [
-          Icons.medication_outlined,
-          Icons.person_outline,
-          Icons.edit_note_outlined,
-        ]) {
-          final tab = find.descendant(
-            of: find.byType(NavigationBar),
-            matching: find.byIcon(icon),
-          );
-          await tester.tap(tab);
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-        }
-      });
+            await tester.tap(find.byKey(const ValueKey('local-tab-1')));
+            await tester.pumpAndSettle();
+            expect(
+              find.text(english ? 'Medication list' : 'فهرست داروها'),
+              findsOneWidget,
+            );
+            await tester.tap(find.byKey(const ValueKey('local-tab-0')));
+            await tester.pumpAndSettle();
+
+            final link = find.byIcon(Icons.edit_note_outlined);
+            await tester.scrollUntilVisible(link, 160);
+            await tester.tap(link);
+            await tester.pumpAndSettle();
+            expect(find.byType(TextField), findsOneWidget);
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
     }
   }
 }

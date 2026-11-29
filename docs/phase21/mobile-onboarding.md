@@ -24,3 +24,16 @@ Ask for a public role before registration. The local preview uses a test identif
 26: End-to-end verification and limited release.
 
 Complete phases 21.5 and 21.75 and deliver a fresh APK before seeking approval for phase 22.
+
+### Android navigation for 21.5
+
+| Screen | How to open it |
+| --- | --- |
+| Start and local sign-in | Start on a fresh installation, choose a role and create a local profile. An existing local profile opens its home when the app restarts. |
+| Home and recording intake | The first tab shows the daily list. Select medicines, then confirm intake. |
+| Medications | The second tab adds and removes locally recorded medicines. |
+| Daily status and history | Open the corresponding links below the daily card. History includes saved check-ins and intake. |
+| Profile and settings | Open the corresponding links on Home. Settings controls the four palettes and text size. Language and brightness are also available from the header. |
+| Health record, reference, safety, messages and assistant | Open each page from the patient home. Each page explains what needs a connected account. The server and its forms will be connected in phase 22. |
+
+The Android interface build workflow captures screenshots from the same APK it uploads. Its screenshots marked `fixture` use seeded preferences on the emulator to compare the layout with populated design references. Fresh installations and the empty-home capture use no seeded medicine list.
