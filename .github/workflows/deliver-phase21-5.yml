@@ -15,21 +15,21 @@ jobs:
       - name: Wait for the exact Android build to finish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run watch 46276319027 -R "$GITHUB_REPOSITORY" --exit-status --interval 15
+        run: gh run watch 46300441113 -R "$GITHUB_REPOSITORY" --exit-status --interval 15
       - uses: actions/download-artifact@v4
         with:
-          run-id: 46276319027
+          run-id: 46300441113
           github-token: ${{ github.token }}
-          name: MedSmarter-21.5-4156752f5f10a58676a0b170fa574456891cb62e
+          name: MedSmarter-21.5-a2e90e17983e4cc9dc34c86e93b1b0c86a997ce2
       - name: Verify the build and attach it to the draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test "$(cat commit.txt)" = "4156752f5f10a58676a0b170fa574456891cb62e"
+          test "$(cat commit.txt)" = "a2e90e17983e4cc9dc34c86e93b1b0c86a997ce2"
           sha256sum -c SHA256SUMS
-          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/462433547" --jq .draft)" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/462602213" --jq .draft)" = true
           curl --fail-with-body --silent --show-error \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Content-Type: application/vnd.android.package-archive" \
             --data-binary @MedSmarter-21.5.apk \
-            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/462433547/assets?name=MedSmarter-21.5-Design.apk"
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/462602213/assets?name=med-smarter-0.1.6.apk"
