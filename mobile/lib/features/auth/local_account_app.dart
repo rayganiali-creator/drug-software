@@ -173,6 +173,48 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   String get _takenKey => 'local.taken.$_today';
 
+  void _openHistory(BuildContext context) {
+    final prefs = widget.prefs;
+    final keys = (prefs?.getKeys() ?? <String>{})
+        .where((key) => key.startsWith('local.checkin.') || key.startsWith('local.taken.'))
+        .toList();
+    final dates = keys.map((key) => key.split('.').last).toSet().toList()
+      ..sort((first, second) => second.compareTo(first));
+
+    Navigator.of(context).push<void>(MaterialPageRoute(
+      builder: (context) => Scaffold(
+        appBar: AppBar(title: Text(_t('Activity history', 'سابقهٔ ثبت‌ها'))),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(22),
+            children: [
+              if (dates.isEmpty)
+                _panel(context, _t('No records yet', 'هنوز سابقه‌ای ثبت نشده'),
+                  _t('Saved check-ins and medication confirmations appear here.', 'وضعیت‌های روزانه و مصرف دارو پس از ثبت اینجا نمایش داده می‌شوند.')),
+              for (final date in dates) ...[
+                const SizedBox(height: 12),
+                Text(
+                  MaterialLocalizations.of(context).formatFullDate(
+                    DateTime.tryParse(date) ?? DateTime.now(),
+                  ),
+                  style: context.text.h3,
+                ),
+                const SizedBox(height: 8),
+                if (prefs?.getString('local.checkin.$date') case final String note)
+                  _panel(context, _t('Daily check-in', 'وضعیت روزانه'), note),
+                if (prefs?.getStringList('local.taken.$date') case final List<String> taken)
+                  if (taken.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    _panel(context, _t('Recorded as taken', 'داروهای ثبت‌شده به‌عنوان مصرف‌شده'), taken.join('\n')),
+                  ],
+              ],
+            ],
+          ),
+        ),
+      ),
+    ));
+  }
+
   Widget _checkInPage(BuildContext context) {
     final day = _today;
     if (_checkInDay != day) {
@@ -212,6 +254,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             }
           },
           child: Text(_t('Save check-in', 'ذخیرهٔ وضعیت')),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () => _openHistory(context),
+          icon: const Icon(Icons.history),
+          label: Text(_t('Activity history', 'سابقهٔ ثبت‌ها')),
         ),
       ],
     );
