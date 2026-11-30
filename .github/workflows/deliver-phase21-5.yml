@@ -15,26 +15,28 @@ jobs:
       - name: Wait for the exact Android build to finish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run watch 46300441113 -R "$GITHUB_REPOSITORY" --exit-status --interval 15
+        run: gh run watch 46503063198 -R "$GITHUB_REPOSITORY" --exit-status --interval 15
       - name: Download the verified build by artifact ID
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          artifact_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/46503063198/artifacts" --jq '.artifacts[] | select(.name=="MedSmarter-21.5-75eddf76f3ffeca85f57925c6957b72a54bd973c") | .id')
+          test -n "$artifact_id"
           curl --fail --silent --show-error --location --max-time 100 \
             -H "Authorization: Bearer $GH_TOKEN" \
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15326210772/zip" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" \
             -o artifact.zip
           unzip -q artifact.zip
       - name: Verify the build and attach it to the draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test "$(cat commit.txt)" = "a2e90e17983e4cc9dc34c86e93b1b0c86a997ce2"
+          test "$(cat commit.txt)" = "75eddf76f3ffeca85f57925c6957b72a54bd973c"
           sha256sum -c SHA256SUMS
-          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/462602213" --jq .draft)" = true
-          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/462602213" --jq '[.assets[] | select(.name=="med-smarter-0.1.6.apk")] | length')" -eq 0 || exit 0
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/463884444" --jq .draft)" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/463884444" --jq '[.assets[] | select(.name=="med-smarter-0.1.7.apk")] | length')" -eq 0 || exit 0
           curl --fail-with-body --silent --show-error \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Content-Type: application/vnd.android.package-archive" \
             --data-binary @MedSmarter-21.5.apk \
-            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/462602213/assets?name=med-smarter-0.1.6.apk"
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/463884444/assets?name=med-smarter-0.1.7.apk"
