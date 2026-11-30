@@ -93,9 +93,6 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   final _affiliationField = TextEditingController();
   bool _saving = false;
   bool _showRoles = false;
-  bool _signingIn = false;
-  bool _loginUnavailable = false;
-  int _scheduleDayOffset = 0;
   bool get _useSupplied => !_english;
 
   _Role? _selectedRegistrationRole;
@@ -197,6 +194,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               key.startsWith('local.checkin.') ||
               key.startsWith(_reminderPrefix) ||
               key.startsWith(doseLogPrefix) ||
+              key.startsWith('local.doseForm.') ||
               key.startsWith('local.doseAmount.') ||
               key.startsWith('local.doseAlerts.'),
         );
@@ -625,16 +623,20 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       extensions: [
         ...shared.extensions.values,
         defaults.copyWith(
-          bgPhone: tokens.background,
+          bgList: tokens.background,
           surface: tokens.surface,
-          border: tokens.border,
+          divider: tokens.border,
           navy: tokens.textPrimary,
           muted: tokens.textSecondary,
           primary: tokens.primary,
           onPrimary: tokens.onPrimary,
-          mintFill: tokens.primaryContainer,
-          mintBorder: tokens.borderControl,
-          mintDeep: tokens.accentContainer,
+          mintSoft: tokens.primaryContainer,
+          mintBubbleTop: tokens.primaryContainer,
+          glassBorder: tokens.borderControl,
+          mintBubbleBottom: tokens.accentContainer,
+          primaryTop: tokens.primary,
+          primaryBottom: tokens.accent,
+          chatBg: tokens.background,
         ),
       ],
     );
@@ -658,23 +660,13 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           ),
         );
       }
-      if (_signingIn) {
-        return supplied.LoginScreen(
-          onBackTap: () => setState(() {
-            _signingIn = false;
-            _loginUnavailable = false;
-          }),
-          onSubmitLogin: (_, __) => setState(() => _loginUnavailable = true),
-          onForgotPasswordTap: () => setState(() => _loginUnavailable = true),
-          errorMessage: _loginUnavailable
-              ? 'ورود و بازیابی رمز به اتصال سرویس نیاز دارند.'
-              : null,
-        );
-      }
-      if (_showRoles) {
-        return supplied.RoleSelectionScreen(
-          onBackTap: () => setState(() => _showRoles = false),
-          onContinueWithRole: (role) => setState(
+      return Scaffold(
+        body: supplied.WelcomeAndRoleScreen(
+          onEnterApp: (_, __, ___) => _noticeUnavailable(
+            context,
+            'ورود به حساب به اتصال سرویس نیاز دارد.',
+          ),
+          onCreateProfileTap: (role) => setState(
             () => _role = switch (role) {
               supplied.UserRole.patient => _Role.patient,
               supplied.UserRole.doctor => _Role.physician,
@@ -684,12 +676,6 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               supplied.UserRole.researcher => _Role.researcher,
             },
           ),
-        );
-      }
-      return Scaffold(
-        body: supplied.WelcomeScreen(
-          onLoginTap: () => setState(() => _signingIn = true),
-          onCreateAccountTap: () => setState(() => _showRoles = true),
         ),
         bottomNavigationBar: SafeArea(
           top: false,
@@ -702,8 +688,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     }
 
     final today = DateTime.now();
-    final date = DateUtils.addDaysToDate(today, _scheduleDayOffset);
-    final entries = _suppliedDoses(context, _tab == 2 ? date : today);
+    final entries = _suppliedDoses(context, today);
     final pending = entries.where(
       (entry) => entry.status == supplied.DoseLogStatus.notLogged,
     );
@@ -712,10 +697,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         patientName: _name!,
         todayDateLabel: MaterialLocalizations.of(context).formatFullDate(today),
         nextDose: pending.firstOrNull,
-        todayTimeline: entries,
+        todayDoses: entries,
+        unreadMessagesCount: 0,
+        onOpenAssistantTap: () => setState(() => _tab = 3),
+        onOpenChatsTap: () => _openSuppliedCare(context),
         onLogDoseTap: (entry) => _logSuppliedDose(context, entry, today),
         onProfileTap: () => setState(() => _tab = 4),
-        onAddMedicationTap: () => _openSuppliedMedication(context),
       ),
       1 when patient => supplied.MedicationsListScreen(
         medications: _medications.map(_suppliedMedication).toList(),
@@ -724,22 +711,16 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             _openSuppliedMedication(context, medicine),
       ),
       2 when patient => supplied.RemindersScreen(
-        selectedDateLabel: MaterialLocalizations.of(context)
-            .formatFullDate(date),
+        dateLabel: MaterialLocalizations.of(context).formatFullDate(today),
         entries: entries,
-        onPreviousDayTap: () => setState(() => _scheduleDayOffset--),
-        onNextDayTap: () => setState(() => _scheduleDayOffset++),
-        onLogDoseTap: (entry) => _logSuppliedDose(context, entry, date),
+        onLogDoseTap: (entry) => _logSuppliedDose(context, entry, today),
       ),
-      0 when _role == _Role.physician => supplied.DoctorDashboardScreen(
+      0 || 1 || 2 when _professional => supplied.ProviderPatientsListScreen(
+        isDoctor: _role == _Role.physician,
         isProfessionalVerified: false,
         patients: const [],
         onSelectPatient: (_) {},
-      ),
-      0 || 1 when _professional => supplied.PharmacistPatientsScreen(
-        isProfessionalVerified: false,
-        patients: const [],
-        onSelectPatient: (_) {},
+        onOpenChatsTap: () => _openSuppliedCare(context),
       ),
       3 => supplied.SmartAssistantScreen(
         connectionState: supplied.AssistantConnectionState.disconnected,
@@ -748,16 +729,16 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         onRetryConnection: () =>
             _noticeUnavailable(context, 'سرویس دستیار هنوز متصل نیست.'),
       ),
-      4 => supplied.AccountOverviewScreen(
+      4 => supplied.AccountAndSettingsScreen(
+        grants: const [],
+        onToggleAccess: (_, __) {},
         isDarkMode: _dark,
         onToggleDarkMode: (value) {
           setState(() => _dark = value);
           widget.prefs?.setBool('local.dark', value);
         },
-        onHealthRecordTap: () => _openSuppliedRecord(context),
-        onDrugSafetyTap: () => _openSuppliedSafety(context),
-        onMessagesTap: () => _openSuppliedCare(context),
-        onTeamAccessTap: () => _openClinical(context, const SharingScreen()),
+        onOpenChatsTap: () => _openSuppliedCare(context),
+        onOpenAdverseReportTap: () => _openSuppliedReport(context),
       ),
       _ => _pageList(
         children: [
@@ -783,7 +764,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               child: Icon(_tab == 4 ? Icons.settings_outlined : Icons.history),
             )
           : null,
-      bottomNavigationBar: supplied.MsBottomNavBar(
+      bottomNavigationBar: supplied.MsTelegramBottomNav(
         isProviderRole: !patient,
         currentIndex: _tab,
         onTap: (index) => setState(() => _tab = index),
@@ -796,29 +777,44 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _openSuppliedRecord(BuildContext context) {
+  void _openSuppliedReport(BuildContext context) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (pageContext) => supplied.HealthRecordScreen(
-          hasRecords: false,
-          onBackTap: () => Navigator.of(pageContext).pop(),
-          onAddRecordTap: () =>
-              _openClinical(pageContext, const RecordsScreen()),
-        ),
-      ),
-    );
-  }
-
-  void _openSuppliedSafety(BuildContext context) {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (pageContext) => supplied.MedicationSafetyScreen(
-          onBackTap: () => Navigator.of(pageContext).pop(),
-          onReportAdverseEventTap: () => _openClinical(
-            pageContext,
-            AdverseEventsScreen(drafts: _reportDrafts),
-          ),
-        ),
+        builder: (pageContext) {
+          supplied.AdverseEventReportInput report =
+              const supplied.AdverseEventReportInput(
+                medicationId: null,
+                description: '',
+                state: supplied.AdverseEventSubmissionState.idle,
+              );
+          return StatefulBuilder(
+            builder: (context, refresh) => supplied.AdverseEventReportScreen(
+              medications: _medications.map(_suppliedMedication).toList(),
+              reportState: report,
+              onBackTap: () => Navigator.of(pageContext).pop(),
+              onSaveDraft: (id, desc) {
+                final draft = {'eventDescription': desc, 'medicationId': id};
+                if (!_reportDrafts.any(
+                  (entry) =>
+                      entry['eventDescription'] == desc &&
+                      entry['medicationId'] == id,
+                ))
+                  _reportDrafts.add(draft);
+                refresh(
+                  () => report = supplied.AdverseEventReportInput(
+                    medicationId: id,
+                    description: desc,
+                    state: supplied.AdverseEventSubmissionState.draftSaved,
+                  ),
+                );
+              },
+              onSubmitReport: (_, __) => _noticeUnavailable(
+                context,
+                'ارسال گزارش به اتصال سرویس نیاز دارد.',
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -826,17 +822,33 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   void _openSuppliedCare(BuildContext context) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (pageContext) => supplied.CareTeamMessagesListScreen(
-          threads: const [],
-          onBackTap: () => Navigator.of(pageContext).pop(),
-          onSelectThread: (_) {},
-          onStartNewMessageTap: () {
-            _openCareDrafts(pageContext);
-          },
+        builder: (pageContext) => Scaffold(
+          body: supplied.CareTeamMessagesListScreen(
+            threads: const [],
+            onBackTap: () => Navigator.of(pageContext).pop(),
+            onSelectThread: (_) {},
+          ),
+          floatingActionButton: FloatingActionButton.extended(
+            tooltip: 'پیش‌نویس پیام',
+            onPressed: () => _openCareDrafts(pageContext),
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('پیش‌نویس پیام'),
+          ),
         ),
       ),
     );
   }
+
+  String _doseFormKey(String medicine) => 'local.doseForm.$medicine';
+
+  supplied.MedicationForm _doseForm(String medicine) =>
+      supplied.MedicationForm.values
+          .where(
+            (form) =>
+                form.name == widget.prefs?.getString(_doseFormKey(medicine)),
+          )
+          .firstOrNull ??
+      supplied.MedicationForm.tablet;
 
   List<supplied.DoseScheduleEntry> _suppliedDoses(
     BuildContext context,
@@ -859,6 +871,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           id: '${Uri.encodeComponent(medicine)}:$time',
           medicationId: medicine,
           medicationName: medicine,
+          form: _doseForm(medicine),
           doseLabel: doseAmount(prefs, medicine) ?? '',
           scheduledTime: TimeOfDay(
             hour: time ~/ 60,
@@ -917,11 +930,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     return supplied.MedicationItem(
       id: medicine,
       name: medicine,
-      dosageForm: '',
+      form: _doseForm(medicine),
       doseAmount: doseAmount(prefs, medicine) ?? '',
-      scheduleSummary: times.isEmpty
-          ? 'ساعت مصرف تنظیم نشده'
-          : 'روزانه · ${times.length} نوبت',
       times: times,
       repeatRule: 'روزانه',
       reminderEnabled: prefs?.getBool(doseAlertsKey(medicine)) ?? true,
@@ -975,6 +985,10 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                   await prefs.setString(
                     doseAmountKey(name),
                     medicine.doseAmount,
+                  ) &&
+                  await prefs.setString(
+                    _doseFormKey(name),
+                    medicine.form.name,
                   ) &&
                   await prefs.setBool(
                     doseAlertsKey(name),
@@ -1996,6 +2010,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     }
     await prefs?.remove('$_reminderPrefix$medication');
     await prefs?.remove(doseAmountKey(medication));
+    await prefs?.remove(_doseFormKey(medication));
     await prefs?.remove(doseAlertsKey(medication));
     await syncDoseAlerts(prefs, _english);
     if (mounted) setState(() => _medications = next);

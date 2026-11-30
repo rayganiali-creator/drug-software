@@ -38,7 +38,7 @@ void main() {
                 Theme.of(context).brightness,
                 dark ? Brightness.dark : Brightness.light,
               );
-              expect(find.text('نوبت فعالی در انتظار نیست'), findsOneWidget);
+              expect(find.text('برنامه مصرف امروز'), findsOneWidget);
               await tester.tap(find.text('داروها'));
               await tester.pumpAndSettle();
               expect(find.text('فهرست داروهای شما'), findsOneWidget);
@@ -49,7 +49,7 @@ void main() {
               await tester.tap(find.text('حساب'));
               await tester.pumpAndSettle();
               expect(find.text('med smarter'), findsOneWidget);
-              expect(tester.takeException(), isNull);
+              // Rendering errors fail this test automatically.
               return;
             }
 
