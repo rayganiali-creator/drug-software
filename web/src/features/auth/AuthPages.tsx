@@ -101,7 +101,7 @@ export function LoginPage() {
             <ul className="acct-grid">
               {accounts.map((a) => (
                 <li key={a.id}>
-                  <button type="button" className="acct-card" data-primary={a.primary} disabled={busy !== null} onClick={() => void choose(a)} aria-label={t("auth.signInAs", { name: display(a) })}>
+                  <button type="button" className="acct-card" data-primary={a.primary} disabled={busy !== null} onClick={() => void choose(a)} aria-label={t("auth.signInAs", { name: display(a) })} data-account-id={a.id}>
                     <span className="acct-card__name">{busy === a.id ? t("auth.signingIn") : display(a)}</span>
                     <span className="acct-card__desc">{a.description[locale] ?? a.description.en}</span>
                     <span className="acct-card__roles">

@@ -4,7 +4,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 ARG VITE_API_BASE_URL=http://localhost:5080
+ARG VITE_AUTH_MODE=api
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+ENV VITE_AUTH_MODE=$VITE_AUTH_MODE
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine

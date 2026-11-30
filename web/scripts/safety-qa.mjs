@@ -30,9 +30,9 @@ const noOverflow = (page) => page.evaluate(() => !(document.documentElement.scro
 
 const T = {
   en: { run: /^Run the check$/, again: /^Run the check again$/, none: "No check has been run yet", status: "No approved rules are in force", demo: "Demonstration findings", notSafe: "A result without findings is not a statement that anything is safe.", unrev: null,
-    patient: /DEMO Patient — Sara/, doctor: /DEMO Physician — Dr/, rules: "Safety rules", coverage: "Not checked at all" },
+    patient: "demo-patient", doctor: "demo-physician", rules: "Safety rules", coverage: "Not checked at all" },
   fa: { run: /^اجرای بررسی$/, again: /^اجرای دوبارهٔ بررسی$/, none: "هنوز بررسی‌ای انجام نشده است", status: "هیچ قاعدهٔ تأییدشده‌ای فعال نیست", demo: "یافته‌های نمایشی", notSafe: "نتیجهٔ بدون یافته به این معنی نیست که چیزی بی‌خطر است.", unrev: "متن فارسی هنوز بازبینی نشده است",
-    patient: /دمو بیمار — سارا/, doctor: /دمو پزشک — دکتر/, rules: "قواعد ایمنی", coverage: "اصلاً بررسی نمی‌شود" },
+    patient: "demo-patient", doctor: "demo-physician", rules: "قواعد ایمنی", coverage: "اصلاً بررسی نمی‌شود" },
 };
 
 for (const locale of ["en", "fa"]) for (const theme of ["light", "dark"]) for (const [vpName, vp] of Object.entries(vps)) {
@@ -47,7 +47,7 @@ for (const locale of ["en", "fa"]) for (const theme of ["light", "dark"]) for (c
 
   // ---- the patient
   await page.goto(base + "/login", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: c.patient }).first().click();
+  await page.locator(`[data-account-id="${c.patient}"]`).click();
   await page.waitForURL("**/app/patient**");
   const runs = [];
   page.on("request", (r) => { if (r.method() === "POST" && r.url().includes("/safety/assessments")) runs.push(r.url()); });
@@ -82,7 +82,7 @@ for (const locale of ["en", "fa"]) for (const theme of ["light", "dark"]) for (c
   const p2 = await ctx2.newPage();
   p2.on("pageerror", (e) => errors.push(String(e)));
   await p2.goto(base + "/login", { waitUntil: "networkidle" });
-  await p2.getByRole("button", { name: c.doctor }).first().click();
+  await p2.locator(`[data-account-id="${c.doctor}"]`).click();
   await p2.waitForURL("**/app/physician**");
   await p2.goto(base + "/app/physician/rules", { waitUntil: "networkidle" });
   await p2.getByRole("heading", { name: c.rules }).first().waitFor();
@@ -91,7 +91,7 @@ for (const locale of ["en", "fa"]) for (const theme of ["light", "dark"]) for (c
   await axe(p2, `${tag} rules page`);
   if (theme === "light" && vpName === "desktop") await p2.screenshot({ path: join(out, `rules-${locale}.png`), fullPage: true });
   await p2.goto(base + `/app/physician/patients/${SARA}/safety`, { waitUntil: "networkidle" });
-  await p2.locator(".sf-page").waitFor();
+  await p2.locator(".sf-page").first().waitFor();
   check(await noOverflow(p2), `${tag}: physician patient page no overflow`);
   await axe(p2, `${tag} physician page`);
   if (errors.length) check(false, `${tag}: console errors: ${[...new Set(errors)].slice(0, 3).join(" | ")}`);

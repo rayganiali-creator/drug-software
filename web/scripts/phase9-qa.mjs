@@ -50,8 +50,8 @@ async function axe(page, label) {
 }
 const vps = { desktop: { width: 1366, height: 860 }, phone: { width: 390, height: 844 } };
 const T = {
-  en: { patient: /DEMO Patient — Sara/, doctor: /DEMO Physician — Dr/, signal: "This record is a signal for human review. It is not proof that a medicine caused anything.", orig: "As originally reported (never edited)", asked: "P9-QA: when did the rash start?", note: "P9-QA internal note", cls: "Classification", unrev: "Persian wording not yet reviewed" },
-  fa: { patient: /دمو بیمار — سارا/, doctor: /دمو پزشک — دکتر/, signal: "این پرونده نشانه‌ای برای بازبینی انسانی است. اثبات نمی‌کند که دارویی عاملی بوده است.", orig: "همان‌طور که در آغاز گزارش شد (هرگز ویرایش نمی‌شود)", asked: "P9-QA: when did the rash start?", note: "P9-QA internal note", cls: "طبقه‌بندی", unrev: "متن فارسی هنوز بازبینی نشده است" },
+  en: { patient: "demo-patient", doctor: "demo-physician", signal: "This record is a signal for human review. It is not proof that a medicine caused anything.", orig: "As originally reported (never edited)", asked: "P9-QA: when did the rash start?", note: "P9-QA internal note", cls: "Classification", unrev: "Persian wording not yet reviewed" },
+  fa: { patient: "demo-patient", doctor: "demo-physician", signal: "این پرونده نشانه‌ای برای بازبینی انسانی است. اثبات نمی‌کند که دارویی عاملی بوده است.", orig: "همان‌طور که در آغاز گزارش شد (هرگز ویرایش نمی‌شود)", asked: "P9-QA: when did the rash start?", note: "P9-QA internal note", cls: "طبقه‌بندی", unrev: "متن فارسی هنوز بازبینی نشده است" },
 };
 for (const locale of ["en", "fa"]) for (const theme of ["light", "dark"]) for (const [vpName, vp] of Object.entries(vps)) {
   const c = T[locale];
@@ -61,7 +61,29 @@ for (const locale of ["en", "fa"]) for (const theme of ["light", "dark"]) for (c
     await ctx.addInitScript(([l, t]) => { localStorage.setItem("ms.locale", l); localStorage.setItem("ms.theme", t); }, [locale, theme]);
     const page = await ctx.newPage();
     await page.goto(base + "/login", { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: account }).first().click();
+    const accountSelector = `[data-account-id="${account}"]`;
+    try {
+      await page.locator(accountSelector).waitFor({ state: "visible", timeout: 10000 });
+    } catch (error) {
+      const diagnostics = await page.evaluate(async () => {
+        let api;
+        try {
+          const response = await fetch("http://localhost:5080/auth/demo-accounts");
+          api = { status: response.status, body: await response.text() };
+        } catch (cause) {
+          api = { error: String(cause) };
+        }
+        return {
+          url: location.href,
+          accountIds: [...document.querySelectorAll("[data-account-id]")].map((button) => button.getAttribute("data-account-id")),
+          body: document.body.innerText,
+          api,
+        };
+      });
+      console.error("Login account selector diagnostics:", JSON.stringify(diagnostics));
+      throw error;
+    }
+    await page.locator(accountSelector).click();
     await page.waitForURL(urlGlob);
     return page;
   };

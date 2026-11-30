@@ -7,6 +7,7 @@ import '../../components/display.dart';
 import '../../components/health.dart';
 import '../../components/inputs.dart';
 import '../../components/screen.dart';
+import '../../components/smart_assistant_icon.dart';
 import '../../components/tone.dart';
 import '../../core/app_scope.dart';
 import '../../design/theme.dart';
@@ -26,10 +27,18 @@ const _statusTone = {
 /// Source-based medication assistant, wired to the real API. All decisions (provider, consent, safety) are made by the server; this screen only
 /// shows the structured answer: generated text apart from evidence, what is missing or limited, MOCK vs external, and the next step.
 class GroundedAssistantScreen extends StatefulWidget {
-  const GroundedAssistantScreen({super.key, this.initialQuestion});
+  const GroundedAssistantScreen({
+    super.key,
+    this.initialQuestion,
+    this.title,
+    this.available = true,
+  });
   final String? initialQuestion;
+  final String? title;
+  final bool available;
   @override
-  State<GroundedAssistantScreen> createState() => _GroundedAssistantScreenState();
+  State<GroundedAssistantScreen> createState() =>
+      _GroundedAssistantScreenState();
 }
 
 enum _Phase { idle, loading, done, error }
@@ -59,7 +68,7 @@ class _GroundedAssistantScreenState extends State<GroundedAssistantScreen> {
 
   Future<void> _ask() async {
     final q = _input.text.trim();
-    if (q.isEmpty || _phase == _Phase.loading) return;
+    if (!widget.available || q.isEmpty || _phase == _Phase.loading) return;
     final locale = context.app.locale.languageCode;
     final client = context.app.assistant;
     setState(() {
@@ -95,9 +104,59 @@ class _GroundedAssistantScreenState extends State<GroundedAssistantScreen> {
   Widget build(BuildContext context) {
     final a = _answer;
     return ScreenScaffold(
-      title: context.t('grounded.title'),
+      title: widget.title ?? context.t('grounded.title'),
       subtitle: context.t('grounded.sub'),
       children: [
+        if (!widget.available) ...[
+          const SizedBox(height: 24),
+          Center(
+            child: Stack(
+              alignment: AlignmentDirectional.bottomEnd,
+              children: [
+                CircleAvatar(
+                  radius: 59,
+                  backgroundColor: context.colors.primaryContainer,
+                  child: SmartAssistantIcon(
+                    size: 75,
+                    color: context.colors.accent,
+                  ),
+                ),
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: context.colors.dangerContainer,
+                  child: Icon(
+                    Icons.wifi_off_rounded,
+                    color: context.colors.onDangerContainer,
+                    size: 19,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          Text(
+            context.isRtl ? 'دستیار متصل نیست' : 'Assistant disconnected',
+            textAlign: TextAlign.center,
+            style: context.text.h2,
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            child: Row(
+              children: [
+                Icon(Icons.info_outline_rounded, color: context.colors.accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    context.isRtl
+                        ? 'ارسال سؤال و دریافت پاسخ مستند پس از اتصال سرویس فعال می‌شود.'
+                        : 'Questions and cited answers become available after the service is connected.',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,18 +178,25 @@ class _GroundedAssistantScreenState extends State<GroundedAssistantScreen> {
                 style: context.text.caption,
               ),
               const SizedBox(height: Space.s3),
-              AppSwitch(
-                label: context.t('grounded.useMine'),
-                value: _useMine,
-                onChanged: (v) => setState(() => _useMine = v),
-              ),
-              Text(context.t('grounded.useMineHint'), style: context.text.caption),
+              if (widget.available)
+                AppSwitch(
+                  label: context.t('grounded.useMine'),
+                  value: _useMine,
+                  onChanged: (v) => setState(() => _useMine = v),
+                ),
+              if (widget.available)
+                Text(
+                  context.t('grounded.useMineHint'),
+                  style: context.text.caption,
+                ),
               const SizedBox(height: Space.s3),
               AppButton(
                 label: context.t('grounded.ask'),
                 iconStart: 'send',
                 loading: _phase == _Phase.loading,
-                onPressed: _input.text.trim().isEmpty ? null : _ask,
+                onPressed: !widget.available || _input.text.trim().isEmpty
+                    ? null
+                    : _ask,
               ),
             ],
           ),
@@ -146,7 +212,8 @@ class _GroundedAssistantScreenState extends State<GroundedAssistantScreen> {
             ),
             tone: Tone.danger,
           ),
-        if (_phase == _Phase.done && a != null) _AnswerView(answer: a, code: _code),
+        if (_phase == _Phase.done && a != null)
+          _AnswerView(answer: a, code: _code),
         if (_phase == _Phase.idle)
           Text(context.t('ai.disclaimerShort'), style: context.text.caption),
       ],
@@ -165,7 +232,8 @@ class _AnswerView extends StatelessWidget {
     final tone = _statusTone[a.status];
     final gen = a.generation;
     final kind = gen?['kind'] as String?;
-    final why = a.status != 'Answered' && a.status != 'Escalated' && a.reason != null
+    final why =
+        a.status != 'Answered' && a.status != 'Escalated' && a.reason != null
         ? code('grounded.reason', a.reason!)
         : null;
     final children = <Widget>[
@@ -185,7 +253,10 @@ class _AnswerView extends StatelessWidget {
               Text(a.text, style: context.text.body),
               if (why != null) ...[
                 const SizedBox(height: Space.s2),
-                Text('${context.t('grounded.reason.title')}: $why', style: context.text.bodySmall),
+                Text(
+                  '${context.t('grounded.reason.title')}: $why',
+                  style: context.text.bodySmall,
+                ),
               ],
             ],
           ),
@@ -195,7 +266,11 @@ class _AnswerView extends StatelessWidget {
         runSpacing: Space.s2,
         children: [
           if (a.isMock)
-            AppBadge(text: context.t('grounded.gen.mock'), tone: Tone.warning, icon: 'alertTriangle')
+            AppBadge(
+              text: context.t('grounded.gen.mock'),
+              tone: Tone.warning,
+              icon: 'alertTriangle',
+            )
           else
             AppBadge(
               text: kind != null && kind != 'Disabled' && kind != 'Mock'
@@ -206,12 +281,20 @@ class _AnswerView extends StatelessWidget {
             ),
           if (a.notice.contains('DEMO')) const DemoBadge(),
           if (a.patientContextUsed)
-            AppBadge(text: context.t('grounded.contextUsed'), tone: Tone.info, icon: 'user'),
+            AppBadge(
+              text: context.t('grounded.contextUsed'),
+              tone: Tone.info,
+              icon: 'user',
+            ),
         ],
       ),
-      if (a.patientContextNote != null && !a.patientContextUsed && a.patientContextNote != 'patient_context.used')
+      if (a.patientContextNote != null &&
+          !a.patientContextUsed &&
+          a.patientContextNote != 'patient_context.used')
         Text(
-          context.t('grounded.contextNotUsed', {'why': code('grounded.ctx', a.patientContextNote!)}),
+          context.t('grounded.contextNotUsed', {
+            'why': code('grounded.ctx', a.patientContextNote!),
+          }),
           style: context.text.caption,
         ),
       if (a.nextStep != 'None')
@@ -225,20 +308,26 @@ class _AnswerView extends StatelessWidget {
           title: context.t('grounded.limit.evidence_conflict'),
           body: context.t('grounded.evidence.conflict', {
             'name': '${c['medicationName']}',
-            'ids': [for (final i in (c['itemIds'] as List? ?? [])) '[$i]'].join(' '),
+            'ids': [for (final i in (c['itemIds'] as List? ?? [])) '[$i]']
+                .join(' '),
           }),
           tone: Tone.warning,
         ),
       if (a.items.isNotEmpty) _Quality(answer: a, code: code),
       if (a.status == 'Escalated' && a.limitations.isNotEmpty)
-        Text(a.limitations.map((l) => code('grounded.limit', l)).join(' '), style: context.text.caption),
+        Text(
+          a.limitations.map((l) => code('grounded.limit', l)).join(' '),
+          style: context.text.caption,
+        ),
       if (a.items.isNotEmpty)
         AppCard(
           title: context.t('grounded.evidence.title'),
           subtitle: context.t('grounded.evidence.sub'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [for (final e in a.items) _EvidenceTile(item: e, code: code)],
+            children: [
+              for (final e in a.items) _EvidenceTile(item: e, code: code),
+            ],
           ),
         ),
     ];
@@ -249,7 +338,10 @@ class _AnswerView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final w in children)
-            Padding(padding: const EdgeInsets.only(bottom: Space.s3), child: w),
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s3),
+              child: w,
+            ),
         ],
       ),
     );
@@ -272,17 +364,27 @@ class _Quality extends StatelessWidget {
           icon: answer.quality == 'Validated' ? 'check' : 'info',
         ),
         const SizedBox(height: Space.s2),
-        Text(context.t('grounded.quality.explain'), style: context.text.caption),
+        Text(
+          context.t('grounded.quality.explain'),
+          style: context.text.caption,
+        ),
         if (answer.limitations.isNotEmpty) ...[
           const SizedBox(height: Space.s3),
           Text(context.t('grounded.limits.title'), style: context.text.label),
-          for (final l in answer.limitations) Text('• ${code('grounded.limit', l)}', style: context.text.bodySmall),
+          for (final l in answer.limitations)
+            Text(
+              '• ${code('grounded.limit', l)}',
+              style: context.text.bodySmall,
+            ),
         ],
         if (answer.missing.isNotEmpty) ...[
           const SizedBox(height: Space.s3),
           Text(context.t('grounded.missing.title'), style: context.text.label),
           for (final m in answer.missing)
-            Text('• ${code('grounded.kind', m.replaceFirst('kind.', ''))}', style: context.text.bodySmall),
+            Text(
+              '• ${code('grounded.kind', m.replaceFirst('kind.', ''))}',
+              style: context.text.bodySmall,
+            ),
         ],
       ],
     ),
@@ -339,20 +441,34 @@ class _EvidenceTileState extends State<_EvidenceTile> {
                   Text('${item['medicationName']}', style: context.text.label),
                   AppBadge(text: code('grounded.kind', '${item['kind']}')),
                   AppBadge(
-                    text: context.t('kn.status.${_statusKeys[validation] ?? 'unverified'}'),
-                    tone: validation == 'Validated' ? Tone.success : (validation == 'Demo' ? Tone.warning : Tone.danger),
+                    text: context.t(
+                      'kn.status.${_statusKeys[validation] ?? 'unverified'}',
+                    ),
+                    tone: validation == 'Validated'
+                        ? Tone.success
+                        : (validation == 'Demo' ? Tone.warning : Tone.danger),
                     icon: validation == 'Validated' ? 'check' : 'alertTriangle',
                   ),
                   if (item['stale'] == true)
-                    AppBadge(text: context.t('grounded.evidence.stale'), tone: Tone.warning, icon: 'clock'),
+                    AppBadge(
+                      text: context.t('grounded.evidence.stale'),
+                      tone: Tone.warning,
+                      icon: 'clock',
+                    ),
                   if (item['sourceDateUnknown'] == true)
-                    AppBadge(text: context.t('grounded.evidence.receivedUnknown'), icon: 'clock'),
+                    AppBadge(
+                      text: context.t('grounded.evidence.receivedUnknown'),
+                      icon: 'clock',
+                    ),
                 ],
               ),
               const SizedBox(height: Space.s2),
               Text('${item['text']}', style: context.text.body),
               if (item['qualifier'] != null)
-                Text('${item['qualifier']}'.replaceFirst('|', ' · '), style: context.text.caption),
+                Text(
+                  '${item['qualifier']}'.replaceFirst('|', ' · '),
+                  style: context.text.caption,
+                ),
               const SizedBox(height: Space.s2),
               AppButton(
                 label: context.t('grounded.evidence.show'),
@@ -363,11 +479,19 @@ class _EvidenceTileState extends State<_EvidenceTile> {
               ),
               if (_open) ...[
                 _Fact(context.t('grounded.evidence.source'), '${src['name']}'),
-                _Fact(context.t('grounded.evidence.version'), '${src['version']}'),
-                _Fact(context.t('grounded.evidence.publisher'), '${src['publisher']}'),
+                _Fact(
+                  context.t('grounded.evidence.version'),
+                  '${src['version']}',
+                ),
+                _Fact(
+                  context.t('grounded.evidence.publisher'),
+                  '${src['publisher']}',
+                ),
                 _Fact(
                   context.t('grounded.evidence.received'),
-                  received == null ? context.t('grounded.evidence.receivedUnknown') : context.fmt.date(received),
+                  received == null
+                      ? context.t('grounded.evidence.receivedUnknown')
+                      : context.fmt.date(received),
                 ),
               ],
             ],

@@ -94,9 +94,15 @@ class AppButton extends StatelessWidget {
         opacity: onPressed == null ? 0.5 : 1,
         child: Material(
           color: bg,
+          elevation: enabled &&
+                  (variant == ButtonVariant.primary || variant == ButtonVariant.ai)
+              ? 1.5
+              : 0,
+          shadowColor: c.primary.withValues(alpha: 0.18),
+          animationDuration: Motion.fast,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(
-              size == ButtonSize.lg ? Radii.lg : Radii.md,
+              size == ButtonSize.sm ? Radii.md : Radii.pill,
             ),
             side: BorderSide(color: border),
           ),
@@ -108,7 +114,7 @@ class AppButton extends StatelessWidget {
                   }
                 : null,
             borderRadius: BorderRadius.circular(
-              size == ButtonSize.lg ? Radii.lg : Radii.md,
+              size == ButtonSize.sm ? Radii.md : Radii.pill,
             ),
             child: ConstrainedBox(
               constraints: BoxConstraints(

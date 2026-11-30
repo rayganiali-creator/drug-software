@@ -17,7 +17,9 @@ import 'common.dart';
 /// The patient's own adverse-event reports. These are INTERNAL records for a professional to review: not a submitted report, not proof that
 /// a medicine caused anything. Dates left empty stay unknown; a medicine is a name as given, never matched or guessed.
 class AdverseEventsScreen extends StatefulWidget {
-  const AdverseEventsScreen({super.key});
+  const AdverseEventsScreen({super.key, this.onOpen, this.drafts});
+  final List<Json>? drafts;
+  final void Function(BuildContext context, String id)? onOpen;
   @override
   State<AdverseEventsScreen> createState() => _AdverseEventsScreenState();
 }
@@ -63,7 +65,11 @@ class _AdverseEventsScreenState extends State<AdverseEventsScreen>
       'concomitantMedications': <Object>[],
       'clientRequestId': _requestId,
     };
-    final ok = await act(() => context.app.records.createAdverseEvent(body));
+    final drafts = widget.drafts;
+    if (drafts != null) drafts.add(body);
+    final ok =
+        drafts != null ||
+        await act(() => context.app.records.createAdverseEvent(body));
     if (ok && mounted) {
       setState(() {
         _what.clear();
@@ -95,38 +101,55 @@ class _AdverseEventsScreenState extends State<AdverseEventsScreen>
       const SizedBox(height: Space.s3),
       AlertCard(title: context.t('adr.emergency'), tone: Tone.warning),
       const SizedBox(height: Space.s3),
-      RecordsLoader<List<Json>>(
-        key: ValueKey('adr$_gen'),
-        load: context.app.records.adverseEvents,
-        builder: (context, rows, _) => rows.isEmpty
-            ? EmptyState(
-                icon: 'inbox',
-                title: context.t('adr.empty'),
-                body: context.t('adr.emptyBody'),
-              )
-            : Column(
-                children: [
-                  for (final r in rows)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: Space.s3),
-                      child: AppCard(
-                        title: '${r['excerpt']}',
-                        actions: AppBadge(
-                          text: context.t('adr.status.${r['status']}'),
-                          tone: Tone.info,
-                        ),
-                        child: AppListTile(
-                          title: context.t('adr.open'),
-                          trailing: const AppIcon('chevronRight'),
-                          onTap: () => context.push(
-                            '/profile/adverse-events/${r['id']}',
+      if (widget.drafts case final drafts?) ...[
+        AlertCard(
+          tone: Tone.info,
+          title: context.isRtl ? 'پیش‌نویس‌های گزارش' : 'Report drafts',
+          body: context.isRtl
+              ? 'پیش‌نویس فقط تا زمان باز بودن برنامه در دسترس است. ارسال برای پزشک، داروساز یا شرکت دارویی به اتصال و مجوز نیاز دارد.'
+              : 'Drafts are kept while the app is open. Sending to a clinician or a manufacturer requires a connection and permission.',
+        ),
+        for (final draft in drafts)
+          AppCard(title: draft['eventDescription'] as String),
+      ] else
+        RecordsLoader<List<Json>>(
+          key: ValueKey('adr$_gen'),
+          load: context.app.records.adverseEvents,
+          builder: (context, rows, _) => rows.isEmpty
+              ? EmptyState(
+                  icon: 'inbox',
+                  title: context.t('adr.empty'),
+                  body: context.t('adr.emptyBody'),
+                )
+              : Column(
+                  children: [
+                    for (final r in rows)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: Space.s3),
+                        child: AppCard(
+                          title: '${r['excerpt']}',
+                          actions: AppBadge(
+                            text: context.t('adr.status.${r['status']}'),
+                            tone: Tone.info,
+                          ),
+                          child: AppListTile(
+                            title: context.t('adr.open'),
+                            trailing: const AppIcon('chevronRight'),
+                            onTap: () {
+                              final id = '${r['id']}';
+                              final open = widget.onOpen;
+                              if (open == null) {
+                                context.push('/profile/adverse-events/$id');
+                              } else {
+                                open(context, id);
+                              }
+                            },
                           ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-      ),
+                  ],
+                ),
+        ),
       AppCard(
         title: context.t('adr.form.formTitle'),
         child: Column(
@@ -195,7 +218,11 @@ class _AdverseEventsScreenState extends State<AdverseEventsScreen>
             ),
             const SizedBox(height: Space.s4),
             AppButton(
-              label: context.t('adr.form.submit'),
+              label: widget.drafts == null
+                  ? context.t('adr.form.submit')
+                  : context.isRtl
+                  ? 'ذخیرهٔ پیش‌نویس'
+                  : 'Save draft',
               loading: busy,
               onPressed: _what.text.trim().isEmpty || busy ? null : _submit,
             ),
