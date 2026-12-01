@@ -1,42 +1,81 @@
-name: Deliver the verified phase 21.5 APK
+name: Build and deliver the MedSmarter UI APK
 
 on:
   push:
     branches: [delivery/phase21-5-apk]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/deliver-phase21-5.yml'
+  workflow_dispatch:
 
 permissions:
-  actions: read
   contents: write
+
+concurrency:
+  group: ui-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   deliver:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
     steps:
-      - name: Wait for the exact Android build to finish
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run watch 46503063198 -R "$GITHUB_REPOSITORY" --exit-status --interval 15
-      - name: Download the verified build by artifact ID
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Fetch packages
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test
+
+      - name: Build the APK from this commit
+        run: |
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          flutter build apk --debug
+          mkdir -p "${RUNNER_TEMP}/ui-apk"
+          cp build/app/outputs/flutter-apk/app-debug.apk "${RUNNER_TEMP}/ui-apk/MedSmarter-21.6-ui.apk"
+          cd "${RUNNER_TEMP}/ui-apk"
+          printf '%s\n' "${GITHUB_SHA}" > commit.txt
+          sha256sum MedSmarter-21.6-ui.apk > SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MedSmarter-21.6-ui-${{ github.sha }}
+          path: ${{ runner.temp }}/ui-apk
+          retention-days: 30
+
+      - name: Publish the review release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          artifact_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/46503063198/artifacts" --jq '.artifacts[] | select(.name=="MedSmarter-21.5-75eddf76f3ffeca85f57925c6957b72a54bd973c") | .id')
-          test -n "$artifact_id"
-          curl --fail --silent --show-error --location --max-time 100 \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" \
-            -o artifact.zip
-          unzip -q artifact.zip
-      - name: Verify the build and attach it to the draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          test "$(cat commit.txt)" = "75eddf76f3ffeca85f57925c6957b72a54bd973c"
-          sha256sum -c SHA256SUMS
-          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/463884444" --jq .draft)" = true
-          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/463884444" --jq '[.assets[] | select(.name=="med-smarter-0.1.7.apk")] | length')" -eq 0 || exit 0
-          curl --fail-with-body --silent --show-error \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Content-Type: application/vnd.android.package-archive" \
-            --data-binary @MedSmarter-21.5.apk \
-            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/463884444/assets?name=med-smarter-0.1.7.apk"
+          tag=ui-preview-21.6
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" \
+              "$RUNNER_TEMP/ui-apk/MedSmarter-21.6-ui.apk" \
+              "$RUNNER_TEMP/ui-apk/SHA256SUMS" \
+              --clobber
+          else
+            gh release create "$tag" \
+              "$RUNNER_TEMP/ui-apk/MedSmarter-21.6-ui.apk" \
+              "$RUNNER_TEMP/ui-apk/SHA256SUMS" \
+              --target "$GITHUB_SHA" \
+              --title "MedSmarter UI preview 21.6" \
+              --notes "Debug-signed installable build of AI MedSmarter with the new interface and app icon. Built from commit ${GITHUB_SHA}."
+          fi
