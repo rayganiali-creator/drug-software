@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="AI MedSmarter app icon">
+  <defs>
+    <linearGradient id="bg" x1="112" y1="72" x2="912" y2="952" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7C3AED" />
+      <stop offset="0.52" stop-color="#6D28D9" />
+      <stop offset="1" stop-color="#A21CAF" />
+    </linearGradient>
+    <radialGradient id="light" cx="0" cy="0" r="1" gradientTransform="translate(272 176) rotate(48) scale(640)">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.32" />
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="cool" cx="0" cy="0" r="1" gradientTransform="translate(896 936) rotate(-133) scale(560)">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.42" />
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0" />
+    </radialGradient>
+    <filter id="lift" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#2E1065" flood-opacity="0.42" />
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" rx="232" fill="url(#bg)" />
+  <rect width="1024" height="1024" rx="232" fill="url(#light)" />
+  <rect width="1024" height="1024" rx="232" fill="url(#cool)" />
+  <rect x="5" y="5" width="1014" height="1014" rx="228" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="6" />
+  <g filter="url(#lift)">
+    <path d="M830.8 484.1A320 320 0 1 1 738.3 285.7" fill="none" stroke="#FFFFFF" stroke-opacity="0.97" stroke-width="74" stroke-linecap="round" />
+    <path d="M437 342h150v95h95v150h-95v95H437v-95h-95V437h95z" fill="#FFFFFF" />
+  </g>
+  <circle cx="802" cy="377" r="48" fill="#22D3EE" />
+  <circle cx="802" cy="377" r="48" fill="none" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="12" />
+</svg>
