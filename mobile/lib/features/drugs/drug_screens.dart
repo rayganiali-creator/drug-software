@@ -105,14 +105,25 @@ class _ErrorPanel extends StatelessWidget {
 class DrugSearchScreen extends StatefulWidget {
   const DrugSearchScreen({
     super.key,
+    this.onOpen,
     this.debounce = const Duration(milliseconds: 300),
   });
   final Duration debounce;
+  final void Function(BuildContext context, String id)? onOpen;
   @override
   State<DrugSearchScreen> createState() => _DrugSearchScreenState();
 }
 
 class _DrugSearchScreenState extends State<DrugSearchScreen> {
+  void _openResult(BuildContext context, String id) {
+    final open = widget.onOpen;
+    if (open == null) {
+      context.push('/medications/reference/$id');
+    } else {
+      open(context, id);
+    }
+  }
+
   static const _page = 20;
   final _controller = TextEditingController();
   Timer? _timer;
@@ -252,7 +263,7 @@ class _DrugSearchScreenState extends State<DrugSearchScreen> {
               selected: wide && _selected == m.id,
               onTap: () => wide
                   ? setState(() => _selected = m.id)
-                  : context.push('/medications/reference/${m.id}'),
+                  : _openResult(context, m.id),
             ),
           ),
         if (items.length < _total)
@@ -272,8 +283,11 @@ class _DrugSearchScreenState extends State<DrugSearchScreen> {
         leading: AppIconButton(
           icon: 'chevronLeft',
           label: context.t('common.back'),
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go('/medications'),
+          onPressed: () => widget.onOpen != null
+              ? Navigator.of(context).pop()
+              : context.canPop()
+              ? context.pop()
+              : context.go('/medications'),
         ),
         children: list,
       );
@@ -375,7 +389,8 @@ class _ResultCard extends StatelessWidget {
 
 /// Phone/tablet route for one medicine.
 class DrugDetailScreen extends StatelessWidget {
-  const DrugDetailScreen({super.key, required this.id});
+  const DrugDetailScreen({super.key, required this.id, this.onBack});
+  final VoidCallback? onBack;
   final String id;
   @override
   Widget build(BuildContext context) => ScreenScaffold(
@@ -383,9 +398,11 @@ class DrugDetailScreen extends StatelessWidget {
     leading: AppIconButton(
       icon: 'chevronLeft',
       label: context.t('kn.back'),
-      onPressed: () => context.canPop()
-          ? context.pop()
-          : context.go('/medications/reference'),
+      onPressed:
+          onBack ??
+          () => context.canPop()
+              ? context.pop()
+              : context.go('/medications/reference'),
     ),
     children: [DrugDetailBody(id: id)],
   );

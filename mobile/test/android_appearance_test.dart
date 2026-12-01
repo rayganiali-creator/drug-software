@@ -30,6 +30,29 @@ void main() {
             await tester.pumpWidget(LocalAccountApp(prefs: prefs));
             await tester.pumpAndSettle();
 
+            if (!english) {
+              final assistant = find.text('دستیار هوشمند');
+              final context = tester.element(assistant);
+              expect(Directionality.of(context), TextDirection.rtl);
+              expect(
+                Theme.of(context).brightness,
+                dark ? Brightness.dark : Brightness.light,
+              );
+              expect(find.text('برنامه مصرف امروز'), findsOneWidget);
+              await tester.tap(find.text('داروها'));
+              await tester.pumpAndSettle();
+              expect(find.text('فهرست داروهای شما'), findsOneWidget);
+              expect(find.text('Example entry'), findsOneWidget);
+              await tester.tap(assistant);
+              await tester.pumpAndSettle();
+              expect(find.text('دستیار متصل نیست'), findsOneWidget);
+              await tester.tap(find.text('حساب'));
+              await tester.pumpAndSettle();
+              expect(find.text('med smarter'), findsOneWidget);
+              // Rendering errors fail this test automatically.
+              return;
+            }
+
             final context = tester.element(
               find.byKey(const ValueKey('local-tab-0')),
             );
@@ -41,6 +64,8 @@ void main() {
               Directionality.of(context),
               english ? TextDirection.ltr : TextDirection.rtl,
             );
+            await tester.scrollUntilVisible(find.byType(CheckboxListTile), 100);
+            await tester.pumpAndSettle();
             expect(find.byType(CheckboxListTile), findsOneWidget);
             expect(tester.takeException(), isNull);
 
@@ -53,6 +78,14 @@ void main() {
             await tester.tap(find.byKey(const ValueKey('local-tab-0')));
             await tester.pumpAndSettle();
 
+            await tester.tap(find.byKey(const ValueKey('local-tab-3')));
+            await tester.pumpAndSettle();
+            expect(
+              find.text(english ? 'AI assistant' : 'دستیار هوشمند'),
+              findsWidgets,
+            );
+            await tester.tap(find.byKey(const ValueKey('local-tab-4')));
+            await tester.pumpAndSettle();
             final link = find.byIcon(Icons.edit_note_outlined);
             await tester.scrollUntilVisible(link, 160);
             await tester.pumpAndSettle();
