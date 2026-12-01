@@ -192,98 +192,98 @@ class AppColors {
   );
 
   static const light = AppColors(
-    primary: Color(0xFF0F615D),
+    primary: Color(0xFF6D28D9),
     onPrimary: Color(0xFFFFFFFF),
-    primaryHover: Color(0xFF0C4B49),
-    primaryContainer: Color(0xFFE8F6F5),
-    onPrimaryContainer: Color(0xFF0C4B49),
-    secondary: Color(0xFF1F3557),
+    primaryHover: Color(0xFF5B21B6),
+    primaryContainer: Color(0xFFF3EEFF),
+    onPrimaryContainer: Color(0xFF4C1D95),
+    secondary: Color(0xFF0F766E),
     onSecondary: Color(0xFFFFFFFF),
-    secondaryContainer: Color(0xFFEBF0F7),
-    onSecondaryContainer: Color(0xFF1F3557),
-    accent: Color(0xFF5C4BCB),
+    secondaryContainer: Color(0xFFF0FDFA),
+    onSecondaryContainer: Color(0xFF134E4A),
+    accent: Color(0xFFA21CAF),
     onAccent: Color(0xFFFFFFFF),
-    accentContainer: Color(0xFFF0EEFD),
-    onAccentContainer: Color(0xFF3A2F84),
-    success: Color(0xFF1A6B48),
+    accentContainer: Color(0xFFFDF2FF),
+    onAccentContainer: Color(0xFF86198F),
+    success: Color(0xFF047857),
     onSuccess: Color(0xFFFFFFFF),
-    successContainer: Color(0xFFE7F6EE),
-    onSuccessContainer: Color(0xFF0F3F2B),
-    warning: Color(0xFF8A5A00),
+    successContainer: Color(0xFFECFDF5),
+    onSuccessContainer: Color(0xFF064E3B),
+    warning: Color(0xFFB45309),
     onWarning: Color(0xFFFFFFFF),
-    warningContainer: Color(0xFFFFF6E0),
-    onWarningContainer: Color(0xFF4A3000),
-    danger: Color(0xFFB93030),
+    warningContainer: Color(0xFFFFFBEB),
+    onWarningContainer: Color(0xFF78350F),
+    danger: Color(0xFFE11D48),
     onDanger: Color(0xFFFFFFFF),
-    dangerContainer: Color(0xFFFDECEC),
-    onDangerContainer: Color(0xFF501313),
-    info: Color(0xFF1A54A6),
+    dangerContainer: Color(0xFFFFF1F2),
+    onDangerContainer: Color(0xFF881337),
+    info: Color(0xFF2563EB),
     onInfo: Color(0xFFFFFFFF),
-    infoContainer: Color(0xFFE9F1FD),
-    onInfoContainer: Color(0xFF0F2F5E),
-    background: Color(0xFFF3F7F6),
+    infoContainer: Color(0xFFEFF6FF),
+    onInfoContainer: Color(0xFF1E3A8A),
+    background: Color(0xFFF5F6FC),
     surface: Color(0xFFFFFFFF),
     surfaceElevated: Color(0xFFFFFFFF),
-    surfaceSunken: Color(0xFFE4EBEA),
-    border: Color(0xFFCFD9D8),
-    borderControl: Color(0xFF788A8B),
-    textPrimary: Color(0xFF121B1D),
-    textSecondary: Color(0xFF465759),
-    textMuted: Color(0xFF55686A),
-    focusRing: Color(0xFF5C4BCB),
-    scrim: Color(0xFF0A1112),
-    chart1: Color(0xFF157772),
-    chart2: Color(0xFF7263E0),
-    chart3: Color(0xFFB37700),
-    chart4: Color(0xFF1F68CC),
-    chart5: Color(0xFFD95B3E),
+    surfaceSunken: Color(0xFFECEEF8),
+    border: Color(0xFFDFE2F0),
+    borderControl: Color(0xFF7C85A0),
+    textPrimary: Color(0xFF12141F),
+    textSecondary: Color(0xFF4A5069),
+    textMuted: Color(0xFF5A6178),
+    focusRing: Color(0xFF7C3AED),
+    scrim: Color(0xFF150F35),
+    chart1: Color(0xFF7C3AED),
+    chart2: Color(0xFFD946EF),
+    chart3: Color(0xFFD97706),
+    chart4: Color(0xFF3B82F6),
+    chart5: Color(0xFF059669),
   );
   static const dark = AppColors(
-    primary: Color(0xFF66C2BB),
-    onPrimary: Color(0xFF0A1112),
-    primaryHover: Color(0xFF9BDAD5),
-    primaryContainer: Color(0xFF083634),
-    onPrimaryContainer: Color(0xFFC9EBE8),
-    secondary: Color(0xFF8FA8CB),
-    onSecondary: Color(0xFF0A1112),
-    secondaryContainer: Color(0xFF16253F),
-    onSecondaryContainer: Color(0xFFD3DEEE),
-    accent: Color(0xFFA79DF1),
-    onAccent: Color(0xFF0A1112),
-    accentContainer: Color(0xFF2A2260),
-    onAccentContainer: Color(0xFFE0DCFB),
-    success: Color(0xFF7CCBA3),
-    onSuccess: Color(0xFF0A1112),
-    successContainer: Color(0xFF0F3F2B),
-    onSuccessContainer: Color(0xFFC5EAD5),
-    warning: Color(0xFFF5C453),
-    onWarning: Color(0xFF0A1112),
-    warningContainer: Color(0xFF4A3000),
-    onWarningContainer: Color(0xFFFFE8B0),
-    danger: Color(0xFFEE8F8F),
-    onDanger: Color(0xFF0A1112),
-    dangerContainer: Color(0xFF501313),
-    onDangerContainer: Color(0xFFF9CFCF),
-    info: Color(0xFF7FB0F0),
-    onInfo: Color(0xFF0A1112),
-    infoContainer: Color(0xFF0F2F5E),
-    onInfoContainer: Color(0xFFCCE0FA),
-    background: Color(0xFF0A1112),
-    surface: Color(0xFF121B1D),
-    surfaceElevated: Color(0xFF1A2527),
-    surfaceSunken: Color(0xFF0E1618),
-    border: Color(0xFF364446),
-    borderControl: Color(0xFF788A8B),
-    textPrimary: Color(0xFFE9F0EF),
-    textSecondary: Color(0xFFB4C2C2),
-    textMuted: Color(0xFF93A5A6),
-    focusRing: Color(0xFFA79DF1),
-    scrim: Color(0xFF0A1112),
-    chart1: Color(0xFF66C2BB),
-    chart2: Color(0xFFA79DF1),
-    chart3: Color(0xFFF5C453),
-    chart4: Color(0xFF7FB0F0),
-    chart5: Color(0xFFFFB4A2),
+    primary: Color(0xFFAE8DFF),
+    onPrimary: Color(0xFF07090F),
+    primaryHover: Color(0xFFCDB8FF),
+    primaryContainer: Color(0xFF2E1065),
+    onPrimaryContainer: Color(0xFFE7DBFF),
+    secondary: Color(0xFF5EEAD4),
+    onSecondary: Color(0xFF07090F),
+    secondaryContainer: Color(0xFF134E4A),
+    onSecondaryContainer: Color(0xFFCCFBF1),
+    accent: Color(0xFFF0ABFC),
+    onAccent: Color(0xFF07090F),
+    accentContainer: Color(0xFF701A75),
+    onAccentContainer: Color(0xFFFAE3FF),
+    success: Color(0xFF6EE7B7),
+    onSuccess: Color(0xFF07090F),
+    successContainer: Color(0xFF064E3B),
+    onSuccessContainer: Color(0xFFD1FAE5),
+    warning: Color(0xFFFCD34D),
+    onWarning: Color(0xFF07090F),
+    warningContainer: Color(0xFF78350F),
+    onWarningContainer: Color(0xFFFEF3C7),
+    danger: Color(0xFFFDA4AF),
+    onDanger: Color(0xFF07090F),
+    dangerContainer: Color(0xFF881337),
+    onDangerContainer: Color(0xFFFFE4E6),
+    info: Color(0xFF93C5FD),
+    onInfo: Color(0xFF07090F),
+    infoContainer: Color(0xFF1E3A8A),
+    onInfoContainer: Color(0xFFDBEAFE),
+    background: Color(0xFF07090F),
+    surface: Color(0xFF12141F),
+    surfaceElevated: Color(0xFF1B1E2B),
+    surfaceSunken: Color(0xFF0B0D16),
+    border: Color(0xFF383D51),
+    borderControl: Color(0xFF7C85A0),
+    textPrimary: Color(0xFFEEF0FF),
+    textSecondary: Color(0xFFB6BBD4),
+    textMuted: Color(0xFF9AA1BD),
+    focusRing: Color(0xFFAE8DFF),
+    scrim: Color(0xFF07090F),
+    chart1: Color(0xFFAE8DFF),
+    chart2: Color(0xFFF0ABFC),
+    chart3: Color(0xFFFCD34D),
+    chart4: Color(0xFF93C5FD),
+    chart5: Color(0xFF6EE7B7),
   );
 }
 
@@ -304,11 +304,11 @@ abstract final class Space {
 
 abstract final class Radii {
   static const double none = 0;
-  static const double xs = 4;
-  static const double sm = 8;
-  static const double md = 12;
-  static const double lg = 16;
-  static const double xl = 24;
+  static const double xs = 6;
+  static const double sm = 10;
+  static const double md = 14;
+  static const double lg = 20;
+  static const double xl = 28;
   static const double pill = 999;
 }
 
@@ -353,6 +353,7 @@ abstract final class Motion {
   static const Curve standard = Cubic(0.2, 0, 0, 1);
   static const Curve decelerate = Cubic(0, 0, 0, 1);
   static const Curve accelerate = Cubic(0.3, 0, 1, 1);
+  static const Curve spring = Cubic(0.34, 1.56, 0.64, 1);
 }
 
 class TypeToken {
@@ -365,38 +366,38 @@ class TypeToken {
 
 abstract final class TypeScale {
   static const String fontFamily = 'Vazirmatn';
-  static const display = TypeToken(40, 52, FontWeight.w700);
-  static const h1 = TypeToken(32, 44, FontWeight.w700);
-  static const h2 = TypeToken(26, 38, FontWeight.w700);
-  static const h3 = TypeToken(21, 32, FontWeight.w600);
-  static const h4 = TypeToken(17, 28, FontWeight.w600);
+  static const display = TypeToken(40, 52, FontWeight.w800);
+  static const h1 = TypeToken(32, 44, FontWeight.w800);
+  static const h2 = TypeToken(26, 38, FontWeight.w800);
+  static const h3 = TypeToken(21, 32, FontWeight.w700);
+  static const h4 = TypeToken(17, 28, FontWeight.w700);
   static const body = TypeToken(16, 28, FontWeight.w400);
   static const bodySmall = TypeToken(14, 24, FontWeight.w400);
   static const caption = TypeToken(12, 20, FontWeight.w400);
-  static const label = TypeToken(13, 20, FontWeight.w500);
-  static const button = TypeToken(15, 24, FontWeight.w600);
+  static const label = TypeToken(13, 20, FontWeight.w600);
+  static const button = TypeToken(15, 24, FontWeight.w700);
 }
 
 abstract final class TypeScaleCompact {
-  static const display = TypeToken(32, 44, FontWeight.w700);
-  static const h1 = TypeToken(26, 38, FontWeight.w700);
-  static const h2 = TypeToken(22, 34, FontWeight.w700);
-  static const h3 = TypeToken(19, 30, FontWeight.w600);
+  static const display = TypeToken(32, 44, FontWeight.w800);
+  static const h1 = TypeToken(26, 38, FontWeight.w800);
+  static const h2 = TypeToken(22, 34, FontWeight.w800);
+  static const h3 = TypeToken(19, 30, FontWeight.w700);
 }
 
 abstract final class Elevations {
   static const light = <int, List<BoxShadow>>{
     0: [],
-    1: [BoxShadow(color: Color.fromRGBO(10, 17, 18, 0.06), offset: Offset(0, 1), blurRadius: 2, spreadRadius: 0)],
-    2: [BoxShadow(color: Color.fromRGBO(10, 17, 18, 0.07), offset: Offset(0, 2), blurRadius: 6, spreadRadius: 0), BoxShadow(color: Color.fromRGBO(10, 17, 18, 0.05), offset: Offset(0, 1), blurRadius: 2, spreadRadius: 0)],
-    3: [BoxShadow(color: Color.fromRGBO(10, 17, 18, 0.12), offset: Offset(0, 8), blurRadius: 20, spreadRadius: -4), BoxShadow(color: Color.fromRGBO(10, 17, 18, 0.06), offset: Offset(0, 2), blurRadius: 6, spreadRadius: 0)],
-    4: [BoxShadow(color: Color.fromRGBO(10, 17, 18, 0.18), offset: Offset(0, 16), blurRadius: 40, spreadRadius: -8), BoxShadow(color: Color.fromRGBO(10, 17, 18, 0.08), offset: Offset(0, 4), blurRadius: 12, spreadRadius: 0)],
+    1: [BoxShadow(color: Color.fromRGBO(21, 15, 53, 0.08), offset: Offset(0, 1), blurRadius: 3, spreadRadius: 0)],
+    2: [BoxShadow(color: Color.fromRGBO(21, 15, 53, 0.1), offset: Offset(0, 2), blurRadius: 10, spreadRadius: -2), BoxShadow(color: Color.fromRGBO(21, 15, 53, 0.06), offset: Offset(0, 1), blurRadius: 3, spreadRadius: 0)],
+    3: [BoxShadow(color: Color.fromRGBO(21, 15, 53, 0.16), offset: Offset(0, 8), blurRadius: 28, spreadRadius: -6), BoxShadow(color: Color.fromRGBO(21, 15, 53, 0.08), offset: Offset(0, 3), blurRadius: 10, spreadRadius: -2)],
+    4: [BoxShadow(color: Color.fromRGBO(21, 15, 53, 0.24), offset: Offset(0, 20), blurRadius: 56, spreadRadius: -12), BoxShadow(color: Color.fromRGBO(21, 15, 53, 0.12), offset: Offset(0, 8), blurRadius: 24, spreadRadius: -6)],
   };
   static const dark = <int, List<BoxShadow>>{
     0: [],
-    1: [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.4), offset: Offset(0, 1), blurRadius: 2, spreadRadius: 0)],
-    2: [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.45), offset: Offset(0, 2), blurRadius: 6, spreadRadius: 0)],
-    3: [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.55), offset: Offset(0, 8), blurRadius: 20, spreadRadius: -4)],
-    4: [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.65), offset: Offset(0, 16), blurRadius: 40, spreadRadius: -8)],
+    1: [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.45), offset: Offset(0, 1), blurRadius: 3, spreadRadius: 0)],
+    2: [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.55), offset: Offset(0, 2), blurRadius: 10, spreadRadius: -2), BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.35), offset: Offset(0, 1), blurRadius: 3, spreadRadius: 0)],
+    3: [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.62), offset: Offset(0, 10), blurRadius: 28, spreadRadius: -6)],
+    4: [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.72), offset: Offset(0, 20), blurRadius: 56, spreadRadius: -12)],
   };
 }

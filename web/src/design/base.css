@@ -1,5 +1,13 @@
 @import "./tokens.css";
 
+/* Coloured light: violet/fuchsia glow shadows shared by buttons, cards and launcher controls. */
+:root {
+  --glow-primary: 0 10px 24px -10px color-mix(in srgb, var(--color-primary) 70%, transparent);
+  --glow-primary-strong: 0 16px 34px -12px color-mix(in srgb, var(--color-primary) 85%, transparent);
+  --glow-accent: 0 10px 26px -10px color-mix(in srgb, var(--color-accent) 75%, transparent);
+  --glow-accent-strong: 0 16px 36px -12px color-mix(in srgb, var(--color-accent) 90%, transparent);
+}
+
 @font-face {
   font-family: "Vazirmatn";
   src: url("./fonts/Vazirmatn-Variable.woff2") format("woff2");
@@ -22,7 +30,12 @@ body {
   line-height: var(--text-body-line);
   font-weight: 400;
   color: var(--color-text-primary);
-  background: var(--color-background);
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(1100px 620px at 100% -12%, color-mix(in srgb, var(--color-primary) 16%, transparent), transparent 62%),
+    radial-gradient(900px 540px at -8% 2%, color-mix(in srgb, var(--color-accent) 13%, transparent), transparent 60%),
+    radial-gradient(700px 520px at 50% 110%, color-mix(in srgb, var(--color-info) 12%, transparent), transparent 65%);
+  background-attachment: fixed;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
