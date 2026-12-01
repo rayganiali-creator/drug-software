@@ -21,6 +21,7 @@ import '../records/adverse_events_screen.dart';
 import '../drugs/drug_screens.dart';
 import '../safety/safety_screen.dart';
 import 'local_care.dart';
+import 'local_connection.dart';
 import 'welcome_art.dart';
 import '../../components/smart_assistant_icon.dart';
 
@@ -722,13 +723,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         onSelectPatient: (_) {},
         onOpenChatsTap: () => _openSuppliedCare(context),
       ),
-      3 => supplied.SmartAssistantScreen(
-        connectionState: supplied.AssistantConnectionState.disconnected,
-        messages: const [],
-        onSendPrompt: (_) {},
-        onRetryConnection: () =>
-            _noticeUnavailable(context, 'سرویس دستیار هنوز متصل نیست.'),
-      ),
+      3 => _suppliedAssistant(context),
       4 => supplied.AccountAndSettingsScreen(
         grants: const [],
         onToggleAccess: (_, __) {},
@@ -739,6 +734,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         },
         onOpenChatsTap: () => _openSuppliedCare(context),
         onOpenAdverseReportTap: () => _openSuppliedReport(context),
+        onOpenConnectionTap: () => _openAssistantConnection(context),
       ),
       _ => _pageList(
         children: [
@@ -775,6 +771,63 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   void _noticeUnavailable(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  final _assistantMessages = <supplied.AssistantMessage>[];
+  int _assistantSeq = 0;
+
+  Widget _suppliedAssistant(BuildContext context) {
+    final knowledge = assistantKnowledge(widget.prefs);
+    return supplied.SmartAssistantScreen(
+      connectionState: knowledge == null
+          ? supplied.AssistantConnectionState.disconnected
+          : supplied.AssistantConnectionState.connected,
+      messages: _assistantMessages,
+      onSendPrompt: _askAssistantLocally,
+      onRetryConnection: () => _openAssistantConnection(context),
+    );
+  }
+
+  Future<void> _openAssistantConnection(BuildContext context) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AssistantConnectionScreen(prefs: widget.prefs),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  /// Answers from the source the user connected on their own server; nothing is invented when the source has no match.
+  void _askAssistantLocally(String question) {
+    final knowledge = assistantKnowledge(widget.prefs);
+    final source = assistantSource(widget.prefs);
+    final time = TimeOfDay.now().format(context);
+    setState(() {
+      _assistantMessages.add(
+        supplied.AssistantMessage(
+          id: 'q${_assistantSeq++}',
+          isUser: true,
+          text: question,
+          time: time,
+        ),
+      );
+      _assistantMessages.add(
+        supplied.AssistantMessage(
+          id: 'a${_assistantSeq++}',
+          isUser: false,
+          text: knowledge == null
+              ? 'برای پاسخ دادن، ابتدا در «اتصال سرور و دستیار» آدرس سرور و منبع آموزشی خود را وصل کنید.'
+              : groundedReply(knowledge, question),
+          time: time,
+          sourceTitle: knowledge == null || source == null
+              ? null
+              : assistantSourceLabel(source),
+          disclaimerText: knowledge == null
+              ? null
+              : 'پاسخ فقط از منبع متصل‌شدهٔ شما استخراج شده است و جای مشاورهٔ پزشک یا داروساز را نمی‌گیرد.',
+        ),
+      );
+    });
   }
 
   void _openSuppliedReport(BuildContext context) {
@@ -1635,6 +1688,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               () => _openClinical(context, page),
             ),
       ],
+      _workspaceLink(
+        context,
+        Icons.hub_outlined,
+        'اتصال سرور و دستیار',
+        () => _openAssistantConnection(context),
+      ),
       const SizedBox(height: 8),
       _workspace(context, patient: patient),
     ],
@@ -2012,6 +2071,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     await prefs?.remove(doseAmountKey(medication));
     await prefs?.remove(_doseFormKey(medication));
     await prefs?.remove(doseAlertsKey(medication));
+    await clearDoseSchedule(prefs, medication);
     await syncDoseAlerts(prefs, _english);
     if (mounted) setState(() => _medications = next);
   }

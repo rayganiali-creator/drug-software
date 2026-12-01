@@ -3094,6 +3094,7 @@ class AccountAndSettingsScreen extends StatelessWidget {
     required this.onToggleAccess,
     required this.onOpenChatsTap,
     required this.onOpenAdverseReportTap,
+    this.onOpenConnectionTap,
   });
 
   final List<CareTeamAccessGrant> grants;
@@ -3102,6 +3103,7 @@ class AccountAndSettingsScreen extends StatelessWidget {
   final void Function(String providerId, bool granted) onToggleAccess;
   final VoidCallback onOpenChatsTap;
   final VoidCallback onOpenAdverseReportTap;
+  final VoidCallback? onOpenConnectionTap;
 
   @override
   Widget build(BuildContext context) {
@@ -3169,6 +3171,16 @@ class AccountAndSettingsScreen extends StatelessWidget {
                     c,
                     t,
                   ),
+                  if (onOpenConnectionTap case final VoidCallback openConnection)
+                    _navRow(
+                      Icon3DStyle.mint,
+                      Icons.hub_rounded,
+                      'اتصال سرور و منبع دستیار',
+                      'آدرس API و منبع آموزشی روی سرور خودِ شما',
+                      openConnection,
+                      c,
+                      t,
+                    ),
                 ],
               ),
               const TelegramSectionHeader('مجوز دسترسی تیم درمان'),

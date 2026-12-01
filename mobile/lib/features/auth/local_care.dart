@@ -16,15 +16,105 @@ String? doseAmount(SharedPreferences? prefs, String medicine) {
   return amount == null || amount.isEmpty ? null : amount;
 }
 
+const _modePrefix = 'local.doseMode.';
+const _intervalPrefix = 'local.doseInterval.';
+const _startPrefix = 'local.doseStart.';
+const _daysPrefix = 'local.doseDays.';
+const _endPrefix = 'local.doseEnd.';
+
+bool doseUsesInterval(SharedPreferences? prefs, String medicine) =>
+    prefs?.getString('$_modePrefix$medicine') == 'interval';
+
+int doseIntervalHours(SharedPreferences? prefs, String medicine) =>
+    (prefs?.getInt('$_intervalPrefix$medicine') ?? 8).clamp(1, 24);
+
+int doseStartMinutes(SharedPreferences? prefs, String medicine) =>
+    (prefs?.getInt('$_startPrefix$medicine') ?? 480).clamp(0, 1439);
+
+List<int> doseWeekdays(SharedPreferences? prefs, String medicine) {
+  final stored = prefs?.getStringList('$_daysPrefix$medicine');
+  final days = (stored ?? const ['1', '2', '3', '4', '5', '6', '7'])
+      .map(int.tryParse)
+      .whereType<int>()
+      .where((day) => day >= 1 && day <= 7)
+      .toSet()
+      .toList()
+    ..sort();
+  return days.isEmpty ? const [1, 2, 3, 4, 5, 6, 7] : days;
+}
+
+DateTime? doseEndDate(SharedPreferences? prefs, String medicine) =>
+    DateTime.tryParse(prefs?.getString('$_endPrefix$medicine') ?? '');
+
+String doseDateValue(DateTime day) =>
+    '${day.year.toString().padLeft(4, '0')}-'
+    '${day.month.toString().padLeft(2, '0')}-'
+    '${day.day.toString().padLeft(2, '0')}';
+
+bool isDoseActiveOn(
+  SharedPreferences? prefs,
+  String medicine,
+  DateTime day,
+) {
+  if (!doseWeekdays(prefs, medicine).contains(day.weekday)) return false;
+  final end = doseEndDate(prefs, medicine);
+  if (end == null) return true;
+  final last = DateTime(end.year, end.month, end.day);
+  return !DateTime(day.year, day.month, day.day).isAfter(last);
+}
+
+/// The dose times that apply on [day]: the explicit times, or a generated series for "every N hours".
+List<int> doseMinutesOn(
+  SharedPreferences? prefs,
+  String medicine,
+  DateTime day,
+) {
+  if (!isDoseActiveOn(prefs, medicine, day)) return const [];
+  if (!doseUsesInterval(prefs, medicine)) return doseMinutes(prefs, medicine);
+  final step = doseIntervalHours(prefs, medicine) * 60;
+  final minutes = <int>[];
+  for (
+    var time = doseStartMinutes(prefs, medicine);
+    time < 1440 && minutes.length < 24;
+    time += step
+  ) {
+    minutes.add(time);
+  }
+  return minutes;
+}
+
 String? scheduledDoseTimes(
   BuildContext context,
   SharedPreferences? prefs,
   String medicine,
 ) {
-  final times = doseMinutes(prefs, medicine);
-  return times.isEmpty
-      ? null
-      : times.map((value) => _time(value).format(context)).join(' · ');
+  final times = doseMinutesOn(prefs, medicine, DateTime.now());
+  if (times.isEmpty) return null;
+  final parts = <String>[
+    if (doseUsesInterval(prefs, medicine))
+      _text(
+        context,
+        'Every ${doseIntervalHours(prefs, medicine)} hours',
+        'هر ${doseIntervalHours(prefs, medicine)} ساعت',
+      )
+    else
+      times.map((value) => _time(value).format(context)).join(' · '),
+  ];
+  final days = doseWeekdays(prefs, medicine);
+  if (days.length < 7) {
+    final names = MaterialLocalizations.of(context).narrowWeekdays;
+    parts.add(days.map((day) => names[day % 7]).join('، '));
+  }
+  if (doseEndDate(prefs, medicine) case final DateTime end) {
+    parts.add(
+      _text(
+        context,
+        'until ${MaterialLocalizations.of(context).formatShortDate(end)}',
+        'تا ${MaterialLocalizations.of(context).formatShortDate(end)}',
+      ),
+    );
+  }
+  return parts.join(' · ');
 }
 
 const doseLogPrefix = 'local.doses.';
@@ -43,7 +133,7 @@ Future<bool> syncDoseAlerts(
           'minutes': {
             for (final medicine in medicines)
               if (prefs?.getBool(doseAlertsKey(medicine)) != false)
-                ...doseMinutes(prefs, medicine),
+                ...doseMinutesOn(prefs, medicine, DateTime.now()),
           }.toList(),
           'english': english,
         }) ??
@@ -71,6 +161,21 @@ List<int> doseMinutes(SharedPreferences? prefs, String medicine) =>
         .toSet()
         .toList()
       ..sort();
+
+Future<void> clearDoseSchedule(
+  SharedPreferences? prefs,
+  String medicine,
+) async {
+  for (final prefix in const [
+    _modePrefix,
+    _intervalPrefix,
+    _startPrefix,
+    _daysPrefix,
+    _endPrefix,
+  ]) {
+    await prefs?.remove('$prefix$medicine');
+  }
+}
 
 bool hasDoseSchedule(SharedPreferences? prefs, List<String> medicines) =>
     medicines.any((medicine) => doseMinutes(prefs, medicine).isNotEmpty);
@@ -105,6 +210,14 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
   );
   late bool _alerts =
       widget.prefs?.getBool(doseAlertsKey(widget.medicine)) ?? true;
+  late bool _interval = doseUsesInterval(widget.prefs, widget.medicine);
+  late int _hours = doseIntervalHours(widget.prefs, widget.medicine);
+  late int _startAt = doseStartMinutes(widget.prefs, widget.medicine);
+  late final Set<int> _days = doseWeekdays(
+    widget.prefs,
+    widget.medicine,
+  ).toSet();
+  late DateTime? _end = doseEndDate(widget.prefs, widget.medicine);
 
   @override
   void dispose() {
@@ -117,7 +230,7 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
   Future<void> _add() async {
     final selected = await showTimePicker(
       context: context,
-      initialTime: const TimeOfDay(hour: 8, minute: 0),
+      initialTime: _time(_startAt),
     );
     if (selected == null || !mounted) return;
     final minutes = selected.hour * 60 + selected.minute;
@@ -139,6 +252,29 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
             _minutes.map((time) => '$time').toList(),
           ) ??
           false;
+      if (saved) {
+        await widget.prefs?.setString(
+          '$_modePrefix${widget.medicine}',
+          _interval ? 'interval' : 'times',
+        );
+        await widget.prefs?.setInt(
+          '$_intervalPrefix${widget.medicine}',
+          _hours,
+        );
+        await widget.prefs?.setInt('$_startPrefix${widget.medicine}', _startAt);
+        await widget.prefs?.setStringList(
+          '$_daysPrefix${widget.medicine}',
+          (_days.toList()..sort()).map((day) => '$day').toList(),
+        );
+        if (_end case final DateTime end) {
+          await widget.prefs?.setString(
+            '$_endPrefix${widget.medicine}',
+            doseDateValue(end),
+          );
+        } else {
+          await widget.prefs?.remove('$_endPrefix${widget.medicine}');
+        }
+      }
       final savedDetails =
           saved &&
           (await widget.prefs?.setString(
@@ -155,7 +291,7 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
         await syncDoseAlerts(
           widget.prefs,
           english,
-          request: _alerts && _minutes.isNotEmpty,
+          request: _alerts && (_minutes.isNotEmpty || _interval),
         );
       }
       if (!mounted) return;
@@ -213,28 +349,180 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        Text(
-          _text(context, 'Daily schedule', 'برنامهٔ روزانه'),
-          style: context.text.h3,
+        SegmentedButton<bool>(
+          segments: [
+            ButtonSegment(
+              value: false,
+              icon: const Icon(Icons.schedule),
+              label: Text(_text(context, 'Fixed times', 'ساعت‌های مشخص')),
+            ),
+            ButtonSegment(
+              value: true,
+              icon: const Icon(Icons.timelapse),
+              label: Text(_text(context, 'Every N hours', 'هر چند ساعت')),
+            ),
+          ],
+          selected: {_interval},
+          onSelectionChanged: _saving
+              ? null
+              : (value) => setState(() => _interval = value.first),
         ),
-        for (final minutes in _minutes)
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.schedule),
-              title: Text(_time(minutes).format(context)),
-              trailing: IconButton(
-                icon: const Icon(Icons.remove_circle_outline),
-                tooltip: _text(context, 'Remove time', 'حذف زمان'),
-                onPressed: _saving
-                    ? null
-                    : () => setState(() => _minutes.remove(minutes)),
+        const SizedBox(height: 12),
+        if (_interval) ...[
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: DropdownButtonFormField<int>(
+                  initialValue: _hours,
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.timelapse),
+                    labelText: _text(
+                      context,
+                      'Hours between doses',
+                      'فاصلهٔ بین دوزها',
+                    ),
+                  ),
+                  items: [
+                    for (var hour = 1; hour <= 24; hour++)
+                      DropdownMenuItem(
+                        value: hour,
+                        child: Text(
+                          _text(context, '$hour hours', '$hour ساعت'),
+                        ),
+                      ),
+                  ],
+                  onChanged: _saving
+                      ? null
+                      : (value) {
+                          if (value != null) setState(() => _hours = value);
+                        },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: OutlinedButton.icon(
+                  onPressed: _saving
+                      ? null
+                      : () async {
+                          final picked = await showTimePicker(
+                            context: context,
+                            initialTime: _time(_startAt),
+                          );
+                          if (picked == null) return;
+                          setState(
+                            () => _startAt = picked.hour * 60 + picked.minute,
+                          );
+                        },
+                  icon: const Icon(Icons.play_circle_outline),
+                  label: Text(
+                    _text(
+                      context,
+                      'First dose ${_time(_startAt).format(context)}',
+                      'دوز اول ${_time(_startAt).format(context)}',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _text(
+              context,
+              'Doses are generated from the first dose until the end of the day.',
+              'دوزها از ساعت دوز اول تا پایان روز ساخته می‌شوند.',
+            ),
+            style: context.text.bodySmall,
+          ),
+        ] else ...[
+          Text(
+            _text(context, 'Daily schedule', 'برنامهٔ روزانه'),
+            style: context.text.h3,
+          ),
+          for (final minutes in _minutes)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.schedule),
+                title: Text(_time(minutes).format(context)),
+                trailing: IconButton(
+                  icon: const Icon(Icons.remove_circle_outline),
+                  tooltip: _text(context, 'Remove time', 'حذف زمان'),
+                  onPressed: _saving
+                      ? null
+                      : () => setState(() => _minutes.remove(minutes)),
+                ),
               ),
             ),
+          OutlinedButton.icon(
+            onPressed: _saving ? null : _add,
+            icon: const Icon(Icons.add),
+            label: Text(_text(context, 'Add time', 'افزودن ساعت')),
           ),
-        OutlinedButton.icon(
-          onPressed: _saving ? null : _add,
-          icon: const Icon(Icons.add),
-          label: Text(_text(context, 'Add time', 'افزودن ساعت')),
+        ],
+        const SizedBox(height: 12),
+        Text(
+          _text(context, 'Dose days', 'روزهای مصرف'),
+          style: context.text.h3,
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (var day = 1; day <= 7; day++)
+              FilterChip(
+                label: Text(
+                  MaterialLocalizations.of(context).narrowWeekdays[day % 7],
+                ),
+                selected: _days.contains(day),
+                onSelected: _saving
+                    ? null
+                    : (selected) => setState(() {
+                        if (selected) {
+                          _days.add(day);
+                        } else if (_days.length > 1) {
+                          _days.remove(day);
+                        }
+                      }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            leading: const Icon(Icons.event_outlined),
+            title: Text(_text(context, 'End date', 'تاریخ پایان')),
+            subtitle: Text(
+              _end == null
+                  ? _text(context, 'No end date (continues)', 'بدون پایان (ادامه دارد)')
+                  : MaterialLocalizations.of(context).formatShortDate(_end!),
+            ),
+            trailing: _end == null
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.close),
+                    tooltip: _text(context, 'Clear end date', 'حذف تاریخ پایان'),
+                    onPressed: _saving
+                        ? null
+                        : () => setState(() => _end = null),
+                  ),
+            onTap: _saving
+                ? null
+                : () async {
+                    final today = DateTime.now();
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _end ?? today,
+                      firstDate: today,
+                      lastDate: DateTime(today.year + 3),
+                    );
+                    if (picked == null) return;
+                    setState(() => _end = picked);
+                  },
+          ),
         ),
         const SizedBox(height: 12),
         _doseCard(
@@ -336,7 +624,11 @@ class _PatientDoseTimelineState extends State<PatientDoseTimeline> {
     final recorded = {for (final row in entries) row[0]: row[2]};
     final doses = [
       for (final medicine in widget.medicines)
-        for (final minutes in doseMinutes(widget.prefs, medicine))
+        for (final minutes in doseMinutesOn(
+          widget.prefs,
+          medicine,
+          DateTime.now(),
+        ))
           (minutes, medicine),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     final outstanding = doses.where(
