@@ -3,6 +3,9 @@
 // دکمه‌های بالشتی سه‌بعدی (Puffy 3D Buttons)، تمام صفحه‌های اپ با پارامتر و callback، و فایل پیش‌نمایش اختیاری در انتها.
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const String kAdminCode = 'MEDSMARTER-ADMIN';
 
 // =============================================================================
 // 1. THEME & TACTILE COLOR TOKENS (روشن + حالت شب تلگرامی)
@@ -1265,6 +1268,7 @@ class _WelcomeAndRoleScreenState extends State<WelcomeAndRoleScreen> {
   late UserRole _role;
   final _phoneCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
+  final _adminCodeCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -1276,6 +1280,7 @@ class _WelcomeAndRoleScreenState extends State<WelcomeAndRoleScreen> {
   void dispose() {
     _phoneCtrl.dispose();
     _passCtrl.dispose();
+    _adminCodeCtrl.dispose();
     super.dispose();
   }
 
@@ -1405,12 +1410,46 @@ class _WelcomeAndRoleScreenState extends State<WelcomeAndRoleScreen> {
                   ),
                 ),
               ),
+                            const TelegramSectionHeader('کد ادمین (اختیاری)'),
+              TelegramSectionBlock(
+                children: [
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 72,
+                          child: Text('کد', style: t.bodyMedium),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            controller: _adminCodeCtrl,
+                            obscureText: true,
+                            textDirection: TextDirection.ltr,
+                            decoration: const InputDecoration(
+                              hintText: 'فقط برای ادمین',
+                              border: InputBorder.none,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                padding:
+                    const EdgeInsets.fromLTRB(14, 10, 14, 0),
                 child: PuffyButton(
                   label: 'ساخت حساب و پروفایل جدید',
                   isSoftMint: true,
-                  onPressed: () => widget.onCreateProfileTap(_role),
+                  onPressed: () async {
+                    final code = _adminCodeCtrl.text.trim();
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setBool('local.isAdmin', code == kAdminCode);
+                    widget.onCreateProfileTap(_role);
+                  },
                 ),
               ),
             ],
@@ -3095,6 +3134,7 @@ class AccountAndSettingsScreen extends StatelessWidget {
     required this.onOpenChatsTap,
     required this.onOpenAdverseReportTap,
     this.onOpenConnectionTap,
+    this.isAdmin = false,
   });
 
   final List<CareTeamAccessGrant> grants;
@@ -3104,6 +3144,7 @@ class AccountAndSettingsScreen extends StatelessWidget {
   final VoidCallback onOpenChatsTap;
   final VoidCallback onOpenAdverseReportTap;
   final VoidCallback? onOpenConnectionTap;
+  final bool isAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -3178,6 +3219,16 @@ class AccountAndSettingsScreen extends StatelessWidget {
                       'اتصال سرور و منبع دستیار',
                       'آدرس API و منبع آموزشی روی سرور خودِ شما',
                       openConnection,
+                      c,
+                      t,
+                    ),
+                  if (isAdmin)
+                    _navRow(
+                      Icon3DStyle.navy,
+                      Icons.admin_panel_settings_rounded,
+                      'پنل ادمین',
+                      'دسترسی به همهٔ پروفایل‌ها و تنظیمات',
+                      () {},
                       c,
                       t,
                     ),

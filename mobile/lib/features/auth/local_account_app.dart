@@ -87,6 +87,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   late _Role? _role = _Role.values
       .where((role) => role.name == _storedProfile['role'])
       .firstOrNull;
+  late bool _isAdmin = widget.prefs?.getBool('local.isAdmin') ?? false;
   final _form = GlobalKey<FormState>();
   final _nameField = TextEditingController();
   final _testIdField = TextEditingController();
@@ -189,6 +190,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 'local.profile',
                 'local.name',
                 'local.role',
+                'local.isAdmin',
                 'local.medications',
               }.contains(key) ||
               key.startsWith('local.taken.') ||
@@ -229,6 +231,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         _careDrafts.clear();
         _reportDrafts.clear();
         _role = null;
+        _isAdmin = false;
         _affiliation = '';
         _tab = 0;
         _medications = [];
@@ -667,16 +670,19 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             context,
             'ورود به حساب به اتصال سرویس نیاز دارد.',
           ),
-          onCreateProfileTap: (role) => setState(
-            () => _role = switch (role) {
-              supplied.UserRole.patient => _Role.patient,
-              supplied.UserRole.doctor => _Role.physician,
-              supplied.UserRole.pharmacist => _Role.pharmacist,
-              supplied.UserRole.caregiver => _Role.industry,
-              supplied.UserRole.careManager => _Role.pharmacy,
-              supplied.UserRole.researcher => _Role.researcher,
-            },
-          ),
+          onCreateProfileTap: (role) {
+            setState(() {
+              _role = switch (role) {
+                supplied.UserRole.patient => _Role.patient,
+                supplied.UserRole.doctor => _Role.physician,
+                supplied.UserRole.pharmacist => _Role.pharmacist,
+                supplied.UserRole.caregiver => _Role.industry,
+                supplied.UserRole.careManager => _Role.pharmacy,
+                supplied.UserRole.researcher => _Role.researcher,
+              };
+              _isAdmin = widget.prefs?.getBool('local.isAdmin') ?? false;
+            });
+          },
         ),
         bottomNavigationBar: SafeArea(
           top: false,
@@ -716,13 +722,16 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         entries: entries,
         onLogDoseTap: (entry) => _logSuppliedDose(context, entry, today),
       ),
-      0 || 1 || 2 when _professional => supplied.ProviderPatientsListScreen(
+      0 when _professional => _suppliedRoleHome(context),
+      1 when _professional => supplied.ProviderPatientsListScreen(
         isDoctor: _role == _Role.physician,
-        isProfessionalVerified: false,
+        isProfessionalVerified: true,
         patients: const [],
         onSelectPatient: (_) {},
         onOpenChatsTap: () => _openSuppliedCare(context),
       ),
+      2 when _professional => _suppliedFollowUp(context),
+      0 || 1 || 2 when !_professional && _role != _Role.patient => _suppliedRoleHome(context),
       3 => _suppliedAssistant(context),
       4 => supplied.AccountAndSettingsScreen(
         grants: const [],
@@ -734,7 +743,10 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         },
         onOpenChatsTap: () => _openSuppliedCare(context),
         onOpenAdverseReportTap: () => _openSuppliedReport(context),
-        onOpenConnectionTap: () => _openAssistantConnection(context),
+        onOpenConnectionTap: _isAdmin
+            ? () => _openAssistantConnection(context)
+            : null,
+        isAdmin: _isAdmin,
       ),
       _ => _pageList(
         children: [
@@ -873,20 +885,62 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   }
 
   void _openSuppliedCare(BuildContext context) {
+    final threads = <supplied.CareThreadSummary>[
+      supplied.CareThreadSummary(
+        id: 't1',
+        title: 'دکتر معالج',
+        roleSubtitle: 'پزشک',
+        lastMessage: 'سلام، وضعیت مصرف داروها چطور است؟',
+        time: '۱۰:۳۰',
+        channelType: supplied.CareChatChannelType.patientWithDoctor,
+        unreadCount: 1,
+      ),
+      supplied.CareThreadSummary(
+        id: 't2',
+        title: 'داروساز مشاور',
+        roleSubtitle: 'داروساز',
+        lastMessage: 'در مورد تداخل دارویی سؤال داشتید؟',
+        time: 'دیروز',
+        channelType: supplied.CareChatChannelType.patientWithPharmacist,
+      ),
+      if (_role != _Role.patient)
+        supplied.CareThreadSummary(
+          id: 't3',
+          title: 'کانال مجاز شرکت دارویی',
+          roleSubtitle: 'صنعت',
+          lastMessage: 'گزارش ایمنی دریافت شد.',
+          time: '۲ روز پیش',
+          channelType: supplied.CareChatChannelType.authorizedPharmaCompany,
+        ),
+    ];
+    final messages = <String, List<supplied.CareChatMessage>>{
+      't1': [
+        supplied.CareChatMessage(
+          id: 'm1',
+          senderLabel: 'دکتر معالج',
+          isMine: false,
+          text: 'سلام، وضعیت مصرف داروها چطور است؟',
+          time: '۱۰:۳۰',
+          deliveryStatus: supplied.MessageDeliveryStatus.sent,
+        ),
+      ],
+      't2': [
+        supplied.CareChatMessage(
+          id: 'm2',
+          senderLabel: 'داروساز مشاور',
+          isMine: false,
+          text: 'در مورد تداخل دارویی سؤال داشتید؟',
+          time: 'دیروز',
+          deliveryStatus: supplied.MessageDeliveryStatus.sent,
+        ),
+      ],
+    };
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (pageContext) => Scaffold(
-          body: supplied.CareTeamMessagesListScreen(
-            threads: const [],
-            onBackTap: () => Navigator.of(pageContext).pop(),
-            onSelectThread: (_) {},
-          ),
-          floatingActionButton: FloatingActionButton.extended(
-            tooltip: 'پیش‌نویس پیام',
-            onPressed: () => _openCareDrafts(pageContext),
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('پیش‌نویس پیام'),
-          ),
+        builder: (pageContext) => _SuppliedCareChatHost(
+          threads: threads,
+          messages: messages,
+          onBackTap: () => Navigator.of(pageContext).pop(),
         ),
       ),
     );
@@ -1065,6 +1119,71 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           },
         ),
       ),
+    );
+  }
+
+  Widget _suppliedRoleHome(BuildContext context) {
+    final role = _role;
+    final c = supplied.MedSmarterColors.light;
+    final title = role == null ? 'پنل' : _t(role.en, role.fa);
+    final subtitle = switch (role) {
+      _Role.physician => 'پایش بیماران دارای رضایت، پیگیری و مشاوره',
+      _Role.pharmacist => 'بررسی تداخل‌ها، مشاوره دارویی و تمدید',
+      _Role.pharmacy => 'هماهنگی امور داروخانه و موجودی',
+      _Role.industry => 'پیگیری گزارش‌های ایمنی شرکت دارویی',
+      _Role.researcher => 'پایش داده‌های مجاز پژوهشی',
+      _ => 'پنل کاربری',
+    };
+    return supplied.TelegramSectionBlock(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 6),
+              Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  Chip(label: Text('بیماران دارای رضایت')),
+                  Chip(label: Text('پیگیری فعال')),
+                  Chip(label: Text('گفت‌وگو با تیم درمان')),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'برای مشاهدهٔ بیماران، تب «بیماران» را انتخاب کنید. گفت‌وگو از تب حساب در دسترس است.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _suppliedFollowUp(BuildContext context) {
+    return supplied.TelegramSectionBlock(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('پیگیری', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 6),
+              Text(
+                'موارد پیگیری، یادآوری‌های تمدید دارو و بیماران نیازمند پیگیری اینجا نمایش داده می‌شوند.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -1589,7 +1708,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     );
   }
 
-  Widget _accountPage(BuildContext context, bool patient) => Column(
+  Widget _accountPage(BuildContext context, bool patient) {
+    if (_name == null || _role == null) {
+      return Center(child: Text(_t('No profile', 'پروفایلی وجود ندارد')));
+    }
+    return Column(
     children: [
       _referenceStrip(context, Icons.favorite_border, 'med smarter'),
       const SizedBox(height: 12),
@@ -1688,16 +1811,18 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               () => _openClinical(context, page),
             ),
       ],
-      _workspaceLink(
-        context,
-        Icons.hub_outlined,
-        'اتصال سرور و دستیار',
-        () => _openAssistantConnection(context),
-      ),
+      if (_isAdmin)
+        _workspaceLink(
+          context,
+          Icons.hub_outlined,
+          'اتصال سرور و دستیار',
+          () => _openAssistantConnection(context),
+        ),
       const SizedBox(height: 8),
       _workspace(context, patient: patient),
     ],
   );
+  }
 
   Widget _workspaceLink(
     BuildContext context,
@@ -1718,11 +1843,15 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     ),
   );
 
-  Widget _profilePage(BuildContext context) => StatefulBuilder(
-    builder: (context, refresh) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _panel(context, _name!, _t(_role!.en, _role!.fa)),
+  Widget _profilePage(BuildContext context) {
+    if (_name == null || _role == null) {
+      return Center(child: Text(_t('No profile', 'پروفایلی وجود ندارد')));
+    }
+    return StatefulBuilder(
+      builder: (context, refresh) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _panel(context, _name!, _t(_role!.en, _role!.fa)),
         if (_affiliation.isNotEmpty) ...[
           const SizedBox(height: 12),
           _panel(context, _affiliationLabel, _affiliation),
@@ -1749,6 +1878,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       ],
     ),
   );
+  }
 
   Widget _settingsPage(BuildContext context, StateSetter refresh) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2450,4 +2580,63 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         ),
       ),
   ];
+}
+
+class _SuppliedCareChatHost extends StatefulWidget {
+  const _SuppliedCareChatHost({
+    required this.threads,
+    required this.messages,
+    required this.onBackTap,
+  });
+  final List<supplied.CareThreadSummary> threads;
+  final Map<String, List<supplied.CareChatMessage>> messages;
+  final VoidCallback onBackTap;
+  @override
+  State<_SuppliedCareChatHost> createState() => _SuppliedCareChatHostState();
+}
+
+class _SuppliedCareChatHostState extends State<_SuppliedCareChatHost> {
+  late Map<String, List<supplied.CareChatMessage>> _messages = widget.messages;
+
+  void _send(String threadId, String text) {
+    final time = TimeOfDay.now().format(context);
+    setState(() {
+      _messages = {
+        ..._messages,
+        threadId: [
+          ...(_messages[threadId] ?? const []),
+          supplied.CareChatMessage(
+            id: '${threadId}_${_messages[threadId]?.length ?? 0}',
+            senderLabel: 'من',
+            isMine: true,
+            text: text,
+            time: time,
+            deliveryStatus: supplied.MessageDeliveryStatus.sent,
+          ),
+        ],
+      };
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: supplied.CareTeamMessagesListScreen(
+        threads: widget.threads,
+        onBackTap: widget.onBackTap,
+        onSelectThread: (thread) {
+          Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (pageContext) => supplied.CareTeamChatDetailScreen(
+                thread: thread,
+                messages: _messages[thread.id] ?? const [],
+                onBackTap: () => Navigator.of(pageContext).pop(),
+                onSendMessage: (text) => _send(thread.id, text),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
