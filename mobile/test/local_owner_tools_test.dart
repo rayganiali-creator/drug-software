@@ -49,6 +49,24 @@ void main() {
     expect(find.text('پنل آزمایشی مدیر'), findsNothing);
   });
 
+  testWidgets('The hidden entry also works with an existing profile', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'local.profile': '{"name":"Sara","role":"patient"}',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(LocalAccountApp(prefs: prefs));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حساب'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 7; i++) {
+      await tester.tap(find.text('med smarter'));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('ساخت کد آزمایشی مدیر'), findsOneWidget);
+  });
+
   for (final role in ['patient', 'physician', 'pharmacist', 'industry']) {
     testWidgets('Support is available for $role and saves a local draft', (
       tester,

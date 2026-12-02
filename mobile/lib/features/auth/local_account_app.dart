@@ -755,6 +755,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             : null,
         onOpenOwnerPanel: _isAdmin ? () => _openOwnerPanel(context) : null,
         onOpenSupportTap: () => _openSupport(context),
+        onBrandTap: () => _tapBrand(context),
       ),
       _ => _pageList(
         children: [
@@ -1724,7 +1725,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     }
     return Column(
       children: [
-        _referenceStrip(context, Icons.favorite_border, 'med smarter'),
+        GestureDetector(
+          excludeFromSemantics: true,
+          onTap: () => _tapBrand(context),
+          child: _referenceStrip(context, Icons.favorite_border, 'med smarter'),
+        ),
         const SizedBox(height: 12),
         _panel(
           context,

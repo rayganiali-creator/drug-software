@@ -3100,6 +3100,7 @@ class AccountAndSettingsScreen extends StatelessWidget {
     this.onOpenConnectionTap,
     this.onOpenOwnerPanel,
     this.onOpenSupportTap,
+    this.onBrandTap,
   });
 
   final List<CareTeamAccessGrant> grants;
@@ -3111,6 +3112,7 @@ class AccountAndSettingsScreen extends StatelessWidget {
   final VoidCallback? onOpenConnectionTap;
   final VoidCallback? onOpenOwnerPanel;
   final VoidCallback? onOpenSupportTap;
+  final VoidCallback? onBrandTap;
 
   @override
   Widget build(BuildContext context) {
@@ -3140,7 +3142,11 @@ class AccountAndSettingsScreen extends StatelessWidget {
                   children: [
                     Wrap(
                       children: [
-                        DirectionalText('med smarter', style: t.titleLarge),
+                        GestureDetector(
+                          excludeFromSemantics: true,
+                          onTap: onBrandTap,
+                          child: DirectionalText('med smarter', style: t.titleLarge),
+                        ),
                         Text(' • حساب من', style: t.titleLarge),
                       ],
                     ),
