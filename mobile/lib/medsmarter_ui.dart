@@ -3101,6 +3101,7 @@ class AccountAndSettingsScreen extends StatelessWidget {
     this.onOpenOwnerPanel,
     this.onOpenSupportTap,
     this.onBrandTap,
+    this.onOpenPatientConsent,
   });
 
   final List<CareTeamAccessGrant> grants;
@@ -3113,6 +3114,7 @@ class AccountAndSettingsScreen extends StatelessWidget {
   final VoidCallback? onOpenOwnerPanel;
   final VoidCallback? onOpenSupportTap;
   final VoidCallback? onBrandTap;
+  final VoidCallback? onOpenPatientConsent;
 
   @override
   Widget build(BuildContext context) {
@@ -3210,6 +3212,11 @@ class AccountAndSettingsScreen extends StatelessWidget {
                 ],
               ),
               const TelegramSectionHeader('مجوز دسترسی تیم درمان'),
+              if (onOpenPatientConsent case final VoidCallback openConsent)
+                TelegramSectionBlock(children: [
+                  _navRow(Icon3DStyle.mint, Icons.lock_person_outlined,
+                    'مدیریت دسترسی به پرونده', 'بررسی و لغو دسترسی افراد', openConsent, c, t),
+                ]),
               TelegramSectionBlock(
                 children: grants.map((g) {
                   return Padding(

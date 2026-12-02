@@ -24,11 +24,13 @@ class LocalCareDirectory extends StatelessWidget {
     required this.categories,
     required this.english,
     required this.openSupport,
+    required this.drafts,
   });
 
   final List<CareDirectoryCategory> categories;
   final bool english;
   final VoidCallback openSupport;
+  final Map<CareDirectoryCategory, List<String>> drafts;
 
   String _t(String en, String fa) => english ? en : fa;
 
@@ -46,8 +48,11 @@ class LocalCareDirectory extends StatelessWidget {
               trailing: const Icon(Icons.navigate_next),
               onTap: () => Navigator.of(context).push<void>(
                 MaterialPageRoute(
-                  builder: (_) =>
-                      _DirectoryList(category: category, english: english),
+                  builder: (_) => _DirectoryList(
+                    category: category,
+                    english: english,
+                    drafts: drafts.putIfAbsent(category, () => []),
+                  ),
                 ),
               ),
             ),
@@ -65,30 +70,133 @@ class LocalCareDirectory extends StatelessWidget {
   );
 }
 
-class _DirectoryList extends StatelessWidget {
-  const _DirectoryList({required this.category, required this.english});
+class _DirectoryList extends StatefulWidget {
+  const _DirectoryList({
+    required this.category,
+    required this.english,
+    required this.drafts,
+  });
   final CareDirectoryCategory category;
   final bool english;
+  final List<String> drafts;
+
+  @override
+  State<_DirectoryList> createState() => _DirectoryListState();
+}
+
+class _DirectoryListState extends State<_DirectoryList> {
+  final _composer = TextEditingController();
+
+  String _t(String en, String fa) => widget.english ? en : fa;
+
+  @override
+  void dispose() {
+    _composer.dispose();
+    super.dispose();
+  }
+
+  void _addDraft() {
+    final value = _composer.text.trim();
+    if (value.isEmpty) return;
+    setState(() {
+      widget.drafts.add(value);
+      _composer.clear();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final noPatients = category == CareDirectoryCategory.patients;
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(category.label(english))),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            noPatients
-                ? (english
-                      ? 'No connected patients yet. Patient access is available after the care service is connected and the patient grants permission.'
-                      : 'هنوز بیمار مرتبطی وجود ندارد. این فهرست پس از اتصال سرویس و اجازهٔ بیمار نمایش داده می‌شود.')
-                : (english
-                      ? 'The contact directory and messaging are unavailable while the care service is disconnected.'
-                      : 'جست‌وجوی مخاطبان و ارسال پیام پس از اتصال سرویس گفت‌وگو فعال می‌شوند.'),
-            textAlign: TextAlign.center,
+      appBar: AppBar(title: Text(widget.category.label(widget.english))),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Material(
+            color: colors.surfaceContainerHigh,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                _t(
+                  'The care service is disconnected. Drafts here stay on this phone until the app closes.',
+                  'سرویس گفت‌وگو متصل نیست. پیش‌نویس‌ها تا زمان باز بودن برنامه روی همین گوشی می‌مانند.',
+                ),
+              ),
+            ),
           ),
-        ),
+          Expanded(
+            child: widget.drafts.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Text(
+                        _t(
+                          'No connected contacts in this category.',
+                          'هنوز مخاطبی در این بخش متصل نیست.',
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    reverse: true,
+                    padding: const EdgeInsets.all(14),
+                    itemCount: widget.drafts.length,
+                    itemBuilder: (context, index) => Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Card(
+                        color: colors.primaryContainer,
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.drafts[widget.drafts.length - index - 1],
+                              ),
+                              Text(
+                                _t('Draft · not sent', 'پیش‌نویس · ارسال نشده'),
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _composer,
+                      maxLength: 3000,
+                      minLines: 1,
+                      maxLines: 4,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        labelText: _t('Message draft', 'پیش‌نویس پیام'),
+                        counterText: '',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filledTonal(
+                    onPressed: _composer.text.trim().isEmpty ? null : _addDraft,
+                    tooltip: _t('Keep draft', 'نگه‌داشتن پیش‌نویس'),
+                    icon: const Icon(Icons.edit_note_rounded),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

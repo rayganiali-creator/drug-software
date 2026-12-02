@@ -23,6 +23,7 @@ import '../safety/safety_screen.dart';
 import 'local_care.dart';
 import 'local_connection.dart';
 import 'local_care_directory.dart';
+import 'local_provider_dashboard.dart';
 import 'local_owner_tools.dart';
 import 'welcome_art.dart';
 import '../../components/smart_assistant_icon.dart';
@@ -106,6 +107,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   final _reportDrafts = <Map<String, dynamic>>[];
   bool get _professional =>
       _role == _Role.physician || _role == _Role.pharmacist;
+  bool get _hasPatientWorkspace => _professional || _role == _Role.industry;
+  final _localCareDrafts = <CareDirectoryCategory, List<String>>{};
+
   static const _reminderPrefix = 'local.reminder.';
   int _tab = 0;
   Set<String>? _pendingTaken;
@@ -234,6 +238,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         _showRoles = false;
         _selectedRegistrationRole = null;
         _reportDrafts.clear();
+        _localCareDrafts.clear();
         _role = null;
         _isAdmin = false;
         _affiliation = '';
@@ -426,7 +431,10 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     _Role.industry => _t('Company name', 'نام شرکت'),
     _Role.researcher => _t('University or institution', 'نام دانشگاه یا مؤسسه'),
     _Role.physician => _t('Specialty', 'تخصص'),
-    _Role.pharmacist => _t('Workplace', 'محل فعالیت'),
+    _Role.pharmacist => _t(
+      'Specialty or field of practice',
+      'تخصص یا زمینهٔ فعالیت',
+    ),
     _ => '',
   };
 
@@ -530,7 +538,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           return _suppliedRoot(context, account: account, patient: patient);
         return Scaffold(
           body: SafeArea(
-            child: _tab == 3 && account
+            child: account && _hasPatientWorkspace && _tab < 3
+                ? (_tab == 2
+                      ? _careDirectory(context)
+                      : _providerDashboard(context))
+                : _tab == 3 && account
                 ? _assistant(context)
                 : _pageList(
                     key: ValueKey((account, _tab, account ? null : _role)),
@@ -726,17 +738,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         entries: entries,
         onLogDoseTap: (entry) => _logSuppliedDose(context, entry, today),
       ),
-      0 when _professional => _suppliedRoleHome(context),
-      1 when _professional => supplied.ProviderPatientsListScreen(
-        isDoctor: _role == _Role.physician,
-        isProfessionalVerified: false,
-        patients: const [],
-        onSelectPatient: (_) {},
-        onOpenChatsTap: () => _openSuppliedCare(context),
-      ),
-      2 when _professional || _role == _Role.industry => _careDirectory(
-        context,
-      ),
+      0 || 1 when _hasPatientWorkspace => _providerDashboard(context),
+      2 when _hasPatientWorkspace => _careDirectory(context),
       0 || 1 || 2 when !_professional && _role != _Role.patient =>
         _suppliedRoleHome(context),
       3 => _suppliedAssistant(context),
@@ -755,6 +758,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             : null,
         onOpenOwnerPanel: _isAdmin ? () => _openOwnerPanel(context) : null,
         onOpenSupportTap: () => _openSupport(context),
+        onOpenPatientConsent: patient
+            ? () => _openPatientConsent(context)
+            : null,
         onBrandTap: () => _tapBrand(context),
       ),
       _ => _pageList(
@@ -848,6 +854,34 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       ),
     );
     if (mounted) setState(() => _isAdmin = false);
+  }
+
+  void _openPatientConsent(BuildContext context) {
+    if (_role != _Role.patient) return;
+    _openPage(
+      context,
+      _t('Health record sharing', 'دسترسی به پروندهٔ سلامت'),
+      (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _panel(
+            context,
+            _t('You choose who can see your record', 'انتخاب افراد با شماست'),
+            _t(
+              'You can review and revoke individual permissions after the care service is connected.',
+              'پس از اتصال سرویس، می‌توانید دسترسی هر پزشک، داروساز یا نمایندهٔ شرکت را جداگانه بررسی یا لغو کنید.',
+            ),
+          ),
+          const SizedBox(height: 12),
+          _workspaceLink(
+            context,
+            Icons.lock_person_outlined,
+            _t('Review access', 'بررسی دسترسی‌ها'),
+            () => _openClinical(context, const SharingScreen()),
+          ),
+        ],
+      ),
+    );
   }
 
   void _openSupport(BuildContext context) => Navigator.of(context).push<void>(
@@ -970,6 +1004,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     categories: _careCategories,
     english: _english,
     openSupport: () => _openSupport(context),
+    drafts: _localCareDrafts,
   );
 
   void _openSuppliedCare(BuildContext context) =>
@@ -1152,6 +1187,17 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     );
   }
 
+  Widget _providerDashboard(BuildContext context) => LocalProviderDashboard(
+    role: _t(_role!.en, _role!.fa),
+    name: _name!,
+    affiliationLabel: _affiliationLabel,
+    affiliation: _affiliation,
+    icon: _roleIcon(_role!),
+    showProfile: _tab == 0,
+    onEditProfile: () =>
+        _openPage(context, _t('Edit profile', 'ویرایش پروفایل'), _profilePage),
+  );
+
   Widget _suppliedRoleHome(BuildContext context) {
     final role = _role;
     final title = role == null ? 'پنل' : _t(role.en, role.fa);
@@ -1322,11 +1368,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                     (
                       1,
                       Icons.groups_outlined,
-                      _professional
+                      _hasPatientWorkspace
                           ? _t('Patients', 'بیماران')
                           : _t('Workspace', 'میز کار'),
                     ),
-                    (2, Icons.flag_outlined, _t('Follow-up', 'پیگیری')),
+                    (2, Icons.forum_outlined, _t('Conversations', 'گفت‌وگو')),
                   ],
                   (
                     3,
@@ -1775,6 +1821,13 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             ),
           ),
         _careLink(context),
+        if (patient)
+          _workspaceLink(
+            context,
+            Icons.lock_person_outlined,
+            _t('Health record sharing', 'دسترسی به پروندهٔ سلامت'),
+            () => _openPatientConsent(context),
+          ),
         if (_professional)
           _workspaceLink(
             context,
@@ -1879,6 +1932,45 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     ),
   );
 
+  Future<void> _editAffiliation(BuildContext context) async {
+    final role = _role;
+    final name = _name;
+    if (role == null || name == null) return;
+    var draft = _affiliation;
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_affiliationLabel),
+        content: TextFormField(
+          initialValue: draft,
+          onChanged: (value) => draft = value,
+          maxLength: 80,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(_t('Cancel', 'انصراف')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(draft.trim()),
+            child: Text(_t('Save', 'ذخیره')),
+          ),
+        ],
+      ),
+    );
+    if (value == null || !mounted) return;
+    final saved = await _saveProfile(name, role, affiliation: value);
+    if (!mounted) return;
+    if (saved) {
+      setState(() => _affiliation = value);
+    } else if (context.mounted) {
+      _noticeUnavailable(
+        context,
+        _t('Profile could not be saved.', 'ذخیرهٔ پروفایل انجام نشد.'),
+      );
+    }
+  }
+
   Widget _profilePage(BuildContext context) {
     if (_name == null || _role == null) {
       return Center(child: Text(_t('No profile', 'پروفایلی وجود ندارد')));
@@ -1900,6 +1992,17 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             icon: const Icon(Icons.edit_outlined),
             label: Text(_t('Edit display name', 'ویرایش نام نمایشی')),
           ),
+          if (_hasPatientWorkspace)
+            TextButton.icon(
+              onPressed: () async {
+                await _editAffiliation(context);
+                if (context.mounted) refresh(() {});
+              },
+              icon: const Icon(Icons.work_outline),
+              label: Text(
+                _t('Edit professional details', 'ویرایش اطلاعات حرفه‌ای'),
+              ),
+            ),
           const SizedBox(height: 16),
           _verificationPanel(context, _role!),
           const SizedBox(height: 20),
