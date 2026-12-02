@@ -2639,3 +2639,4 @@ class _SuppliedCareChatHostState extends State<_SuppliedCareChatHost> {
     );
   }
 }
+// build trigger
