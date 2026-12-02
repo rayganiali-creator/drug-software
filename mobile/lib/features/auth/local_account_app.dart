@@ -22,6 +22,7 @@ import '../drugs/drug_screens.dart';
 import '../safety/safety_screen.dart';
 import 'local_care.dart';
 import 'local_connection.dart';
+import 'local_owner_tools.dart';
 import 'welcome_art.dart';
 import '../../components/smart_assistant_icon.dart';
 
@@ -87,7 +88,10 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   late _Role? _role = _Role.values
       .where((role) => role.name == _storedProfile['role'])
       .firstOrNull;
-  late bool _isAdmin = widget.prefs?.getBool('local.isAdmin') ?? false;
+  bool _isAdmin = false;
+  int _brandTapCount = 0;
+  DateTime? _firstBrandTap;
+  bool _openingOwner = false;
   final _form = GlobalKey<FormState>();
   final _nameField = TextEditingController();
   final _testIdField = TextEditingController();
@@ -191,6 +195,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 'local.name',
                 'local.role',
                 'local.isAdmin',
+                supportDraftKey,
                 'local.medications',
               }.contains(key) ||
               key.startsWith('local.taken.') ||
@@ -666,6 +671,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       }
       return Scaffold(
         body: supplied.WelcomeAndRoleScreen(
+          onBrandTap: () => _tapBrand(context),
           onEnterApp: (_, __, ___) => _noticeUnavailable(
             context,
             'ورود به حساب به اتصال سرویس نیاز دارد.',
@@ -680,7 +686,6 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 supplied.UserRole.careManager => _Role.pharmacy,
                 supplied.UserRole.researcher => _Role.researcher,
               };
-              _isAdmin = widget.prefs?.getBool('local.isAdmin') ?? false;
             });
           },
         ),
@@ -731,7 +736,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         onOpenChatsTap: () => _openSuppliedCare(context),
       ),
       2 when _professional => _suppliedFollowUp(context),
-      0 || 1 || 2 when !_professional && _role != _Role.patient => _suppliedRoleHome(context),
+      0 || 1 || 2 when !_professional && _role != _Role.patient =>
+        _suppliedRoleHome(context),
       3 => _suppliedAssistant(context),
       4 => supplied.AccountAndSettingsScreen(
         grants: const [],
@@ -746,7 +752,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         onOpenConnectionTap: _isAdmin
             ? () => _openAssistantConnection(context)
             : null,
-        isAdmin: _isAdmin,
+        onOpenOwnerPanel: _isAdmin ? () => _openOwnerPanel(context) : null,
+        onOpenSupportTap: () => _openSupport(context),
       ),
       _ => _pageList(
         children: [
@@ -780,6 +787,71 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     );
   }
 
+  Future<void> _tapBrand(BuildContext context) async {
+    if (_openingOwner) return;
+    final now = DateTime.now();
+    final first = _firstBrandTap;
+    if (first == null || now.difference(first) > const Duration(seconds: 5)) {
+      _firstBrandTap = now;
+      _brandTapCount = 0;
+    }
+    if (++_brandTapCount < 7) return;
+    _firstBrandTap = null;
+    _brandTapCount = 0;
+    _openingOwner = true;
+    try {
+      if (!_isAdmin && !await unlockLocalOwner(context, widget.prefs)) return;
+      if (!mounted || !context.mounted) return;
+      setState(() => _isAdmin = true);
+      await _openOwnerPanel(context);
+    } finally {
+      _openingOwner = false;
+    }
+  }
+
+  Future<void> _openOwnerPanel(BuildContext context) async {
+    if (!_isAdmin) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) => Scaffold(
+          appBar: AppBar(
+            title: Text(_t('Local owner preview', 'پنل آزمایشی مدیر')),
+          ),
+          body: _pageList(
+            children: [
+              _panel(
+                context,
+                _t('On this device only', 'فقط روی همین دستگاه'),
+                _t(
+                  'Review local settings before the server is connected.',
+                  'تنظیمات محلی را پیش از اتصال سرور بررسی کنید.',
+                ),
+              ),
+              _workspaceLink(
+                context,
+                Icons.hub_outlined,
+                _t('Server and assistant', 'اتصال سرور و دستیار'),
+                () => _openAssistantConnection(context),
+              ),
+              OutlinedButton(
+                onPressed: () {
+                  setState(() => _isAdmin = false);
+                  Navigator.of(context).pop();
+                },
+                child: Text(_t('Lock the panel', 'قفل کردن پنل')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (mounted) setState(() => _isAdmin = false);
+  }
+
+  void _openSupport(BuildContext context) => Navigator.of(context).push<void>(
+    MaterialPageRoute(builder: (_) => SupportDraftScreen(prefs: widget.prefs)),
+  );
+
   void _noticeUnavailable(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
@@ -796,11 +868,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           : supplied.AssistantConnectionState.connected,
       messages: _assistantMessages,
       onSendPrompt: _askAssistantLocally,
-      onRetryConnection: () => _openAssistantConnection(context),
+      onRetryConnection: () => _isAdmin
+          ? _openAssistantConnection(context)
+          : _noticeUnavailable(context, 'سرویس دستیار هنوز متصل نیست.'),
     );
   }
 
   Future<void> _openAssistantConnection(BuildContext context) async {
+    if (!_isAdmin) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => AssistantConnectionScreen(prefs: widget.prefs),
@@ -834,9 +909,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           sourceTitle: knowledge == null || source == null
               ? null
               : assistantSourceLabel(source),
-          disclaimerText: knowledge == null
-              ? null
-              : 'پاسخ فقط از منبع متصل‌شدهٔ شما استخراج شده است و جای مشاورهٔ پزشک یا داروساز را نمی‌گیرد.',
+          disclaimerText: knowledge == null ? null : 'پاسخ فقط از منبع متصل‌شدهٔ شما استخراج شده است و جای مشاورهٔ پزشک یا داروساز را نمی‌گیرد.',
         ),
       );
     });
@@ -941,6 +1014,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           threads: threads,
           messages: messages,
           onBackTap: () => Navigator.of(pageContext).pop(),
+          onOpenSupport: () => _openSupport(pageContext),
         ),
       ),
     );
@@ -1476,10 +1550,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         ),
       ),
       const SizedBox(height: 10),
-      Text(
-        'med smarter',
-        style: context.text.display,
-        textAlign: TextAlign.center,
+      GestureDetector(
+        excludeFromSemantics: true,
+        onTap: () => _tapBrand(context),
+        child: Text(
+          'med smarter',
+          style: context.text.display,
+          textAlign: TextAlign.center,
+        ),
       ),
       const SizedBox(height: 10),
       Text(
@@ -1712,115 +1790,125 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       return Center(child: Text(_t('No profile', 'پروفایلی وجود ندارد')));
     }
     return Column(
-    children: [
-      _referenceStrip(context, Icons.favorite_border, 'med smarter'),
-      const SizedBox(height: 12),
-      _panel(
-        context,
-        _t('My account', 'حساب کاربری من'),
-        '$_name · ${_t(_role!.en, _role!.fa)}',
-      ),
-      const SizedBox(height: 12),
-      if (_useSupplied && patient && _medications.isNotEmpty)
-        _workspaceLink(
+      children: [
+        _referenceStrip(context, Icons.favorite_border, 'med smarter'),
+        const SizedBox(height: 12),
+        _panel(
           context,
-          Icons.medication_outlined,
-          'مدیریت داروهای ثبت‌شده',
-          () => _openPage(
-            context,
-            'مدیریت داروها',
-            (context) => StatefulBuilder(
-              builder: (context, refresh) => Column(
-                children: [
-                  for (final medicine in _medications)
-                    ListTile(
-                      title: Text(medicine),
-                      trailing: IconButton(
-                        tooltip: 'حذف از فهرست',
-                        icon: const Icon(Icons.remove_circle_outline),
-                        onPressed: () async {
-                          await _removeMedication(context, medicine);
-                          if (context.mounted) refresh(() {});
-                        },
-                      ),
-                    ),
-                  if (unscheduledMedicines(
-                    widget.prefs,
-                    _medications,
-                  ).isNotEmpty)
-                    _medicationDashboard(context, _takenKey, refresh: refresh),
-                ],
-              ),
-            ),
-          ),
+          _t('My account', 'حساب کاربری من'),
+          '$_name · ${_t(_role!.en, _role!.fa)}',
         ),
-      _careLink(context),
-      if (widget.controller != null) ...[
-        _reportsLink(context),
-        if (patient)
-          for (final (icon, label, page) in [
-            (
-              Icons.folder_open,
-              _t('Health record', 'پروندهٔ سلامت'),
-              const RecordsScreen(),
-            ),
-            (
-              Icons.history,
-              _t('Medication records', 'سوابق دارویی'),
-              const TakingScreen(),
-            ),
-            (
-              Icons.inventory_2_outlined,
-              _t('Batch tracking', 'رهگیری سری ساخت'),
-              const BatchesScreen(),
-            ),
-            (
-              Icons.lock_person_outlined,
-              _t('Care-team access', 'دسترسی تیم درمان'),
-              const SharingScreen(),
-            ),
-            (
-              Icons.shield_outlined,
-              _t('Medication safety', 'ایمنی دارو'),
-              const SafetyScreen(),
-            ),
-            (
-              Icons.mail_outline,
-              _t('Care notifications', 'پیام‌های پیگیری'),
-              const MessagesScreen(),
-            ),
-            (
-              Icons.menu_book_outlined,
-              _t('Drug reference', 'مرجع دارو'),
-              DrugSearchScreen(
-                onOpen: (context, id) => _openClinical(
-                  context,
-                  DrugDetailScreen(
-                    id: id,
-                    onBack: () => Navigator.of(context).pop(),
-                  ),
+        const SizedBox(height: 12),
+        if (_useSupplied && patient && _medications.isNotEmpty)
+          _workspaceLink(
+            context,
+            Icons.medication_outlined,
+            'مدیریت داروهای ثبت‌شده',
+            () => _openPage(
+              context,
+              'مدیریت داروها',
+              (context) => StatefulBuilder(
+                builder: (context, refresh) => Column(
+                  children: [
+                    for (final medicine in _medications)
+                      ListTile(
+                        title: Text(medicine),
+                        trailing: IconButton(
+                          tooltip: 'حذف از فهرست',
+                          icon: const Icon(Icons.remove_circle_outline),
+                          onPressed: () async {
+                            await _removeMedication(context, medicine);
+                            if (context.mounted) refresh(() {});
+                          },
+                        ),
+                      ),
+                    if (unscheduledMedicines(
+                      widget.prefs,
+                      _medications,
+                    ).isNotEmpty)
+                      _medicationDashboard(
+                        context,
+                        _takenKey,
+                        refresh: refresh,
+                      ),
+                  ],
                 ),
               ),
             ),
-          ])
-            _workspaceLink(
-              context,
-              icon,
-              label,
-              () => _openClinical(context, page),
-            ),
-      ],
-      if (_isAdmin)
+          ),
+        _careLink(context),
         _workspaceLink(
           context,
-          Icons.hub_outlined,
-          'اتصال سرور و دستیار',
-          () => _openAssistantConnection(context),
+          Icons.support_agent_rounded,
+          _t('Contact support', 'تماس با پشتیبانی'),
+          () => _openSupport(context),
         ),
-      const SizedBox(height: 8),
-      _workspace(context, patient: patient),
-    ],
-  );
+        if (widget.controller != null) ...[
+          _reportsLink(context),
+          if (patient)
+            for (final (icon, label, page) in [
+              (
+                Icons.folder_open,
+                _t('Health record', 'پروندهٔ سلامت'),
+                const RecordsScreen(),
+              ),
+              (
+                Icons.history,
+                _t('Medication records', 'سوابق دارویی'),
+                const TakingScreen(),
+              ),
+              (
+                Icons.inventory_2_outlined,
+                _t('Batch tracking', 'رهگیری سری ساخت'),
+                const BatchesScreen(),
+              ),
+              (
+                Icons.lock_person_outlined,
+                _t('Care-team access', 'دسترسی تیم درمان'),
+                const SharingScreen(),
+              ),
+              (
+                Icons.shield_outlined,
+                _t('Medication safety', 'ایمنی دارو'),
+                const SafetyScreen(),
+              ),
+              (
+                Icons.mail_outline,
+                _t('Care notifications', 'پیام‌های پیگیری'),
+                const MessagesScreen(),
+              ),
+              (
+                Icons.menu_book_outlined,
+                _t('Drug reference', 'مرجع دارو'),
+                DrugSearchScreen(
+                  onOpen: (context, id) => _openClinical(
+                    context,
+                    DrugDetailScreen(
+                      id: id,
+                      onBack: () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                ),
+              ),
+            ])
+              _workspaceLink(
+                context,
+                icon,
+                label,
+                () => _openClinical(context, page),
+              ),
+        ],
+        if (_isAdmin)
+          _workspaceLink(
+            context,
+            Icons.hub_outlined,
+            'اتصال سرور و دستیار',
+            () => _openAssistantConnection(context),
+          ),
+        const SizedBox(height: 8),
+        _workspace(context, patient: patient),
+      ],
+    );
   }
 
   Widget _workspaceLink(
@@ -1851,32 +1939,32 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _panel(context, _name!, _t(_role!.en, _role!.fa)),
-        if (_affiliation.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _panel(context, _affiliationLabel, _affiliation),
+          if (_affiliation.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _panel(context, _affiliationLabel, _affiliation),
+          ],
+          TextButton.icon(
+            onPressed: () async {
+              await _editName(context);
+              if (context.mounted) refresh(() {});
+            },
+            icon: const Icon(Icons.edit_outlined),
+            label: Text(_t('Edit display name', 'ویرایش نام نمایشی')),
+          ),
+          const SizedBox(height: 16),
+          _verificationPanel(context, _role!),
+          const SizedBox(height: 20),
+          OutlinedButton(
+            onPressed: () async {
+              if (_saving) return;
+              await _resetLocalProfile(context);
+              if (context.mounted && _name == null) Navigator.of(context).pop();
+            },
+            child: Text(_t('Remove local profile', 'حذف پروفایل این گوشی')),
+          ),
         ],
-        TextButton.icon(
-          onPressed: () async {
-            await _editName(context);
-            if (context.mounted) refresh(() {});
-          },
-          icon: const Icon(Icons.edit_outlined),
-          label: Text(_t('Edit display name', 'ویرایش نام نمایشی')),
-        ),
-        const SizedBox(height: 16),
-        _verificationPanel(context, _role!),
-        const SizedBox(height: 20),
-        OutlinedButton(
-          onPressed: () async {
-            if (_saving) return;
-            await _resetLocalProfile(context);
-            if (context.mounted && _name == null) Navigator.of(context).pop();
-          },
-          child: Text(_t('Remove local profile', 'حذف پروفایل این گوشی')),
-        ),
-      ],
-    ),
-  );
+      ),
+    );
   }
 
   Widget _settingsPage(BuildContext context, StateSetter refresh) => Column(
@@ -2586,10 +2674,12 @@ class _SuppliedCareChatHost extends StatefulWidget {
     required this.threads,
     required this.messages,
     required this.onBackTap,
+    required this.onOpenSupport,
   });
   final List<supplied.CareThreadSummary> threads;
   final Map<String, List<supplied.CareChatMessage>> messages;
   final VoidCallback onBackTap;
+  final VoidCallback onOpenSupport;
   @override
   State<_SuppliedCareChatHost> createState() => _SuppliedCareChatHostState();
 }
@@ -2623,6 +2713,7 @@ class _SuppliedCareChatHostState extends State<_SuppliedCareChatHost> {
       body: supplied.CareTeamMessagesListScreen(
         threads: widget.threads,
         onBackTap: widget.onBackTap,
+        onOpenSupport: widget.onOpenSupport,
         onSelectThread: (thread) {
           Navigator.of(context).push<void>(
             MaterialPageRoute(

@@ -50,10 +50,10 @@ jobs:
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           flutter build apk --debug
           mkdir -p "${RUNNER_TEMP}/ui-apk"
-          cp build/app/outputs/flutter-apk/app-debug.apk "${RUNNER_TEMP}/ui-apk/MedSmarter-21.6-ui.apk"
+          cp build/app/outputs/flutter-apk/app-debug.apk "${RUNNER_TEMP}/ui-apk/med-smarter-0.1.8.apk"
           cd "${RUNNER_TEMP}/ui-apk"
           printf '%s\n' "${GITHUB_SHA}" > commit.txt
-          sha256sum MedSmarter-21.6-ui.apk > SHA256SUMS
+          sha256sum med-smarter-0.1.8.apk > SHA256SUMS
 
       - uses: actions/upload-artifact@v4
         with:
@@ -61,21 +61,15 @@ jobs:
           path: ${{ runner.temp }}/ui-apk
           retention-days: 30
 
-      - name: Publish the review release
+      - name: Attach the APK to a private review draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=ui-preview-21.6
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" \
-              "$RUNNER_TEMP/ui-apk/MedSmarter-21.6-ui.apk" \
-              "$RUNNER_TEMP/ui-apk/SHA256SUMS" \
-              --clobber
+          tag="local-owner-preview-${GITHUB_SHA:0:8}"
+          if gh release view "$tag" --json isDraft --jq .isDraft | grep -qx true; then
+            gh release upload "$tag" "$RUNNER_TEMP/ui-apk/med-smarter-0.1.8.apk" "$RUNNER_TEMP/ui-apk/SHA256SUMS" --clobber
           else
-            gh release create "$tag" \
-              "$RUNNER_TEMP/ui-apk/MedSmarter-21.6-ui.apk" \
-              "$RUNNER_TEMP/ui-apk/SHA256SUMS" \
-              --target "$GITHUB_SHA" \
-              --title "MedSmarter UI preview 21.6" \
-              --notes "Debug-signed installable build of AI MedSmarter with the new interface and app icon. Built from commit ${GITHUB_SHA}."
+            gh release create "$tag" "$RUNNER_TEMP/ui-apk/med-smarter-0.1.8.apk" "$RUNNER_TEMP/ui-apk/SHA256SUMS" \
+              --draft --prerelease --target "$GITHUB_SHA" --title "med smarter 0.1.8 – private review" \
+              --notes "Android test build from commit $GITHUB_SHA."
           fi

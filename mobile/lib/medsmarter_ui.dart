@@ -3,9 +3,7 @@
 // دکمه‌های بالشتی سه‌بعدی (Puffy 3D Buttons)، تمام صفحه‌های اپ با پارامتر و callback، و فایل پیش‌نمایش اختیاری در انتها.
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-const String kAdminCode = 'MEDSMARTER-ADMIN';
 
 // =============================================================================
 // 1. THEME & TACTILE COLOR TOKENS (روشن + حالت شب تلگرامی)
@@ -1254,8 +1252,10 @@ class WelcomeAndRoleScreen extends StatefulWidget {
     this.initialRole = UserRole.patient,
     required this.onEnterApp,
     required this.onCreateProfileTap,
+    this.onBrandTap,
   });
 
+  final VoidCallback? onBrandTap;
   final UserRole initialRole;
   final void Function(UserRole role, String phone, String password) onEnterApp;
   final ValueChanged<UserRole> onCreateProfileTap;
@@ -1268,7 +1268,6 @@ class _WelcomeAndRoleScreenState extends State<WelcomeAndRoleScreen> {
   late UserRole _role;
   final _phoneCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
-  final _adminCodeCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -1280,7 +1279,6 @@ class _WelcomeAndRoleScreenState extends State<WelcomeAndRoleScreen> {
   void dispose() {
     _phoneCtrl.dispose();
     _passCtrl.dispose();
-    _adminCodeCtrl.dispose();
     super.dispose();
   }
 
@@ -1308,7 +1306,11 @@ class _WelcomeAndRoleScreenState extends State<WelcomeAndRoleScreen> {
                   children: [
                     Row(
                       children: [
-                        DirectionalText('med smarter', style: t.titleLarge),
+                        GestureDetector(
+                          excludeFromSemantics: true,
+                          onTap: widget.onBrandTap,
+                          child: DirectionalText('med smarter', style: t.titleLarge),
+                        ),
                       ],
                     ),
                     Text(
@@ -1326,7 +1328,7 @@ class _WelcomeAndRoleScreenState extends State<WelcomeAndRoleScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const TelegramSectionHeader('نقش خود را انتخاب کنید'),
+              const TelegramSectionHeader('چطور از med smarter استفاده می‌کنید؟'),
               TelegramSectionBlock(
                 children: [
                   _roleTile(UserRole.patient, Icon3DStyle.teal,
@@ -1410,46 +1412,13 @@ class _WelcomeAndRoleScreenState extends State<WelcomeAndRoleScreen> {
                   ),
                 ),
               ),
-                            const TelegramSectionHeader('کد ادمین (اختیاری)'),
-              TelegramSectionBlock(
-                children: [
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 72,
-                          child: Text('کد', style: t.bodyMedium),
-                        ),
-                        Expanded(
-                          child: TextField(
-                            controller: _adminCodeCtrl,
-                            obscureText: true,
-                            textDirection: TextDirection.ltr,
-                            decoration: const InputDecoration(
-                              hintText: 'فقط برای ادمین',
-                              border: InputBorder.none,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
               Padding(
                 padding:
                     const EdgeInsets.fromLTRB(14, 10, 14, 0),
                 child: PuffyButton(
                   label: 'ساخت حساب و پروفایل جدید',
                   isSoftMint: true,
-                  onPressed: () async {
-                    final code = _adminCodeCtrl.text.trim();
-                    final prefs = await SharedPreferences.getInstance();
-                    await prefs.setBool('local.isAdmin', code == kAdminCode);
-                    widget.onCreateProfileTap(_role);
-                  },
+                  onPressed: () => widget.onCreateProfileTap(_role),
                 ),
               ),
             ],
@@ -2710,11 +2679,13 @@ class CareTeamMessagesListScreen extends StatelessWidget {
     required this.threads,
     required this.onSelectThread,
     required this.onBackTap,
+    this.onOpenSupport,
   });
 
   final List<CareThreadSummary> threads;
   final ValueChanged<CareThreadSummary> onSelectThread;
   final VoidCallback onBackTap;
+  final VoidCallback? onOpenSupport;
 
   @override
   Widget build(BuildContext context) {
@@ -2725,6 +2696,10 @@ class CareTeamMessagesListScreen extends StatelessWidget {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
+          actions: [
+            if (onOpenSupport case final VoidCallback openSupport)
+              IconButton(tooltip: 'تماس با پشتیبانی', icon: const Icon(Icons.support_agent_rounded), onPressed: openSupport),
+          ],
           leading: Padding(
             padding: const EdgeInsets.all(8),
             child: PuffyCircleIconButton(
@@ -3134,7 +3109,8 @@ class AccountAndSettingsScreen extends StatelessWidget {
     required this.onOpenChatsTap,
     required this.onOpenAdverseReportTap,
     this.onOpenConnectionTap,
-    this.isAdmin = false,
+    this.onOpenOwnerPanel,
+    this.onOpenSupportTap,
   });
 
   final List<CareTeamAccessGrant> grants;
@@ -3144,7 +3120,8 @@ class AccountAndSettingsScreen extends StatelessWidget {
   final VoidCallback onOpenChatsTap;
   final VoidCallback onOpenAdverseReportTap;
   final VoidCallback? onOpenConnectionTap;
-  final bool isAdmin;
+  final VoidCallback? onOpenOwnerPanel;
+  final VoidCallback? onOpenSupportTap;
 
   @override
   Widget build(BuildContext context) {
@@ -3222,13 +3199,16 @@ class AccountAndSettingsScreen extends StatelessWidget {
                       c,
                       t,
                     ),
-                  if (isAdmin)
+                  if (onOpenSupportTap case final VoidCallback openSupport)
+                    _navRow(Icon3DStyle.cyan, Icons.support_agent_rounded,
+                      'تماس با پشتیبانی', 'پیشنهاد، انتقاد و گزارش مشکل', openSupport, c, t),
+                  if (onOpenOwnerPanel case final VoidCallback openOwner)
                     _navRow(
                       Icon3DStyle.navy,
                       Icons.admin_panel_settings_rounded,
-                      'پنل ادمین',
-                      'دسترسی به همهٔ پروفایل‌ها و تنظیمات',
-                      () {},
+                      'پنل آزمایشی مدیر',
+                      'تنظیمات محلی همین دستگاه',
+                      openOwner,
                       c,
                       t,
                     ),
