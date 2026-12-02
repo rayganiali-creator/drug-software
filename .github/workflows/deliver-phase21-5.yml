@@ -3,9 +3,6 @@ name: Build and deliver the MedSmarter UI APK
 on:
   push:
     branches: [delivery/phase21-5-apk]
-    paths:
-      - 'mobile/**'
-      - '.github/workflows/deliver-phase21-5.yml'
   workflow_dispatch:
 
 permissions:

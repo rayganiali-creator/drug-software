@@ -22,6 +22,7 @@ import '../drugs/drug_screens.dart';
 import '../safety/safety_screen.dart';
 import 'local_care.dart';
 import 'local_connection.dart';
+import 'local_care_directory.dart';
 import 'local_owner_tools.dart';
 import 'welcome_art.dart';
 import '../../components/smart_assistant_icon.dart';
@@ -103,7 +104,6 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   _Role? _selectedRegistrationRole;
   final _reportDrafts = <Map<String, dynamic>>[];
-  final _careDrafts = <String, String>{};
   bool get _professional =>
       _role == _Role.physician || _role == _Role.pharmacist;
   static const _reminderPrefix = 'local.reminder.';
@@ -233,7 +233,6 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         _name = null;
         _showRoles = false;
         _selectedRegistrationRole = null;
-        _careDrafts.clear();
         _reportDrafts.clear();
         _role = null;
         _isAdmin = false;
@@ -730,12 +729,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       0 when _professional => _suppliedRoleHome(context),
       1 when _professional => supplied.ProviderPatientsListScreen(
         isDoctor: _role == _Role.physician,
-        isProfessionalVerified: true,
+        isProfessionalVerified: false,
         patients: const [],
         onSelectPatient: (_) {},
         onOpenChatsTap: () => _openSuppliedCare(context),
       ),
-      2 when _professional => _suppliedFollowUp(context),
+      2 when _professional || _role == _Role.industry => _careDirectory(
+        context,
+      ),
       0 || 1 || 2 when !_professional && _role != _Role.patient =>
         _suppliedRoleHome(context),
       3 => _suppliedAssistant(context),
@@ -957,68 +958,22 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     );
   }
 
-  void _openSuppliedCare(BuildContext context) {
-    final threads = <supplied.CareThreadSummary>[
-      supplied.CareThreadSummary(
-        id: 't1',
-        title: 'دکتر معالج',
-        roleSubtitle: 'پزشک',
-        lastMessage: 'سلام، وضعیت مصرف داروها چطور است؟',
-        time: '۱۰:۳۰',
-        channelType: supplied.CareChatChannelType.patientWithDoctor,
-        unreadCount: 1,
-      ),
-      supplied.CareThreadSummary(
-        id: 't2',
-        title: 'داروساز مشاور',
-        roleSubtitle: 'داروساز',
-        lastMessage: 'در مورد تداخل دارویی سؤال داشتید؟',
-        time: 'دیروز',
-        channelType: supplied.CareChatChannelType.patientWithPharmacist,
-      ),
-      if (_role != _Role.patient)
-        supplied.CareThreadSummary(
-          id: 't3',
-          title: 'کانال مجاز شرکت دارویی',
-          roleSubtitle: 'صنعت',
-          lastMessage: 'گزارش ایمنی دریافت شد.',
-          time: '۲ روز پیش',
-          channelType: supplied.CareChatChannelType.authorizedPharmaCompany,
-        ),
-    ];
-    final messages = <String, List<supplied.CareChatMessage>>{
-      't1': [
-        supplied.CareChatMessage(
-          id: 'm1',
-          senderLabel: 'دکتر معالج',
-          isMine: false,
-          text: 'سلام، وضعیت مصرف داروها چطور است؟',
-          time: '۱۰:۳۰',
-          deliveryStatus: supplied.MessageDeliveryStatus.sent,
-        ),
-      ],
-      't2': [
-        supplied.CareChatMessage(
-          id: 'm2',
-          senderLabel: 'داروساز مشاور',
-          isMine: false,
-          text: 'در مورد تداخل دارویی سؤال داشتید؟',
-          time: 'دیروز',
-          deliveryStatus: supplied.MessageDeliveryStatus.sent,
-        ),
-      ],
-    };
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (pageContext) => _SuppliedCareChatHost(
-          threads: threads,
-          messages: messages,
-          onBackTap: () => Navigator.of(pageContext).pop(),
-          onOpenSupport: () => _openSupport(pageContext),
-        ),
-      ),
-    );
-  }
+  List<CareDirectoryCategory> get _careCategories => [
+    if (_role != _Role.patient) CareDirectoryCategory.patients,
+    if (_role != _Role.physician) CareDirectoryCategory.doctors,
+    if (_role != _Role.pharmacist) CareDirectoryCategory.pharmacists,
+    if (_role != _Role.industry) CareDirectoryCategory.companies,
+  ];
+
+  Widget _careDirectory(BuildContext context) => LocalCareDirectory(
+    categories: _careCategories,
+    english: _english,
+    openSupport: () => _openSupport(context),
+  );
+
+  void _openSuppliedCare(BuildContext context) =>
+      Navigator.of(context)
+          .push<void>(MaterialPageRoute(builder: _careDirectory));
 
   String _doseFormKey(String medicine) => 'local.doseForm.$medicine';
 
@@ -1737,30 +1692,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     context,
     Icons.forum_outlined,
     _t('Care team messages', 'گفت‌وگو با تیم درمان'),
-    () => _openCareDrafts(context),
+    () => _openSuppliedCare(context),
   );
-
-  void _openCareDrafts(BuildContext context) =>
-      Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => CareMessagesScreen(
-            drafts: _careDrafts,
-            contacts: [
-              if (_role != _Role.patient)
-                (_t('Patient', 'بیمار'), Icons.person_outline),
-              if (_role != _Role.physician)
-                (_t('Physician', 'پزشک'), Icons.monitor_heart_outlined),
-              if (_role != _Role.pharmacist)
-                (_t('Pharmacist', 'داروساز'), Icons.local_pharmacy_outlined),
-              if (_role != _Role.industry)
-                (
-                  _t('Pharmaceutical company', 'شرکت دارویی'),
-                  Icons.business_outlined,
-                ),
-            ],
-          ),
-        ),
-      );
 
   Widget _reportsLink(BuildContext context) => _workspaceLink(
     context,
@@ -1837,6 +1770,17 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             ),
           ),
         _careLink(context),
+        if (_professional)
+          _workspaceLink(
+            context,
+            Icons.flag_outlined,
+            _t('Follow-up', 'پیگیری'),
+            () => _openPage(
+              context,
+              _t('Follow-up', 'پیگیری'),
+              _suppliedFollowUp,
+            ),
+          ),
         _workspaceLink(
           context,
           Icons.support_agent_rounded,
@@ -2555,7 +2499,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       const SizedBox(height: 12),
       Text(_t('Other roles', 'سایر نقش‌ها'), style: context.text.h3),
       const SizedBox(height: 8),
-      for (final role in _Role.values.skip(3)) _roleChoice(context, role),
+      _roleChoice(context, _Role.industry),
       const SizedBox(height: 12),
       FilledButton.icon(
         onPressed: _selectedRegistrationRole == null
@@ -2667,66 +2611,4 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         ),
       ),
   ];
-}
-
-class _SuppliedCareChatHost extends StatefulWidget {
-  const _SuppliedCareChatHost({
-    required this.threads,
-    required this.messages,
-    required this.onBackTap,
-    required this.onOpenSupport,
-  });
-  final List<supplied.CareThreadSummary> threads;
-  final Map<String, List<supplied.CareChatMessage>> messages;
-  final VoidCallback onBackTap;
-  final VoidCallback onOpenSupport;
-  @override
-  State<_SuppliedCareChatHost> createState() => _SuppliedCareChatHostState();
-}
-
-class _SuppliedCareChatHostState extends State<_SuppliedCareChatHost> {
-  late Map<String, List<supplied.CareChatMessage>> _messages = widget.messages;
-
-  void _send(String threadId, String text) {
-    final time = TimeOfDay.now().format(context);
-    setState(() {
-      _messages = {
-        ..._messages,
-        threadId: [
-          ...(_messages[threadId] ?? const []),
-          supplied.CareChatMessage(
-            id: '${threadId}_${_messages[threadId]?.length ?? 0}',
-            senderLabel: 'من',
-            isMine: true,
-            text: text,
-            time: time,
-            deliveryStatus: supplied.MessageDeliveryStatus.sent,
-          ),
-        ],
-      };
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: supplied.CareTeamMessagesListScreen(
-        threads: widget.threads,
-        onBackTap: widget.onBackTap,
-        onOpenSupport: widget.onOpenSupport,
-        onSelectThread: (thread) {
-          Navigator.of(context).push<void>(
-            MaterialPageRoute(
-              builder: (pageContext) => supplied.CareTeamChatDetailScreen(
-                thread: thread,
-                messages: _messages[thread.id] ?? const [],
-                onBackTap: () => Navigator.of(pageContext).pop(),
-                onSendMessage: (text) => _send(thread.id, text),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
 }

@@ -1153,7 +1153,7 @@ class MsTelegramBottomNav extends StatelessWidget {
         ? const [
             _NavTab('خانه', Icons.home_rounded, false),
             _NavTab('بیماران', Icons.people_alt_rounded, false),
-            _NavTab('پیگیری', Icons.flag_rounded, false),
+            _NavTab('گفت‌وگو', Icons.forum_rounded, false),
             _NavTab('دستیار هوشمند', null, true),
             _NavTab('حساب', Icons.person_rounded, false),
           ]
@@ -1339,15 +1339,10 @@ class _WelcomeAndRoleScreenState extends State<WelcomeAndRoleScreen> {
                       Icons.local_pharmacy_rounded, c, t),
                 ],
               ),
-              const TelegramSectionHeader('سایر نقش‌های پروژه'),
               TelegramSectionBlock(
                 children: [
                   _roleTile(UserRole.caregiver, Icon3DStyle.navy,
                       Icons.groups_rounded, c, t),
-                  _roleTile(UserRole.careManager, Icon3DStyle.amber,
-                      Icons.assignment_turned_in_rounded, c, t),
-                  _roleTile(UserRole.researcher, Icon3DStyle.coral,
-                      Icons.science_rounded, c, t),
                 ],
               ),
               const TelegramSectionHeader('اطلاعات ورود'),
@@ -2679,13 +2674,11 @@ class CareTeamMessagesListScreen extends StatelessWidget {
     required this.threads,
     required this.onSelectThread,
     required this.onBackTap,
-    this.onOpenSupport,
   });
 
   final List<CareThreadSummary> threads;
   final ValueChanged<CareThreadSummary> onSelectThread;
   final VoidCallback onBackTap;
-  final VoidCallback? onOpenSupport;
 
   @override
   Widget build(BuildContext context) {
@@ -2696,10 +2689,6 @@ class CareTeamMessagesListScreen extends StatelessWidget {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          actions: [
-            if (onOpenSupport case final VoidCallback openSupport)
-              IconButton(tooltip: 'تماس با پشتیبانی', icon: const Icon(Icons.support_agent_rounded), onPressed: openSupport),
-          ],
           leading: Padding(
             padding: const EdgeInsets.all(8),
             child: PuffyCircleIconButton(
