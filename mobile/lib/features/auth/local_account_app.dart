@@ -1124,7 +1124,6 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   Widget _suppliedRoleHome(BuildContext context) {
     final role = _role;
-    final c = supplied.MedSmarterColors.light;
     final title = role == null ? 'پنل' : _t(role.en, role.fa);
     final subtitle = switch (role) {
       _Role.physician => 'پایش بیماران دارای رضایت، پیگیری و مشاوره',
