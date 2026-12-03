@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../design/theme.dart';
+import '../../medsmarter_ui.dart';
 
 class LocalProviderDashboard extends StatefulWidget {
   const LocalProviderDashboard({
@@ -40,140 +41,280 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
           child: ListView(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.only(top: 18, bottom: 28),
             children: [
-              Text(
-                widget.showProfile
-                    ? _t('Home', 'خانه')
-                    : _t('Patients', 'بیماران'),
-                style: context.text.h1,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Text(
+                  widget.showProfile
+                      ? _t('Home', 'خانه')
+                      : _t('Patients', 'بیماران'),
+                  style: context.text.h1,
+                ),
               ),
               const SizedBox(height: 16),
               if (widget.showProfile) ...[
-                Card(
-                  color: colors.primaryContainer,
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            CircleAvatar(
+                Raised3D(
+                  baseColor: colors.primaryContainer,
+                  borderRadius: 22,
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: colors.textPrimary.withOpacity(0.22),
+                                  offset: const Offset(0, 5),
+                                  blurRadius: 14,
+                                  spreadRadius: -2,
+                                ),
+                              ],
+                            ),
+                            child: CircleAvatar(
                               radius: 25,
                               backgroundColor: colors.surface,
                               foregroundColor: colors.accent,
                               child: Icon(widget.icon),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(widget.name, style: context.text.h2),
-                                  Text(widget.role, style: context.text.label),
-                                ],
-                              ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(widget.name, style: context.text.h2),
+                                Text(widget.role, style: context.text.label),
+                              ],
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          '${widget.affiliationLabel}: ${widget.affiliation.isEmpty ? _t('Not set', 'ثبت نشده') : widget.affiliation}',
-                        ),
-                        TextButton.icon(
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        '${widget.affiliationLabel}: ${widget.affiliation.isEmpty ? _t('Not set', 'ثبت نشده') : widget.affiliation}',
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: PuffyButton(
+                          label: _t('Edit profile', 'ویرایش پروفایل'),
+                          icon: Icons.edit_outlined,
+                          compact: true,
+                          isSoftMint: true,
                           onPressed: widget.onEditProfile,
-                          icon: const Icon(Icons.edit_outlined),
-                          label: Text(_t('Edit profile', 'ویرایش پروفایل')),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Icon(Icons.people_outline_rounded, color: colors.accent),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          _t('Active patients', 'بیماران فعال'),
-                          style: context.text.h3,
                         ),
                       ),
-                      Text(context.isRtl ? '۰' : '0', style: context.text.h2),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ChoiceChip(
-                    label: Text(_t('By name', 'بر اساس نام')),
-                    selected: !_searchByCode,
-                    onSelected: (_) => setState(() => _searchByCode = false),
-                  ),
-                  ChoiceChip(
-                    label: Text(_t('By national ID', 'بر اساس کد ملی')),
-                    selected: _searchByCode,
-                    onSelected: (_) => setState(() => _searchByCode = true),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (_searchByCode)
-                TextField(
-                  enabled: false,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.badge_outlined),
-                    labelText: _t('National ID', 'کد ملی بیمار'),
-                    helperText: _t(
-                      'Available after the care service is connected.',
-                      'پس از اتصال سرویس درمان فعال می‌شود.',
+                const SizedBox(height: 4),
+              ],
+              Raised3D(
+                baseColor: colors.surface,
+                borderRadius: 20,
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: colors.accent.withOpacity(0.34),
+                            offset: const Offset(0, 4),
+                            blurRadius: 12,
+                            spreadRadius: -2,
+                          ),
+                        ],
+                      ),
+                      child: CircleAvatar(
+                        radius: 21,
+                        backgroundColor: colors.accentContainer,
+                        foregroundColor: colors.accent,
+                        child: const Icon(Icons.people_outline_rounded),
+                      ),
                     ),
-                    helperMaxLines: 3,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _t('Active patients', 'بیماران فعال'),
+                        style: context.text.h3,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color.lerp(colors.surface, Colors.white, 0.55)!,
+                            colors.surface,
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.75),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color.lerp(
+                              colors.surface,
+                              Colors.black,
+                              0.16,
+                            )!,
+                            offset: const Offset(0, 3),
+                            blurRadius: 0,
+                          ),
+                          BoxShadow(
+                            color: colors.textPrimary.withOpacity(0.16),
+                            offset: const Offset(0, 7),
+                            blurRadius: 14,
+                            spreadRadius: -2,
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        context.isRtl ? '۰' : '0',
+                        style: context.text.h2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    _RaisedChoice(
+                      label: _t('By name', 'بر اساس نام'),
+                      selected: !_searchByCode,
+                      onTap: () => setState(() => _searchByCode = false),
+                    ),
+                    _RaisedChoice(
+                      label: _t('By national ID', 'بر اساس کد ملی'),
+                      selected: _searchByCode,
+                      onTap: () => setState(() => _searchByCode = true),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              if (_searchByCode)
+                Raised3D(
+                  baseColor: colors.surface,
+                  borderRadius: 16,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  child: TextFormField(
+                    enabled: false,
+                    decoration: InputDecoration(
+                      border: InputBorder.none,
+                      prefixIcon: const Icon(Icons.badge_outlined),
+                      labelText: _t('National ID', 'کد ملی بیمار'),
+                      helperText: _t(
+                        'Available after the care service is connected.',
+                        'پس از اتصال سرویس درمان فعال می‌شود.',
+                      ),
+                      helperMaxLines: 3,
+                    ),
                   ),
                 )
               else
-                TextFormField(
-                  initialValue: _nameQuery,
-                  onChanged: (value) => setState(() => _nameQuery = value),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    labelText: _t(
-                      'Search by patient name',
-                      'جست‌وجوی نام بیمار',
+                Raised3D(
+                  baseColor: colors.surface,
+                  borderRadius: 16,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  child: TextFormField(
+                    initialValue: _nameQuery,
+                    onChanged: (value) => setState(() => _nameQuery = value),
+                    decoration: InputDecoration(
+                      border: InputBorder.none,
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      labelText: _t(
+                        'Search by patient name',
+                        'جست‌وجوی نام بیمار',
+                      ),
                     ),
                   ),
                 ),
-              const SizedBox(height: 16),
-              Text(
-                _nameQuery.trim().isEmpty || _searchByCode
-                    ? _t(
-                        'No connected patients',
-                        'هنوز بیمار مرتبطی وجود ندارد',
-                      )
-                    : _t('No matching patients', 'بیمار منطبقی پیدا نشد'),
-                style: context.text.h3,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                _t(
-                  'Medication records require permission from the patient and confirmation by the care service.',
-                  'مشاهدهٔ پروندهٔ دارویی به اجازهٔ خود بیمار و تأیید آن توسط سرویس درمان نیاز دارد.',
+              const SizedBox(height: 12),
+              Raised3D(
+                baseColor: colors.surface,
+                borderRadius: 18,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _nameQuery.trim().isEmpty || _searchByCode
+                          ? _t(
+                              'No connected patients',
+                              'هنوز بیمار مرتبطی وجود ندارد',
+                            )
+                          : _t('No matching patients', 'بیمار منطبقی پیدا نشد'),
+                      style: context.text.h3,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _t(
+                        'Medication records require permission from the patient and confirmation by the care service.',
+                        'مشاهدهٔ پروندهٔ دارویی به اجازهٔ خود بیمار و تأیید آن توسط سرویس درمان نیاز دارد.',
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RaisedChoice extends StatelessWidget {
+  const _RaisedChoice({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Raised3D(
+      baseColor: selected ? colors.accentContainer : colors.surface,
+      borderRadius: 22,
+      margin: EdgeInsets.zero,
+      depth: 3,
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+      child: Text(
+        label,
+        style: context.text.label.copyWith(
+          color: selected ? colors.accent : colors.textSecondary,
+          fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
         ),
       ),
     );

@@ -58,15 +58,21 @@ jobs:
           path: ${{ runner.temp }}/ui-apk
           retention-days: 30
 
-      - name: Attach the APK to a private review draft
+      - name: Publish the installable review release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="local-owner-preview-${GITHUB_SHA:0:8}"
-          if gh release view "$tag" --json isDraft --jq .isDraft | grep -qx true; then
-            gh release upload "$tag" "$RUNNER_TEMP/ui-apk/med-smarter-0.1.9.apk" "$RUNNER_TEMP/ui-apk/SHA256SUMS" --clobber
+          tag="ui-preview-0.1.9"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" \
+              "$RUNNER_TEMP/ui-apk/med-smarter-0.1.9.apk" \
+              "$RUNNER_TEMP/ui-apk/SHA256SUMS" \
+              --clobber
           else
-            gh release create "$tag" "$RUNNER_TEMP/ui-apk/med-smarter-0.1.9.apk" "$RUNNER_TEMP/ui-apk/SHA256SUMS" \
-              --draft --prerelease --target "$GITHUB_SHA" --title "med smarter 0.1.9 – private review" \
-              --notes "Android test build from commit $GITHUB_SHA."
+            gh release create "$tag" \
+              "$RUNNER_TEMP/ui-apk/med-smarter-0.1.9.apk" \
+              "$RUNNER_TEMP/ui-apk/SHA256SUMS" \
+              --target "$GITHUB_SHA" \
+              --title "med smarter 0.1.9" \
+              --notes "Debug-signed installable build of med smarter with the 3D home screens. Built from commit ${GITHUB_SHA}."
           fi
