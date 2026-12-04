@@ -77,7 +77,7 @@ class LocalAccountApp extends StatefulWidget {
 
 class _LocalAccountAppState extends State<LocalAccountApp> {
   late bool _english = widget.prefs?.getBool('local.english') ?? false;
-  late bool _dark = widget.prefs?.getBool('local.dark') ?? false;
+  late bool _dark = widget.prefs?.getBool('local.dark') ?? true;
   late AppPalette _palette = paletteFromName(
     widget.prefs?.getString('local.palette') ?? 'teal',
   );
@@ -1345,8 +1345,20 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   Widget _bottomBar(BuildContext context) {
     final colors = context.colors;
-    return Material(
-      color: colors.surface,
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border.all(color: colors.border.withValues(alpha: 0.55)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.45),
+            blurRadius: 26,
+            spreadRadius: -8,
+            offset: const Offset(0, -8),
+          ),
+        ],
+      ),
       child: SafeArea(
         top: false,
         child: Center(
@@ -1405,8 +1417,27 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                             decoration: BoxDecoration(
                               color: _tab == index
                                   ? colors.primaryContainer
-                                  : null,
+                                  : Colors.transparent,
                               borderRadius: BorderRadius.circular(20),
+                              border: _tab == index
+                                  ? Border.all(
+                                      color: colors.primary.withValues(
+                                        alpha: 0.25,
+                                      ),
+                                    )
+                                  : null,
+                              boxShadow: _tab == index
+                                  ? [
+                                      BoxShadow(
+                                        color: colors.primary.withValues(
+                                          alpha: 0.30,
+                                        ),
+                                        blurRadius: 18,
+                                        spreadRadius: -4,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ]
+                                  : null,
                             ),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,

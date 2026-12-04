@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../design/theme.dart';
 import '../design/tokens.g.dart';
 import 'app_icon.dart';
+import 'surface3d.dart';
 
 enum ButtonVariant { primary, secondary, tonal, ai, ghost, danger }
 
@@ -36,21 +36,19 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final (bg, fg, border) = switch (variant) {
-      ButtonVariant.primary => (c.primary, c.onPrimary, Colors.transparent),
-      ButtonVariant.secondary => (c.surface, c.textPrimary, c.borderControl),
-      ButtonVariant.tonal => (
-        c.primaryContainer,
-        c.onPrimaryContainer,
-        Colors.transparent,
-      ),
-      ButtonVariant.ai => (c.accent, c.onAccent, Colors.transparent),
-      ButtonVariant.ghost => (
-        Colors.transparent,
-        c.primary,
-        Colors.transparent,
-      ),
-      ButtonVariant.danger => (c.danger, c.onDanger, Colors.transparent),
+    final (bg, fg) = switch (variant) {
+      ButtonVariant.primary => (c.primary, c.onPrimary),
+      ButtonVariant.secondary => (c.surface, c.textPrimary),
+      ButtonVariant.tonal => (c.primaryContainer, c.onPrimaryContainer),
+      ButtonVariant.ai => (c.accent, c.onAccent),
+      ButtonVariant.ghost => (c.surface, c.primary),
+      ButtonVariant.danger => (c.danger, c.onDanger),
+    };
+    final neon = switch (variant) {
+      ButtonVariant.primary => c.primary,
+      ButtonVariant.ai => c.accent,
+      ButtonVariant.danger => c.danger,
+      _ => null,
     };
     final height = switch (size) {
       ButtonSize.sm => ControlHeights.sm,
@@ -62,7 +60,7 @@ class AppButton extends StatelessWidget {
       color: fg,
       fontSize: size == ButtonSize.sm ? 13 : null,
     );
-    final child = Row(
+    final content = Row(
       mainAxisSize: block ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -84,57 +82,43 @@ class AppButton extends StatelessWidget {
         ],
       ],
     );
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      excludeSemantics: true,
-      onTap: enabled ? onPressed : null,
-      child: Opacity(
-        opacity: onPressed == null ? 0.5 : 1,
-        child: Material(
-          color: bg,
-          elevation: enabled &&
-                  (variant == ButtonVariant.primary || variant == ButtonVariant.ai)
-              ? 1.5
-              : 0,
-          shadowColor: c.primary.withValues(alpha: 0.18),
-          animationDuration: Motion.fast,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(
-              size == ButtonSize.sm ? Radii.md : Radii.pill,
-            ),
-            side: BorderSide(color: border),
+    return Opacity(
+      opacity: onPressed == null ? 0.5 : 1,
+      child: Press3D(
+        onTap: enabled ? onPressed : null,
+        baseColor: bg,
+        radius: size == ButtonSize.sm ? Radii.md : Radii.pill,
+        depth: variant == ButtonVariant.ghost ? 2 : 4,
+        neon: neon,
+        neonStrength: 0.26,
+        flat: variant == ButtonVariant.ghost,
+        haptic: haptic,
+        semanticLabel: label,
+        padding: EdgeInsetsDirectional.symmetric(
+          horizontal: size == ButtonSize.sm
+              ? Space.s3
+              : size == ButtonSize.lg
+              ? Space.s6
+              : Space.s5,
+          vertical: 0,
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: height < ControlHeights.touchTargetMin
+                ? ControlHeights.touchTargetMin
+                : height,
+            minWidth: ControlHeights.touchTargetMin,
           ),
-          child: InkWell(
-            onTap: enabled
-                ? () {
-                    if (haptic) HapticFeedback.lightImpact();
-                    onPressed!();
-                  }
-                : null,
-            borderRadius: BorderRadius.circular(
-              size == ButtonSize.sm ? Radii.md : Radii.pill,
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: height < ControlHeights.touchTargetMin
-                    ? ControlHeights.touchTargetMin
-                    : height,
-                minWidth: ControlHeights.touchTargetMin,
-              ),
-              child: Padding(
-                padding: EdgeInsetsDirectional.symmetric(
-                  horizontal: size == ButtonSize.sm
-                      ? Space.s3
-                      : size == ButtonSize.lg
-                      ? Space.s6
-                      : Space.s5,
+          // widthFactor keeps a non-block button as wide as its label, so
+          // buttons inside a Wrap stay side by side.
+          child: block
+              ? content
+              : Align(
+                  alignment: Alignment.center,
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: content,
                 ),
-                child: child,
-              ),
-            ),
-          ),
         ),
       ),
     );
@@ -161,11 +145,12 @@ class AppIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final active = filled || pressed;
     final bg = filled
         ? c.primary
         : pressed
         ? c.primaryContainer
-        : Colors.transparent;
+        : c.surface;
     final fg =
         color ??
         (filled
@@ -175,27 +160,20 @@ class AppIconButton extends StatelessWidget {
             : c.textSecondary);
     return Tooltip(
       message: label,
-      child: Semantics(
-        button: true,
-        enabled: onPressed != null,
-        label: label,
-        toggled: pressed ? true : null,
-        excludeSemantics: true,
-        onTap: onPressed,
-        child: Opacity(
-          opacity: onPressed == null ? 0.5 : 1,
-          child: Material(
-            color: bg,
-            borderRadius: BorderRadius.circular(Radii.md),
-            child: InkWell(
-              onTap: onPressed,
-              borderRadius: BorderRadius.circular(Radii.md),
-              child: SizedBox(
-                width: ControlHeights.md,
-                height: ControlHeights.md,
-                child: Center(child: AppIcon(icon, color: fg)),
-              ),
-            ),
+      child: Opacity(
+        opacity: onPressed == null ? 0.5 : 1,
+        child: Press3D(
+          onTap: onPressed,
+          baseColor: bg,
+          radius: Radii.md,
+          depth: active ? 4 : 3,
+          neon: active ? c.primary : null,
+          neonStrength: 0.20,
+          semanticLabel: label,
+          child: SizedBox(
+            width: ControlHeights.md,
+            height: ControlHeights.md,
+            child: Center(child: AppIcon(icon, color: fg)),
           ),
         ),
       ),

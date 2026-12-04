@@ -51,6 +51,40 @@ class DemoBanner extends StatelessWidget {
   }
 }
 
+/// Dim, modern page canvas: a soft vertical gradient with two faint light
+/// blooms so every screen sits on the same muted backdrop.
+class AppBackdrop extends StatelessWidget {
+  const AppBackdrop({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topCenter,
+          end: AlignmentDirectional.bottomCenter,
+          colors: [
+            Color.alphaBlend(
+              c.primary.withValues(alpha: dark ? 0.10 : 0.05),
+              c.background,
+            ),
+            c.background,
+            Color.alphaBlend(
+              c.accent.withValues(alpha: dark ? 0.07 : 0.03),
+              c.background,
+            ),
+          ],
+          stops: const [0.0, 0.55, 1.0],
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
 /// Page frame: title (a semantic header), optional actions, responsive gutters and max width.
 class ScreenScaffold extends StatelessWidget {
   const ScreenScaffold({
@@ -104,47 +138,50 @@ class ScreenScaffold extends StatelessWidget {
         ...actions,
       ],
     );
-    return SafeArea(
-      bottom: false,
-      child: Column(
-        children: [
-          Expanded(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: LayoutTokens.contentMaxWidth,
-                ),
-                child: ListView(
-                  padding: EdgeInsetsDirectional.fromSTEB(
-                    gutter,
-                    Space.s4,
-                    gutter,
-                    Space.s8,
+    return AppBackdrop(
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: LayoutTokens.contentMaxWidth,
                   ),
-                  children: [
-                    if (visuallyHiddenTitle)
-                      Semantics(
-                        header: true,
-                        child: SizedBox(
-                          height: 0,
-                          child: Text(
-                            title,
-                            style: const TextStyle(fontSize: 0),
+                  child: ListView(
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      gutter,
+                      Space.s4,
+                      gutter,
+                      Space.s8,
+                    ),
+                    children: [
+                      if (visuallyHiddenTitle)
+                        Semantics(
+                          header: true,
+                          child: SizedBox(
+                            height: 0,
+                            child: Text(
+                              title,
+                              style: const TextStyle(fontSize: 0),
+                            ),
                           ),
-                        ),
-                      )
-                    else
-                      header,
-                    if (!visuallyHiddenTitle) const SizedBox(height: Space.s5),
-                    ...children,
-                  ],
+                        )
+                      else
+                        header,
+                      if (!visuallyHiddenTitle)
+                        const SizedBox(height: Space.s5),
+                      ...children,
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          ?bottom,
-        ],
+            ?bottom,
+          ],
+        ),
       ),
     );
   }

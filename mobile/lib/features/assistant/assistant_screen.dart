@@ -418,7 +418,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
             top: false,
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * 0.25,
+                // A little headroom so very large text never pushes the page
+                // past its height; the composer scrolls inside this box.
+                maxHeight: MediaQuery.sizeOf(context).height * 0.24,
               ),
               child: SingleChildScrollView(
                 child: Column(

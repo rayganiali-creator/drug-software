@@ -192,7 +192,10 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
               ),
               const SizedBox(height: 6),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: Wrap(
                   spacing: 10,
                   runSpacing: 10,
@@ -308,6 +311,7 @@ class _RaisedChoice extends StatelessWidget {
       borderRadius: 22,
       margin: EdgeInsets.zero,
       depth: 3,
+      neon: selected ? colors.accent : null,
       onTap: onTap,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
       child: Text(

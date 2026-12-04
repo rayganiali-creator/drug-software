@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../design/theme.dart';
 import '../design/tokens.g.dart';
 import 'app_icon.dart';
+import 'surface3d.dart';
 
-class AppTextField extends StatelessWidget {
+class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
     this.label,
@@ -30,38 +31,67 @@ class AppTextField extends StatelessWidget {
   final TextInputAction? textInputAction;
 
   @override
+  State<AppTextField> createState() => _AppTextFieldState();
+}
+
+class _AppTextFieldState extends State<AppTextField> {
+  final FocusNode _focus = FocusNode();
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (_focus.hasFocus != _focused) {
+        setState(() => _focused = _focus.hasFocus);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    OutlineInputBorder border(Color color, [double w = 1]) =>
+    OutlineInputBorder outline(Color color, [double w = 1]) =>
         OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.md),
           borderSide: BorderSide(color: color, width: w),
         );
-    return TextField(
-      controller: controller,
-      onChanged: onChanged,
-      minLines: minLines,
-      maxLines: maxLines,
-      keyboardType: keyboardType,
-      textInputAction: textInputAction,
+    final field = TextField(
+      controller: widget.controller,
+      focusNode: _focus,
+      onChanged: widget.onChanged,
+      minLines: widget.minLines,
+      maxLines: widget.maxLines,
+      keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
       style: context.text.body,
       cursorColor: c.primary,
       decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        helperText: error == null ? hint : null,
-        errorText: error,
+        labelText: widget.label,
+        hintText: widget.hint,
+        helperText: widget.error == null ? widget.hint : null,
+        errorText: widget.error,
         labelStyle: context.text.label.copyWith(color: c.textSecondary),
         hintStyle: context.text.body.copyWith(color: c.textMuted),
         floatingLabelBehavior: FloatingLabelBehavior.always,
-        prefixIcon: icon == null
+        prefixIcon: widget.icon == null
             ? null
             : Padding(
                 padding: const EdgeInsetsDirectional.only(
                   start: Space.s3,
                   end: Space.s2,
                 ),
-                child: AppIcon(icon!, size: IconSizes.sm, color: c.textMuted),
+                child: AppIcon(
+                  widget.icon!,
+                  size: IconSizes.sm,
+                  color: _focused ? c.focusRing : c.textMuted,
+                ),
               ),
         prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         filled: true,
@@ -70,12 +100,22 @@ class AppTextField extends StatelessWidget {
           horizontal: Space.s3,
           vertical: Space.s3,
         ),
-        border: border(c.borderControl),
-        enabledBorder: border(c.borderControl),
-        focusedBorder: border(c.focusRing, 2),
-        errorBorder: border(c.danger),
-        focusedErrorBorder: border(c.danger, 2),
+        border: outline(c.borderControl),
+        enabledBorder: outline(c.borderControl),
+        focusedBorder: outline(c.focusRing, 2),
+        errorBorder: outline(c.danger),
+        focusedErrorBorder: outline(c.danger, 2),
       ),
+    );
+    // The field is a dim, sunken well that lifts a soft neon rim on focus.
+    return Press3D(
+      flat: true,
+      radius: Radii.md,
+      depth: 2,
+      baseColor: c.surface,
+      neon: _focused ? c.focusRing : (widget.error == null ? null : c.danger),
+      neonStrength: 0.22,
+      child: field,
     );
   }
 }
@@ -123,41 +163,53 @@ class AppSelect<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return InputDecorator(
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: context.text.label.copyWith(color: c.textSecondary),
-        floatingLabelBehavior: FloatingLabelBehavior.always,
-        filled: true,
-        fillColor: c.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(Radii.md),
-          borderSide: BorderSide(color: c.borderControl),
+    return Press3D(
+      flat: true,
+      radius: Radii.md,
+      depth: 3,
+      baseColor: c.surface,
+      neon: c.focusRing,
+      neonStrength: 0.10,
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: context.text.label.copyWith(color: c.textSecondary),
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+          filled: true,
+          fillColor: c.surface,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(Radii.md),
+            borderSide: BorderSide(color: c.borderControl),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(Radii.md),
+            borderSide: BorderSide(color: c.borderControl),
+          ),
+          contentPadding: const EdgeInsetsDirectional.symmetric(
+            horizontal: Space.s3,
+            vertical: Space.s1,
+          ),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(Radii.md),
-          borderSide: BorderSide(color: c.borderControl),
-        ),
-        contentPadding: const EdgeInsetsDirectional.symmetric(
-          horizontal: Space.s3,
-          vertical: Space.s1,
-        ),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<T>(
-          value: value,
-          isExpanded: true,
-          dropdownColor: c.surfaceElevated,
-          borderRadius: BorderRadius.circular(Radii.md),
-          icon: AppIcon('chevronDown', size: IconSizes.sm, color: c.textMuted),
-          style: context.text.body,
-          items: [
-            for (final e in items.entries)
-              DropdownMenuItem<T>(value: e.key, child: Text(e.value)),
-          ],
-          onChanged: (v) {
-            if (v != null) onChanged(v);
-          },
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<T>(
+            value: value,
+            isExpanded: true,
+            dropdownColor: c.surfaceElevated,
+            borderRadius: BorderRadius.circular(Radii.md),
+            icon: AppIcon(
+              'chevronDown',
+              size: IconSizes.sm,
+              color: c.textMuted,
+            ),
+            style: context.text.body,
+            items: [
+              for (final e in items.entries)
+                DropdownMenuItem<T>(value: e.key, child: Text(e.value)),
+            ],
+            onChanged: (v) {
+              if (v != null) onChanged(v);
+            },
+          ),
         ),
       ),
     );
@@ -295,6 +347,14 @@ class AppSegmented<T> extends StatelessWidget {
         decoration: BoxDecoration(
           color: c.surfaceSunken,
           borderRadius: BorderRadius.circular(Radii.md),
+          boxShadow: [
+            BoxShadow(
+              color: c.textPrimary.withValues(alpha: 0.06),
+              blurRadius: 10,
+              spreadRadius: -4,
+              offset: const Offset(0, 3),
+            ),
+          ],
         ),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -305,34 +365,31 @@ class AppSegmented<T> extends StatelessWidget {
                 Semantics(
                   button: true,
                   selected: e.key == value,
-                  child: GestureDetector(
+                  child: Press3D(
+                    flat: e.key != value,
+                    baseColor: c.surface,
+                    radius: Radii.sm,
+                    depth: 3,
+                    neon: e.key == value ? c.primary : null,
+                    neonStrength: 0.16,
+                    semanticLabel: e.value,
                     onTap: () => onChanged(e.key),
-                    behavior: HitTestBehavior.opaque,
-                    child: AnimatedContainer(
-                      duration: context.reducedMotion
-                          ? Duration.zero
-                          : Motion.fast,
+                    child: ConstrainedBox(
                       constraints: const BoxConstraints(
                         minHeight: ControlHeights.touchTargetMin - 6,
                       ),
-                      padding: const EdgeInsetsDirectional.symmetric(
-                        horizontal: Space.s3,
-                      ),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: e.key == value ? c.surface : Colors.transparent,
-                        borderRadius: BorderRadius.circular(Radii.sm),
-                        boxShadow: e.key == value ? context.elevation(1) : null,
-                      ),
-                      child: Text(
-                        e.value,
-                        style: context.text.label.copyWith(
-                          fontWeight: e.key == value
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          color: e.key == value
-                              ? c.textPrimary
-                              : c.textSecondary,
+                      child: Center(
+                        widthFactor: 1,
+                        child: Text(
+                          e.value,
+                          style: context.text.label.copyWith(
+                            fontWeight: e.key == value
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: e.key == value
+                                ? c.textPrimary
+                                : c.textSecondary,
+                          ),
                         ),
                       ),
                     ),
@@ -370,7 +427,8 @@ class _AppTabsState extends State<AppTabs> {
                 Semantics(
                   button: true,
                   selected: i == _index,
-                  child: InkWell(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () => setState(() => _index = i),
                     child: Container(
                       constraints: const BoxConstraints(

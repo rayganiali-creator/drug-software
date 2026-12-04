@@ -7,6 +7,7 @@ import '../design/tokens.g.dart';
 import 'app_icon.dart';
 import 'buttons.dart';
 import 'containers.dart';
+import 'surface3d.dart';
 import 'tone.dart';
 
 class AppAvatar extends StatelessWidget {
@@ -162,59 +163,42 @@ class AppChip extends StatelessWidget {
         : on
         ? c.onPrimaryContainer
         : c.textPrimary;
-    final border = ai
-        ? Color.alphaBlend(c.accent.withValues(alpha: 0.45), c.surface)
-        : on
-        ? c.primary
-        : c.borderControl;
-    final content = Container(
-      constraints: const BoxConstraints(minHeight: ControlHeights.sm),
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: Space.s3),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(Radii.pill),
-        border: Border.all(color: border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            AppIcon(icon!, size: IconSizes.xs, color: fg),
-            const SizedBox(width: Space.s1),
-          ],
-          Flexible(
-            child: Text(label, style: context.text.label.copyWith(color: fg)),
-          ),
-          if (onRemove != null) ...[
-            const SizedBox(width: Space.s1),
-            Semantics(
-              button: true,
-              label: removeLabel,
-              child: GestureDetector(
-                onTap: onRemove,
-                child: AppIcon('x', size: IconSizes.xs, color: fg),
-              ),
-            ),
-          ],
+    final inner = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          AppIcon(icon!, size: IconSizes.xs, color: fg),
+          const SizedBox(width: Space.s1),
         ],
-      ),
-    );
-    if (onTap == null) return content;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: ControlHeights.touchTargetMin,
-          ),
-          child: Center(widthFactor: 1, child: content),
+        Flexible(
+          child: Text(label, style: context.text.label.copyWith(color: fg)),
         ),
+        if (onRemove != null) ...[
+          const SizedBox(width: Space.s1),
+          Semantics(
+            button: true,
+            label: removeLabel,
+            child: GestureDetector(
+              onTap: onRemove,
+              child: AppIcon('x', size: IconSizes.xs, color: fg),
+            ),
+          ),
+        ],
+      ],
+    );
+    return Press3D(
+      onTap: onTap,
+      baseColor: bg,
+      radius: Radii.pill,
+      depth: 3,
+      neon: ai ? c.accent : (on ? c.primary : null),
+      neonStrength: 0.18,
+      semanticLabel: label,
+      flat: !on && !ai,
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: Space.s3),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: ControlHeights.sm),
+        child: Center(widthFactor: 1, child: inner),
       ),
     );
   }

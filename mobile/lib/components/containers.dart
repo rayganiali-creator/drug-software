@@ -4,6 +4,7 @@ import '../design/theme.dart';
 import '../design/tokens.g.dart';
 import 'app_icon.dart';
 import 'buttons.dart';
+import 'surface3d.dart';
 import 'tone.dart';
 
 class AppCard extends StatelessWidget {
@@ -26,7 +27,7 @@ class AppCard extends StatelessWidget {
   final Widget? actions;
   final VoidCallback? onTap;
   final Tone? tone; // tonal card when set
-  final bool ai; // Iris gradient card (AI surfaces)
+  final bool ai; // gradient card (AI surfaces)
   final bool flush;
   final EdgeInsetsGeometry? padding;
   final String? semanticLabel;
@@ -35,25 +36,6 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final tc = tone == null ? null : context.tone(tone!);
-    final decoration = BoxDecoration(
-      color: tc?.bg ?? (ai ? null : c.surface),
-      gradient: ai
-          ? LinearGradient(
-              begin: AlignmentDirectional.topStart,
-              end: AlignmentDirectional.bottomEnd,
-              colors: [c.accentContainer, c.surface],
-            )
-          : null,
-      borderRadius: BorderRadius.circular(Radii.lg),
-      border: tc != null
-          ? null
-          : Border.all(
-              color: ai
-                  ? Color.alphaBlend(c.accent.withValues(alpha: 0.3), c.border)
-                  : c.border,
-            ),
-      boxShadow: tc != null ? null : context.elevation(1),
-    );
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -107,17 +89,18 @@ class AppCard extends StatelessWidget {
     return Semantics(
       container: true,
       label: semanticLabel,
-      child: DecoratedBox(
-        decoration: decoration,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(Radii.lg),
-          child: onTap == null
-              ? padded
-              : Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(onTap: onTap, child: padded),
-                ),
-        ),
+      child: Press3D(
+        onTap: onTap,
+        baseColor: tc?.bg ?? (ai ? c.accentContainer : c.surface),
+        radius: Radii.lg,
+        depth: 5,
+        neon: ai
+            ? c.accent
+            : tc != null
+            ? tc.fg
+            : null,
+        neonStrength: ai ? 0.24 : 0.10,
+        child: padded,
       ),
     );
   }
