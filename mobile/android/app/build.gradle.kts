@@ -29,9 +29,9 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "health.medsmarter.medsmarter_mobile"
-        // Android 6.0 is the oldest release this Flutter version supports, so the
-        // APK installs on as many phones as possible.
-        minSdk = 23
+        // Flutter 3.50 supports Android 7.0 (API 24) and newer; asking for a
+        // lower level is clamped by the toolchain.
+        minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
