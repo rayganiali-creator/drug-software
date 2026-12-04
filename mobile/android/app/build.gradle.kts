@@ -1,8 +1,20 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// A committed review key, so every build has the same signature and new APKs
+// upgrade the installed one instead of being rejected by Android.
+val reviewSigning = Properties().apply {
+    val file = rootProject.file("app/review-signing.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+val hasReviewKey = reviewSigning.getProperty("storeFile") != null
 
 android {
     namespace = "health.medsmarter.medsmarter_mobile"
@@ -17,9 +29,9 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "health.medsmarter.medsmarter_mobile"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Android 6.0 is the oldest release this Flutter version supports, so the
+        // APK installs on as many phones as possible.
+        minSdk = 23
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -29,11 +41,30 @@ android {
         versionName = flutter.versionName
     }
 
+    if (hasReviewKey) {
+        signingConfigs {
+            create("review") {
+                storeFile = file(reviewSigning.getProperty("storeFile"))
+                storePassword = reviewSigning.getProperty("storePassword")
+                keyAlias = reviewSigning.getProperty("keyAlias")
+                keyPassword = reviewSigning.getProperty("keyPassword")
+                storeType = "PKCS12"
+            }
+        }
+    }
+
     buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+        getByName("debug") {
+            if (hasReviewKey) {
+                signingConfig = signingConfigs.getByName("review")
+            }
+        }
+        getByName("release") {
+            if (hasReviewKey) {
+                signingConfig = signingConfigs.getByName("review")
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
 }
