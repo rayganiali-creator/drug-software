@@ -51,38 +51,14 @@ class DemoBanner extends StatelessWidget {
   }
 }
 
-/// Dim, modern page canvas: a soft vertical gradient with two faint light
-/// blooms so every screen sits on the same muted backdrop.
+/// Quiet canvas shared by clinical and account screens.
 class AppBackdrop extends StatelessWidget {
   const AppBackdrop({super.key, required this.child});
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: AlignmentDirectional.topCenter,
-          end: AlignmentDirectional.bottomCenter,
-          colors: [
-            Color.alphaBlend(
-              c.primary.withValues(alpha: dark ? 0.10 : 0.05),
-              c.background,
-            ),
-            c.background,
-            Color.alphaBlend(
-              c.accent.withValues(alpha: dark ? 0.07 : 0.03),
-              c.background,
-            ),
-          ],
-          stops: const [0.0, 0.55, 1.0],
-        ),
-      ),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) =>
+      Material(color: context.colors.background, child: child);
 }
 
 /// Page frame: title (a semantic header), optional actions, responsive gutters and max width.
@@ -94,6 +70,7 @@ class ScreenScaffold extends StatelessWidget {
     this.actions = const [],
     required this.children,
     this.leading,
+    this.screenIcon,
     this.bottom,
     this.visuallyHiddenTitle = false,
   });
@@ -102,6 +79,7 @@ class ScreenScaffold extends StatelessWidget {
   final List<Widget> actions;
   final List<Widget> children;
   final Widget? leading;
+  final IconData? screenIcon;
   final Widget? bottom; // pinned below the scroll area (e.g. composer)
   final bool visuallyHiddenTitle;
 
@@ -113,30 +91,55 @@ class ScreenScaffold extends StatelessWidget {
         : width >= Breakpoints.medium
         ? LayoutTokens.gutterMedium
         : LayoutTokens.gutterCompact;
-    final header = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (leading != null) ...[leading!, const SizedBox(width: Space.s2)],
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(title, style: context.text.h1),
-              ),
-              if (subtitle != null)
-                Text(
-                  subtitle!,
-                  style: context.text.bodySmall.copyWith(
-                    color: context.colors.textSecondary,
-                  ),
+    final colors = context.colors;
+    final header = DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (screenIcon == null)
+              Container(
+                width: 3,
+                height: 25,
+                margin: const EdgeInsetsDirectional.only(end: 10),
+                decoration: BoxDecoration(
+                  color: colors.primary,
+                  borderRadius: BorderRadius.circular(2),
                 ),
+              ),
+            if (leading != null) ...[leading!, const SizedBox(width: Space.s2)],
+            if (screenIcon case final icon?) ...[
+              CircleAvatar(
+                radius: 17,
+                backgroundColor: colors.primaryContainer,
+                foregroundColor: colors.onPrimaryContainer,
+                child: Icon(icon, size: 19),
+              ),
+              const SizedBox(width: Space.s2),
             ],
-          ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(title, style: context.text.h2),
+                  ),
+                  if (subtitle != null)
+                    Text(subtitle!, style: context.text.bodySmall),
+                ],
+              ),
+            ),
+            ...actions,
+          ],
         ),
-        ...actions,
-      ],
+      ),
     );
     return AppBackdrop(
       child: SafeArea(

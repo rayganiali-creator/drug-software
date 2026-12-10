@@ -7,41 +7,34 @@ class CapsuleBrandLogoPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final leafPaint = Paint()..color = mint;
-    // برگ‌های پشت کپسول
+    final scale = size.shortestSide / 142;
     canvas.save();
-    canvas.translate(size.width * 0.34, size.height * 0.56);
-    canvas.rotate(-0.55);
-    canvas.drawOval(const Rect.fromLTWH(-18, -10, 36, 20), leafPaint);
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(scale);
+
+    final pill = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(-48, -19, 96, 38),
+      const Radius.circular(19),
+    );
+    canvas.save();
+    canvas.translate(27, 21);
+    canvas.rotate(-0.7);
+    canvas.drawRRect(pill, Paint()..color = const Color(0xFFDDD1EE));
     canvas.restore();
 
-    canvas.save();
-    canvas.translate(size.width * 0.66, size.height * 0.56);
-    canvas.rotate(0.55);
-    canvas.drawOval(const Rect.fromLTWH(-18, -10, 36, 20), leafPaint);
-    canvas.restore();
-
-    // کپسول دو رنگ مورب
-    canvas.save();
-    canvas.translate(size.width * 0.5, size.height * 0.45);
-    canvas.rotate(-0.78);
-    final rect = const Rect.fromLTWH(-28, -14, 56, 28);
-    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(14));
-    canvas.clipRRect(rrect);
-    canvas.drawRect(
-      const Rect.fromLTWH(-28, -14, 28, 28),
-      Paint()..color = primary,
-    );
-    canvas.drawRect(
-      const Rect.fromLTWH(0, -14, 28, 28),
-      Paint()..color = Colors.white,
-    );
+    canvas.translate(-20, -14);
+    canvas.rotate(-0.7);
     canvas.drawRRect(
-      rrect,
+      pill.shift(const Offset(0, 3)),
       Paint()
-        ..color = primary
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4,
+        ..color = primary.withValues(alpha: 0.20)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+    );
+    canvas.drawRRect(pill, Paint()..color = primary);
+    canvas.clipRRect(pill);
+    canvas.drawRect(
+      const Rect.fromLTWH(-49, -20, 50, 40),
+      Paint()..color = Color.lerp(primary, mint, 0.42)!,
     );
     canvas.restore();
   }

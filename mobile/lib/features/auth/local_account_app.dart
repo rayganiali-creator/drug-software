@@ -26,7 +26,6 @@ import 'local_care_directory.dart';
 import 'local_provider_dashboard.dart';
 import 'local_owner_tools.dart';
 import 'welcome_art.dart';
-import '../../components/smart_assistant_icon.dart';
 
 enum _Role {
   patient('Patient', 'بیمار', 'Personal identity', 'هویت فردی'),
@@ -490,20 +489,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     locale: Locale(_english ? 'en' : 'fa'),
     supportedLocales: const [Locale('fa'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: _useSupplied
-        ? _suppliedTheme(false)
-        : buildTheme(
-            Brightness.light,
-            palette: _palette,
-            androidAppearance: true,
-          ),
-    darkTheme: _useSupplied
-        ? _suppliedTheme(true)
-        : buildTheme(
-            Brightness.dark,
-            palette: _palette,
-            androidAppearance: true,
-          ),
+    theme: _suppliedTheme(false),
+    darkTheme: _suppliedTheme(true),
     themeMode: _dark ? ThemeMode.dark : ThemeMode.light,
     themeAnimationDuration: const Duration(milliseconds: 160),
     builder: (context, child) => MediaQuery(
@@ -631,19 +618,6 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       palette: _palette,
       androidAppearance: true,
     );
-    if (_palette == AppPalette.teal) {
-      return provided.copyWith(
-        elevatedButtonTheme: shared.elevatedButtonTheme,
-        outlinedButtonTheme: shared.outlinedButtonTheme,
-        popupMenuTheme: shared.popupMenuTheme,
-        dialogTheme: shared.dialogTheme,
-        bottomSheetTheme: shared.bottomSheetTheme,
-        extensions: [
-          ...provided.extensions.values,
-          ...shared.extensions.values,
-        ],
-      );
-    }
     final tokens = shared.extension<AppTokens>()!.colors;
     final defaults = provided.extension<supplied.MedSmarterColors>()!;
     return shared.copyWith(
@@ -655,14 +629,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           divider: tokens.border,
           navy: tokens.textPrimary,
           muted: tokens.textSecondary,
-          primary: tokens.primary,
+          primary: dark ? tokens.accent : tokens.primary,
           onPrimary: tokens.onPrimary,
           mintSoft: tokens.primaryContainer,
           mintBubbleTop: tokens.primaryContainer,
           glassBorder: tokens.borderControl,
           mintBubbleBottom: tokens.accentContainer,
           primaryTop: tokens.primary,
-          primaryBottom: tokens.accent,
+          primaryBottom: Color.lerp(tokens.primary, Colors.black, 0.14),
           chatBg: tokens.background,
         ),
       ],
@@ -675,43 +649,18 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     required bool patient,
   }) {
     if (!account) {
-      if (_role != null) {
-        return Scaffold(
-          body: SafeArea(
-            child: _pageList(
-              children: [
-                _appearanceToolbar(context),
-                ..._registration(context),
-              ],
-            ),
-          ),
-        );
-      }
       return Scaffold(
-        body: supplied.WelcomeAndRoleScreen(
-          onBrandTap: () => _tapBrand(context),
-          onEnterApp: (_, __, ___) => _noticeUnavailable(
-            context,
-            'ورود به حساب به اتصال سرویس نیاز دارد.',
-          ),
-          onCreateProfileTap: (role) {
-            setState(() {
-              _role = switch (role) {
-                supplied.UserRole.patient => _Role.patient,
-                supplied.UserRole.doctor => _Role.physician,
-                supplied.UserRole.pharmacist => _Role.pharmacist,
-                supplied.UserRole.caregiver => _Role.industry,
-                supplied.UserRole.careManager => _Role.pharmacy,
-                supplied.UserRole.researcher => _Role.researcher,
-              };
-            });
-          },
-        ),
-        bottomNavigationBar: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: _appearanceToolbar(context),
+        body: SafeArea(
+          child: _pageList(
+            key: ValueKey((_showRoles, _role)),
+            children: [
+              _appearanceToolbar(context),
+              const SizedBox(height: 22),
+              if (_showRoles || _role != null)
+                ..._registration(context)
+              else
+                _welcome(context),
+            ],
           ),
         ),
       );
@@ -746,29 +695,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         onLogDoseTap: (entry) => _logSuppliedDose(context, entry, today),
       ),
       0 || 1 when _hasPatientWorkspace => _providerDashboard(context),
-      2 when _hasPatientWorkspace => _careDirectory(context),
-      0 || 1 || 2 when !_professional && _role != _Role.patient =>
-        _suppliedRoleHome(context),
+      2 when !patient => _careDirectory(context),
+      0 || 1 when !patient => _suppliedRoleHome(context),
       3 => _suppliedAssistant(context),
-      4 => supplied.AccountAndSettingsScreen(
-        grants: const [],
-        onToggleAccess: (_, __) {},
-        isDarkMode: _dark,
-        onToggleDarkMode: (value) {
-          setState(() => _dark = value);
-          widget.prefs?.setBool('local.dark', value);
-        },
-        onOpenChatsTap: () => _openSuppliedCare(context),
-        onOpenAdverseReportTap: () => _openSuppliedReport(context),
-        onOpenConnectionTap: _isAdmin
-            ? () => _openAssistantConnection(context)
-            : null,
-        onOpenOwnerPanel: _isAdmin ? () => _openOwnerPanel(context) : null,
-        onOpenSupportTap: () => _openSupport(context),
-        onOpenPatientConsent: patient
-            ? () => _openPatientConsent(context)
-            : null,
-        onBrandTap: () => _tapBrand(context),
+      4 => Scaffold(
+        appBar: AppBar(title: const Text('حساب من')),
+        body: _pageList(children: [_accountPage(context, patient)]),
       ),
       _ => _pageList(
         children: [
@@ -780,25 +712,15 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     };
     return Scaffold(
       body: body,
-      floatingActionButton: _tab == 4 || (_tab == 2 && patient)
+      floatingActionButton: _tab == 2 && patient
           ? FloatingActionButton.small(
-              heroTag: 'med-smarter-more',
-              tooltip: _tab == 4 ? 'تنظیمات و امکانات حساب' : 'سابقهٔ ثبت‌ها',
-              onPressed: _tab == 4
-                  ? () => _openPage(
-                      context,
-                      'امکانات حساب',
-                      (context) => _accountPage(context, patient),
-                    )
-                  : () => _openHistory(context),
-              child: Icon(_tab == 4 ? Icons.settings_outlined : Icons.history),
+              heroTag: 'med-smarter-history',
+              tooltip: 'سابقهٔ ثبت‌ها',
+              onPressed: () => _openHistory(context),
+              child: const Icon(Icons.history_rounded),
             )
           : null,
-      bottomNavigationBar: supplied.MsTelegramBottomNav(
-        isProviderRole: !patient,
-        currentIndex: _tab,
-        onTap: (index) => setState(() => _tab = index),
-      ),
+      bottomNavigationBar: _bottomBar(context),
     );
   }
 
@@ -912,7 +834,10 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         category: CareDirectoryCategory.support,
         english: _english,
         prefs: widget.prefs,
-        drafts: _localCareDrafts.putIfAbsent(CareDirectoryCategory.support, () => []),
+        drafts: _localCareDrafts.putIfAbsent(
+          CareDirectoryCategory.support,
+          () => [],
+        ),
         initialText: _localCareDrafts[CareDirectoryCategory.support]!.isEmpty
             ? widget.prefs?.getString(supportDraftKey)
             : null,
@@ -1242,44 +1167,29 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   );
 
   Widget _suppliedRoleHome(BuildContext context) {
-    final role = _role;
-    final title = role == null ? 'پنل' : _t(role.en, role.fa);
+    final role = _role!;
     final subtitle = switch (role) {
-      _Role.physician => 'پایش بیماران دارای رضایت، پیگیری و مشاوره',
-      _Role.pharmacist => 'بررسی تداخل‌ها، مشاوره دارویی و تمدید',
-      _Role.pharmacy => 'هماهنگی امور داروخانه و موجودی',
-      _Role.industry => 'پیگیری گزارش‌های ایمنی شرکت دارویی',
-      _Role.researcher => 'پایش داده‌های مجاز پژوهشی',
-      _ => 'پنل کاربری',
+      _Role.pharmacy => 'اطلاعات حرفه‌ای و وضعیت مجوز داروخانه',
+      _Role.industry => 'اطلاعات شرکت و دسترسی به گزارش‌های ایمنی',
+      _Role.researcher => 'وابستگی سازمانی و دسترسی پژوهشی',
+      _ => role.fa,
     };
-    return supplied.TelegramSectionBlock(
+    return _pageList(
       children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 6),
-              Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  Chip(label: Text('بیماران دارای رضایت')),
-                  Chip(label: Text('پیگیری فعال')),
-                  Chip(label: Text('گفت‌وگو با تیم درمان')),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'برای مشاهدهٔ بیماران، تب «بیماران» را انتخاب کنید. گفت‌وگو از تب حساب در دسترس است.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ],
-          ),
+        Row(
+          children: [
+            Expanded(child: Text(role.fa, style: context.text.h1)),
+            Icon(_roleIcon(role), color: context.colors.accent, size: 26),
+          ],
         ),
+        const SizedBox(height: 8),
+        Text(subtitle, style: context.text.bodySmall),
+        const SizedBox(height: 16),
+        _panel(context, _name!, _affiliation.isEmpty ? role.fa : _affiliation),
+        const SizedBox(height: 16),
+        _verificationPanel(context, role),
+        const SizedBox(height: 12),
+        _careLink(context),
       ],
     );
   }
@@ -1391,14 +1301,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     return Container(
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
         border: Border.all(color: colors.border.withValues(alpha: 0.55)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.45),
-            blurRadius: 26,
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 12,
             spreadRadius: -8,
-            offset: const Offset(0, -8),
+            offset: const Offset(0, -3),
           ),
         ],
       ),
@@ -1431,7 +1341,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                   ],
                   (
                     3,
-                    Icons.auto_awesome_outlined,
+                    Icons.chat_bubble_outline_rounded,
                     _t('AI assistant', 'دستیار هوشمند'),
                   ),
                   (4, Icons.person_outline, _t('Account', 'حساب')),
@@ -1447,7 +1357,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                         selected: _tab == index,
                         child: InkWell(
                           key: ValueKey('local-tab-$index'),
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(12),
                           onTap: () => setState(() => _tab = index),
                           child: AnimatedContainer(
                             duration: context.reducedMotion
@@ -1461,7 +1371,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                               color: _tab == index
                                   ? colors.primaryContainer
                                   : Colors.transparent,
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(12),
                               border: _tab == index
                                   ? Border.all(
                                       color: colors.primary.withValues(
@@ -1473,9 +1383,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                                   ? [
                                       BoxShadow(
                                         color: colors.primary.withValues(
-                                          alpha: 0.30,
+                                          alpha: 0.15,
                                         ),
-                                        blurRadius: 18,
+                                        blurRadius: 8,
                                         spreadRadius: -4,
                                         offset: const Offset(0, 4),
                                       ),
@@ -1485,27 +1395,13 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (index == 3)
-                                  SmartAssistantIcon(
-                                    color: _tab == index
-                                        ? colors.accent
-                                        : colors.textSecondary,
-                                  )
-                                else if (index == 1 && _role == _Role.patient)
-                                  _pill(
-                                    _tab == index
-                                        ? colors.accent
-                                        : colors.textSecondary,
-                                    size: 24,
-                                  )
-                                else
-                                  Icon(
-                                    icon,
-                                    size: 23,
-                                    color: _tab == index
-                                        ? colors.accent
-                                        : colors.textSecondary,
-                                  ),
+                                Icon(
+                                  icon,
+                                  size: 22,
+                                  color: _tab == index
+                                      ? colors.accent
+                                      : colors.textSecondary,
+                                ),
 
                                 const SizedBox(height: 4),
                                 Semantics(
@@ -1615,27 +1511,18 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   Widget _welcome(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const SizedBox(height: 7),
-      Center(
-        child: CustomPaint(
-          size: const Size(112, 84),
-          painter: CapsuleBrandLogoPainter(
-            primary: context.colors.accent,
-            mint: context.colors.accentContainer,
-          ),
-        ),
-      ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 22),
       GestureDetector(
         excludeFromSemantics: true,
         onTap: () => _tapBrand(context),
         child: Text(
           'med smarter',
+          textDirection: TextDirection.ltr,
           style: context.text.display,
           textAlign: TextAlign.center,
         ),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 8),
       Text(
         _t(
           'Medication reminders and care-team follow-up',
@@ -1644,21 +1531,19 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         style: context.text.h4,
         textAlign: TextAlign.center,
       ),
-      const SizedBox(height: 20),
+      const SizedBox(height: 26),
       Center(
         child: ExcludeSemantics(
           child: CustomPaint(
-            size: const Size(210, 165),
-            painter: WelcomeClipboardIllustrationPainter(
-              primary: context.colors.accent,
-              mintFill: context.colors.primaryContainer,
-              mintBorder: context.colors.accentContainer,
-              cardColor: context.colors.surface,
+            size: const Size(180, 142),
+            painter: CapsuleBrandLogoPainter(
+              primary: context.colors.primary,
+              mint: context.colors.primaryContainer,
             ),
           ),
         ),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: 24),
       FilledButton.icon(
         icon: const Icon(Icons.login_rounded),
         onPressed: () => _openPage(context, _t('Sign in', 'ورود'), _signInPage),
@@ -1848,7 +1733,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         GestureDetector(
           excludeFromSemantics: true,
           onTap: () => _tapBrand(context),
-          child: _referenceStrip(context, Icons.favorite_border, 'med smarter'),
+          child: _referenceStrip(
+            context,
+            Icons.medication_outlined,
+            'med smarter',
+          ),
         ),
         const SizedBox(height: 12),
         _panel(
@@ -1894,6 +1783,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               ),
             ),
           ),
+        _accountSection(context, _t('Care and privacy', 'درمان و حریم خصوصی')),
         _careLink(context),
         if (patient)
           _workspaceLink(
@@ -1919,7 +1809,18 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           _t('Contact support', 'تماس با پشتیبانی'),
           () => _openSupport(context),
         ),
+        if (_useSupplied)
+          _workspaceLink(
+            context,
+            Icons.health_and_safety_outlined,
+            'ثبت پیش‌نویس عارضه دارویی',
+            () => _openSuppliedReport(context),
+          ),
         if (widget.controller != null) ...[
+          _accountSection(
+            context,
+            _t('Records and reference', 'پرونده و مرجع دارو'),
+          ),
           _reportsLink(context),
           if (patient)
             for (final (icon, label, page) in [
@@ -1981,11 +1882,32 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             'اتصال سرور و دستیار',
             () => _openAssistantConnection(context),
           ),
-        const SizedBox(height: 8),
+        if (_isAdmin)
+          _workspaceLink(
+            context,
+            Icons.admin_panel_settings_outlined,
+            _t('Local owner preview', 'پنل آزمایشی مدیر'),
+            () => _openOwnerPanel(context),
+          ),
+        _accountSection(
+          context,
+          _t('Profile and preferences', 'پروفایل و تنظیمات'),
+        ),
         _workspace(context, patient: patient),
       ],
     );
   }
+
+  Widget _accountSection(BuildContext context, String label) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: Padding(
+      padding: const EdgeInsetsDirectional.only(top: 16, bottom: 6),
+      child: Semantics(
+        header: true,
+        child: Text(label, style: context.text.h4),
+      ),
+    ),
+  );
 
   Widget _workspaceLink(
     BuildContext context,
@@ -1999,7 +1921,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       side: BorderSide(color: context.colors.border),
     ),
     child: ListTile(
-      leading: Icon(icon, color: context.colors.primary),
+      leading: CircleAvatar(
+        radius: 17,
+        backgroundColor: context.colors.primaryContainer,
+        foregroundColor: context.colors.onPrimaryContainer,
+        child: Icon(icon, size: 19),
+      ),
       title: Text(label),
       trailing: const Icon(Icons.navigate_next),
       onTap: open,
@@ -2619,10 +2546,13 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       DecoratedBox(
         decoration: BoxDecoration(
           color: context.colors.primaryContainer,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: context.colors.border.withValues(alpha: 0.55),
+          ),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -2646,7 +2576,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       ),
       child: ListTile(
         selected: selected,
-        leading: Icon(_roleIcon(role), color: colors.accent),
+        leading: CircleAvatar(
+          radius: 18,
+          backgroundColor: colors.accentContainer,
+          foregroundColor: colors.onPrimaryContainer,
+          child: Icon(_roleIcon(role), size: 20),
+        ),
         title: Text(_t(role.en, role.fa), style: context.text.label),
         trailing: Icon(
           selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
@@ -2681,7 +2616,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       const SizedBox(height: 12),
       Text(_t('Other roles', 'سایر نقش‌ها'), style: context.text.h3),
       const SizedBox(height: 8),
-      _roleChoice(context, _Role.industry),
+      for (final role in _Role.values.skip(3)) _roleChoice(context, role),
       const SizedBox(height: 12),
       FilledButton.icon(
         onPressed: _selectedRegistrationRole == null

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../design/theme.dart';
+
 enum CareDirectoryCategory {
   patients(
     'Patients',
@@ -100,7 +102,7 @@ class LocalCareDirectory extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(_t('Conversations', 'گفت‌وگو'))),
     body: ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       children: [
         for (final category in categories)
           Padding(
@@ -474,7 +476,7 @@ class _DirectoryListState extends State<LocalCareChat> {
                       Expanded(
                         child: Material(
                           color: colors.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(26),
+                          borderRadius: BorderRadius.circular(16),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
@@ -516,6 +518,7 @@ class _DirectoryListState extends State<LocalCareChat> {
                       ),
                       const SizedBox(width: 8),
                       IconButton.filled(
+                        style: tactileControlStyle(colors),
                         onPressed:
                             document == null && _composer.text.trim().isEmpty
                             ? null

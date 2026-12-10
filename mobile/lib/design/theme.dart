@@ -210,23 +210,23 @@ AppColors _androidColors(AppColors base, AppPalette palette, bool dark) {
     iconTile,
   ) = switch ((palette, dark)) {
     (AppPalette.teal, false) => (
-      0xFFE7EDEF,
-      0xFFF9FBFB,
-      0xFFDDE7E8,
-      0xFF142628,
-      0xFF087D77,
-      0xFFDDF3F0,
-      0xFF087D77,
-      0xFFC4E9E6,
+      0xFFF5F4EF,
+      0xFFFFFEFA,
+      0xFFECEAE3,
+      0xFF14272E,
+      0xFF096C63,
+      0xFFDDECE5,
+      0xFF096C63,
+      0xFFD4E9DF,
     ),
     (AppPalette.teal, true) => (
-      0xFF080E12,
-      0xFF121B21,
-      0xFF16222A,
+      0xFF121E24,
+      0xFF19282E,
+      0xFF24343A,
       0xFFF1F8F9,
-      0xFF087D77,
+      0xFF096C63,
       0xFF185856,
-      0xFF70E1D8,
+      0xFF91D2C3,
       0xFF185856,
     ),
     (AppPalette.blue, false) => (
@@ -309,6 +309,22 @@ AppColors _androidColors(AppColors base, AppPalette palette, bool dark) {
   );
 }
 
+/// Shared edge and elevation for Android controls in every interaction state.
+ButtonStyle tactileControlStyle(ColorScheme scheme, {double rest = 2}) =>
+    ButtonStyle(
+      elevation: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.disabled)) return 0;
+        if (states.contains(WidgetState.pressed)) return 0.5;
+        return rest;
+      }),
+      shadowColor: WidgetStatePropertyAll(
+        scheme.shadow.withValues(
+          alpha: scheme.brightness == Brightness.dark ? 0.46 : 0.26,
+        ),
+      ),
+      animationDuration: const Duration(milliseconds: 120),
+    );
+
 ThemeData buildTheme(
   Brightness brightness, {
   AppPalette palette = AppPalette.teal,
@@ -349,6 +365,9 @@ ThemeData buildTheme(
     surface: c.surface,
     onSurface: c.textPrimary,
     onSurfaceVariant: c.textSecondary,
+    surfaceContainerLow: c.background,
+    surfaceContainer: c.surface,
+    surfaceContainerHigh: c.surfaceElevated,
     surfaceContainerHighest: c.surfaceSunken,
     outline: c.borderControl,
     outlineVariant: c.border,
@@ -358,12 +377,18 @@ ThemeData buildTheme(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    appBarTheme: androidAppearance
-        ? AppBarTheme(
-            backgroundColor: c.background,
-            foregroundColor: c.textPrimary,
-          )
-        : null,
+    appBarTheme: AppBarTheme(
+      backgroundColor: isDark
+          ? const Color(0xFF17292E)
+          : Color.lerp(c.primary, const Color(0xFF023B39), 0.46),
+      foregroundColor: const Color(0xFFFFFEFA),
+      elevation: 1,
+      scrolledUnderElevation: 2,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: t(TypeScale.h3, color: const Color(0xFFFFFEFA)),
+      iconTheme: const IconThemeData(color: Color(0xFFFFFEFA), size: 22),
+      actionsIconTheme: const IconThemeData(color: Color(0xFFFFFEFA), size: 22),
+    ),
     scaffoldBackgroundColor: androidAppearance
         ? c.background
         : Color.alphaBlend(
@@ -379,57 +404,78 @@ ThemeData buildTheme(
     ),
     cardTheme: CardThemeData(
       color: c.surface,
-      elevation: 3,
-      shadowColor: isDark
-          ? Colors.black.withValues(alpha: 0.6)
-          : c.primary.withValues(alpha: 0.20),
+      elevation: 1,
+      shadowColor: scheme.shadow.withValues(alpha: isDark ? 0.38 : 0.13),
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: c.border.withValues(alpha: 0.65)),
+      ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: c.surfaceElevated,
-      elevation: 5,
-      shadowColor: Colors.black.withValues(alpha: 0.22),
+      elevation: 6,
+      shadowColor: scheme.shadow.withValues(alpha: 0.26),
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      titleTextStyle: t(TypeScale.h3),
+      contentTextStyle: t(TypeScale.bodySmall),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: c.border),
+      ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.surfaceElevated,
-      elevation: 5,
-      shadowColor: Colors.black.withValues(alpha: 0.22),
+      elevation: 6,
+      shadowColor: scheme.shadow.withValues(alpha: 0.26),
       surfaceTintColor: Colors.transparent,
-      modalBarrierColor: Colors.black.withValues(alpha: 0.35),
+      modalBarrierColor: Colors.black.withValues(alpha: 0.37),
+      dragHandleColor: c.borderControl,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: Size(0, androidAppearance ? 62 : 52),
+        minimumSize: const Size(0, 48),
         backgroundColor: androidAppearance && palette == AppPalette.sage
             ? const Color(0xFFB4432E)
             : null,
-        elevation: 1.5,
-        shadowColor: c.scrim.withValues(alpha: 0.24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        side: BorderSide(color: c.onPrimary.withValues(alpha: 0.14)),
+      ).merge(tactileControlStyle(scheme)),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ButtonStyle(
-        elevation: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.disabled)) return 0.0;
-          return states.contains(WidgetState.pressed) ? 0.5 : 2.0;
-        }),
-        shadowColor: WidgetStatePropertyAll(c.scrim.withValues(alpha: 0.2)),
-      ),
+      style: ElevatedButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ).merge(tactileControlStyle(scheme)),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         backgroundColor: c.surface,
-        shadowColor: c.scrim.withValues(alpha: 0.16),
-        elevation: 1,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        side: BorderSide(color: c.border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ).merge(tactileControlStyle(scheme, rest: 1)),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: c.primaryContainer,
+      foregroundColor: c.onPrimaryContainer,
+      elevation: 2,
+      focusElevation: 3,
+      hoverElevation: 3,
+      highlightElevation: 0.5,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      side: BorderSide(color: c.border),
+      selectedColor: c.primaryContainer,
+      showCheckmark: true,
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: c.surfaceElevated,
@@ -441,7 +487,15 @@ ThemeData buildTheme(
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: c.surface,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: c.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: c.focusRing, width: 1.5),
+      ),
     ),
     fontFamily: TypeScale.fontFamily,
     textTheme: TextTheme(

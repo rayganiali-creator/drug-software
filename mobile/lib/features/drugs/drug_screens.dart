@@ -280,6 +280,7 @@ class _DrugSearchScreenState extends State<DrugSearchScreen> {
       return ScreenScaffold(
         title: context.t('kn.title'),
         subtitle: context.t('kn.sub'),
+        screenIcon: Icons.medication_outlined,
         leading: AppIconButton(
           icon: 'chevronLeft',
           label: context.t('common.back'),
@@ -296,6 +297,7 @@ class _DrugSearchScreenState extends State<DrugSearchScreen> {
     return ScreenScaffold(
       title: context.t('kn.title'),
       subtitle: context.t('kn.sub'),
+      screenIcon: Icons.medication_outlined,
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,

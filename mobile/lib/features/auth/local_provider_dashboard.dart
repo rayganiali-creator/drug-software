@@ -45,18 +45,25 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: Text(
-                  widget.showProfile
-                      ? _t('Home', 'خانه')
-                      : _t('Patients', 'بیماران'),
-                  style: context.text.h1,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.showProfile
+                            ? _t('Home', 'خانه')
+                            : _t('Patients', 'بیماران'),
+                        style: context.text.h1,
+                      ),
+                    ),
+                    Icon(widget.icon, color: colors.accent, size: 24),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),
               if (widget.showProfile) ...[
                 Raised3D(
-                  baseColor: colors.primaryContainer,
-                  borderRadius: 22,
+                  baseColor: colors.surface,
+                  borderRadius: 16,
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,9 +75,11 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
-                                  color: colors.textPrimary.withOpacity(0.22),
-                                  offset: const Offset(0, 5),
-                                  blurRadius: 14,
+                                  color: colors.textPrimary.withValues(
+                                    alpha: 0.10,
+                                  ),
+                                  offset: const Offset(0, 2),
+                                  blurRadius: 6,
                                   spreadRadius: -2,
                                 ),
                               ],
@@ -177,7 +186,7 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
                           BoxShadow(
                             color: colors.textPrimary.withOpacity(0.16),
                             offset: const Offset(0, 7),
-                            blurRadius: 14,
+                            blurRadius: 6,
                             spreadRadius: -2,
                           ),
                         ],

@@ -40,6 +40,7 @@ class _BatchesScreenState extends State<BatchesScreen> {
     return ScreenScaffold(
       title: context.t('rec.batch.title'),
       subtitle: context.t('rec.batch.sub'),
+      screenIcon: Icons.inventory_2_outlined,
       children: [
         RecordsLoader<List<Json>>(
           key: ValueKey('products$_gen'),

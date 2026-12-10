@@ -328,7 +328,7 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: _doseIcon(context, Icons.medication_outlined),
-            title: Text(widget.medicine, style: context.text.h3),
+            title: Text(widget.medicine),
             subtitle: Text(
               _text(
                 context,

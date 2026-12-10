@@ -1,7 +1,7 @@
 name: medsmarter_mobile
 description: "AI MedSmarter medication and pharmacovigilance app."
 publish_to: 'none'
-version: 0.3.3+15
+version: 0.3.4+16
 
 environment:
   sdk: ^3.13.4

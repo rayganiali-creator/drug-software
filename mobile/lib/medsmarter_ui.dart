@@ -719,7 +719,9 @@ class _Raised3DState extends State<Raised3D> {
           ),
           // هالهٔ نئونی بسیار ملایم تا سطح روی پس‌زمینهٔ dim جدا دیده شود
           BoxShadow(
-            color: (widget.neon ?? bottom).withOpacity(_pressed ? 0.045 : 0.075),
+            color: (widget.neon ?? bottom).withOpacity(
+              _pressed ? 0.045 : 0.075,
+            ),
             offset: const Offset(0, 2),
             blurRadius: 8,
             spreadRadius: -4,
@@ -1014,8 +1016,8 @@ class _PuffyButtonState extends State<PuffyButton> {
       shadowColor = c.primary.withValues(alpha: 0.16);
     }
 
-    final height = widget.compact ? 36.0 : 50.0;
-    final radius = widget.compact ? 13.0 : 18.0;
+    final height = widget.compact ? 38.0 : 48.0;
+    final radius = 12.0;
 
     return GestureDetector(
       onTapDown: widget.onPressed == null
@@ -1031,8 +1033,11 @@ class _PuffyButtonState extends State<PuffyButton> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 110),
         curve: Curves.easeOutCubic,
-        height: height,
-        padding: EdgeInsets.symmetric(horizontal: widget.compact ? 14 : 18),
+        constraints: BoxConstraints(minHeight: height),
+        padding: EdgeInsets.symmetric(
+          horizontal: widget.compact ? 12 : 16,
+          vertical: 8,
+        ),
         transform: Matrix4.identity()
           ..translate(0.0, _pressed ? 2.0 : 0.0)
           ..scale(_pressed ? 0.98 : 1.0),
@@ -1156,13 +1161,13 @@ class TelegramSectionBlock extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: backgroundColor ?? c.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: c.glassBorder),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: c.divider),
         boxShadow: [
           BoxShadow(
             color: c.blockShadow,
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -1178,7 +1183,7 @@ class TelegramSectionBlock extends StatelessWidget {
                 Divider(
                   height: 1,
                   thickness: 1,
-                  indent: 64,
+                  indent: 14,
                   endIndent: 14,
                   color: c.divider,
                 ),
@@ -1203,9 +1208,9 @@ class TelegramSectionHeader extends StatelessWidget {
         title,
         style: TextStyle(
           fontFamily: MedSmarterTheme.fontFamily,
-          fontSize: 12.5,
+          fontSize: 14,
           fontWeight: FontWeight.w800,
-          color: c.primary,
+          color: c.navy,
         ),
       ),
     );
@@ -1452,14 +1457,17 @@ class _WelcomeAndRoleScreenState extends State<WelcomeAndRoleScreen> {
                           onTap: widget.onBrandTap,
                           child: DirectionalText(
                             'med smarter',
-                            style: t.titleLarge,
+                            style: Theme.of(context).appBarTheme.titleTextStyle,
                           ),
                         ),
                       ],
                     ),
                     Text(
                       'همراه هوشمند مدیریت دارو و تیم درمان',
-                      style: t.labelSmall?.copyWith(color: c.primary),
+                      style: t.labelSmall?.copyWith(
+                        color: Theme.of(context).appBarTheme.foregroundColor
+                            ?.withValues(alpha: 0.83),
+                      ),
                     ),
                   ],
                 ),
@@ -1706,14 +1714,20 @@ class PatientHomeScreen extends StatelessWidget {
                           patientName.isEmpty
                               ? 'سلام! • '
                               : 'سلام، $patientName! • ',
-                          style: t.titleLarge,
+                          style: Theme.of(context).appBarTheme.titleTextStyle,
                         ),
-                        DirectionalText('med smarter', style: t.titleLarge),
+                        DirectionalText(
+                          'med smarter',
+                          style: Theme.of(context).appBarTheme.titleTextStyle,
+                        ),
                       ],
                     ),
                     Text(
                       todayDateLabel,
-                      style: t.labelSmall?.copyWith(color: c.primary),
+                      style: t.labelSmall?.copyWith(
+                        color: Theme.of(context).appBarTheme.foregroundColor
+                            ?.withValues(alpha: 0.83),
+                      ),
                     ),
                   ],
                 ),
@@ -1731,47 +1745,52 @@ class PatientHomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (nextDose != null) ...[
-                const TelegramSectionHeader('نوبت بعدی دارو'),
+              if (nextDose case final dose?) ...[
                 Raised3D(
-                  baseColor: c.mintSoft,
-                  borderRadius: 20,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+                  baseColor: Color.alphaBlend(
+                    const Color(0xFF9174B9).withValues(alpha: 0.15),
+                    c.surface,
                   ),
-                  child: Row(
+                  borderRadius: 16,
+                  margin: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      MedicationForm3DBadge(form: nextDose!.form, size: 42),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'ساعت ${nextDose!.scheduledTime} • ${nextDose!.doseLabel} (${nextDose!.form.labelFa})',
-                              style: t.labelSmall?.copyWith(
-                                color: c.primary,
-                                fontWeight: FontWeight.w800,
-                              ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          MedicationForm3DBadge(form: dose.form, size: 44),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('نوبت بعدی دارو', style: t.labelSmall),
+                                DirectionalText(
+                                  dose.medicationName,
+                                  style: t.titleLarge,
+                                ),
+                                Text(
+                                  'ساعت ${dose.scheduledTime} · ${dose.doseLabel}',
+                                  style: t.bodyMedium,
+                                ),
+                              ],
                             ),
-                            DirectionalText(
-                              nextDose!.medicationName,
-                              style: t.titleMedium,
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      PuffyButton(
-                        label: nextDose!.status == DoseLogStatus.loggedOnTime
-                            ? '✓ ثبت شد'
-                            : 'ثبت مصرف',
-                        compact: true,
-                        onPressed:
-                            nextDose!.status == DoseLogStatus.loggedOnTime
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: dose.status == DoseLogStatus.loggedOnTime
                             ? null
-                            : () => onLogDoseTap(nextDose!),
+                            : () => onLogDoseTap(dose),
+                        icon: const Icon(Icons.check_rounded),
+                        label: Text(
+                          dose.status == DoseLogStatus.loggedOnTime
+                              ? 'ثبت شد'
+                              : 'ثبت مصرف',
+                        ),
                       ),
                     ],
                   ),
@@ -2007,10 +2026,16 @@ class MedicationsListScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('داروها', style: t.titleLarge),
+                    Text(
+                      'داروهای من',
+                      style: Theme.of(context).appBarTheme.titleTextStyle,
+                    ),
                     Text(
                       '${medications.length} داروی فعال در برنامه',
-                      style: t.labelSmall?.copyWith(color: c.primary),
+                      style: t.labelSmall?.copyWith(
+                        color: Theme.of(context).appBarTheme.foregroundColor
+                            ?.withValues(alpha: 0.83),
+                      ),
                     ),
                   ],
                 ),
@@ -2098,8 +2123,8 @@ class MedicationsListScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
                 child: PuffyButton(
-                  label: '+ افزودن داروی جدید',
-                  isSoftMint: true,
+                  label: 'افزودن داروی جدید',
+                  icon: Icons.add_rounded,
                   onPressed: onAddMedicationTap,
                 ),
               ),
@@ -2177,11 +2202,14 @@ class _MedicationDetailAndFormScreenState
             children: [
               Text(
                 isEdit ? 'جزئیات دوز و یادآوری' : 'افزودن دارو',
-                style: t.titleLarge,
+                style: Theme.of(context).appBarTheme.titleTextStyle,
               ),
               Text(
                 _form.labelFa,
-                style: t.labelSmall?.copyWith(color: c.primary),
+                style: t.labelSmall?.copyWith(
+                  color: Theme.of(context).appBarTheme.foregroundColor
+                      ?.withValues(alpha: 0.83),
+                ),
               ),
             ],
           ),
@@ -2507,10 +2535,16 @@ class _RemindersScreenState extends State<RemindersScreen> {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('یادآوری‌ها', style: t.titleLarge),
+              Text(
+                'یادآوری‌ها',
+                style: Theme.of(context).appBarTheme.titleTextStyle,
+              ),
               Text(
                 '${widget.dateLabel} • ${widget.entries.length} نوبت',
-                style: t.labelSmall?.copyWith(color: c.primary),
+                style: t.labelSmall?.copyWith(
+                  color: Theme.of(context).appBarTheme.foregroundColor
+                      ?.withValues(alpha: 0.83),
+                ),
               ),
             ],
           ),
@@ -2519,7 +2553,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
           children: [
             Container(
               color: c.surface,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -2681,7 +2715,10 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
                     Row(
                       children: [
                         Flexible(
-                          child: Text('دستیار هوشمند ', style: t.titleLarge),
+                          child: Text(
+                            'دستیار هوشمند ',
+                            style: Theme.of(context).appBarTheme.titleTextStyle,
+                          ),
                         ),
                         Text('✦', style: TextStyle(color: c.primary)),
                       ],
@@ -3020,10 +3057,16 @@ class CareTeamMessagesListScreen extends StatelessWidget {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('گفت‌وگوی تیم درمان', style: t.titleLarge),
+              Text(
+                'گفت‌وگوی تیم درمان',
+                style: Theme.of(context).appBarTheme.titleTextStyle,
+              ),
               Text(
                 'ارتباط مستقیم انسانی (مجزا از دستیار)',
-                style: t.labelSmall?.copyWith(color: c.primary),
+                style: t.labelSmall?.copyWith(
+                  color: Theme.of(context).appBarTheme.foregroundColor
+                      ?.withValues(alpha: 0.83),
+                ),
               ),
             ],
           ),
@@ -3177,10 +3220,16 @@ class _CareTeamChatDetailScreenState extends State<CareTeamChatDetailScreen> {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.thread.title, style: t.titleLarge),
+              Text(
+                widget.thread.title,
+                style: Theme.of(context).appBarTheme.titleTextStyle,
+              ),
               Text(
                 widget.thread.roleSubtitle,
-                style: t.labelSmall?.copyWith(color: c.primary),
+                style: t.labelSmall?.copyWith(
+                  color: Theme.of(context).appBarTheme.foregroundColor
+                      ?.withValues(alpha: 0.83),
+                ),
               ),
             ],
           ),
@@ -3330,11 +3379,14 @@ class ProviderPatientsListScreen extends StatelessWidget {
                   children: [
                     Text(
                       isDoctor ? 'پنل پزشک' : 'پنل داروساز',
-                      style: t.titleLarge,
+                      style: Theme.of(context).appBarTheme.titleTextStyle,
                     ),
                     Text(
                       'پایش بیماران دارای رضایت فعال',
-                      style: t.labelSmall?.copyWith(color: c.primary),
+                      style: t.labelSmall?.copyWith(
+                        color: Theme.of(context).appBarTheme.foregroundColor
+                            ?.withValues(alpha: 0.83),
+                      ),
                     ),
                   ],
                 ),
@@ -3506,15 +3558,21 @@ class AccountAndSettingsScreen extends StatelessWidget {
                           onTap: onBrandTap,
                           child: DirectionalText(
                             'med smarter',
-                            style: t.titleLarge,
+                            style: Theme.of(context).appBarTheme.titleTextStyle,
                           ),
                         ),
-                        Text(' • حساب من', style: t.titleLarge),
+                        Text(
+                          ' • حساب من',
+                          style: Theme.of(context).appBarTheme.titleTextStyle,
+                        ),
                       ],
                     ),
                     Text(
                       'پرونده سلامت، ایمنی دارو و دسترسی تیم درمان',
-                      style: t.labelSmall?.copyWith(color: c.primary),
+                      style: t.labelSmall?.copyWith(
+                        color: Theme.of(context).appBarTheme.foregroundColor
+                            ?.withValues(alpha: 0.83),
+                      ),
                     ),
                   ],
                 ),
@@ -3790,10 +3848,16 @@ class _AdverseEventReportScreenState extends State<AdverseEventReportScreen> {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('گزارش عارضه دارویی', style: t.titleLarge),
               Text(
-                'ارسال مستقیم به تیم درمان',
-                style: t.labelSmall?.copyWith(color: c.primary),
+                'گزارش عارضه دارویی',
+                style: Theme.of(context).appBarTheme.titleTextStyle,
+              ),
+              Text(
+                'دارو و جزئیات عارضه را وارد کنید',
+                style: t.labelSmall?.copyWith(
+                  color: Theme.of(context).appBarTheme.foregroundColor
+                      ?.withValues(alpha: 0.83),
+                ),
               ),
             ],
           ),
@@ -3859,20 +3923,14 @@ class _AdverseEventReportScreenState extends State<AdverseEventReportScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SizedBox(
-                          width: 65,
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Text('شرح', style: t.bodyMedium),
-                          ),
-                        ),
                         Expanded(
                           child: TextField(
                             controller: _descCtrl,
                             maxLines: 4,
                             decoration: const InputDecoration(
+                              labelText: 'شرح عارضه',
                               hintText: 'علائم و زمان بروز را بنویسید...',
-                              border: InputBorder.none,
+                              alignLabelWithHint: true,
                             ),
                           ),
                         ),

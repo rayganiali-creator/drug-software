@@ -143,6 +143,7 @@ class _SafetyScreenState extends State<SafetyScreen> {
     return ScreenScaffold(
       title: context.t('sf.title'),
       subtitle: context.t('sf.sub'),
+      screenIcon: Icons.shield_outlined,
       children: [
         AppCard(
           child: Column(

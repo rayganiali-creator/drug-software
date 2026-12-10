@@ -35,6 +35,7 @@ class _SharingScreenState extends State<SharingScreen> {
     return ScreenScaffold(
       title: context.t('rec.share.title'),
       subtitle: context.t('rec.share.sub'),
+      screenIcon: Icons.verified_user_outlined,
       children: [
         RecordsLoader<List<Json>>(
           key: ValueKey('care$_gen'),

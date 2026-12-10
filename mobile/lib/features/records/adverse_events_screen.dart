@@ -86,6 +86,7 @@ class _AdverseEventsScreenState extends State<AdverseEventsScreen>
   Widget build(BuildContext context) => ScreenScaffold(
     title: context.t('adr.title.patient'),
     subtitle: context.t('adr.sub.patient'),
+    screenIcon: Icons.health_and_safety_outlined,
     children: [
       AlertCard(
         title: context.t('adr.signal'),

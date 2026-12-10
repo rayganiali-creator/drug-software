@@ -325,7 +325,9 @@ void main() {
         Directionality.of(tester.element(find.byType(Scaffold).first)),
         TextDirection.rtl,
       );
-      await tester.tap(find.text('English'));
+      final english = find.text('English');
+      await tester.ensureVisible(english);
+      await tester.tap(english);
       await tester.pumpAndSettle();
       expect(
         Directionality.of(tester.element(find.byType(Scaffold).first)),

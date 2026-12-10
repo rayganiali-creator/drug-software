@@ -51,6 +51,7 @@ class _TakingScreenState extends State<TakingScreen> {
     return ScreenScaffold(
       title: context.t('rec.taking.title'),
       subtitle: context.t('rec.taking.sub'),
+      screenIcon: Icons.event_note_outlined,
       children: [
         _QueuePanel(onSync: _syncQueue),
         RecordsLoader<List<Json>>(
