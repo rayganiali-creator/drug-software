@@ -108,7 +108,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   bool get _professional =>
       _role == _Role.physician || _role == _Role.pharmacist;
   bool get _hasPatientWorkspace => _professional || _role == _Role.industry;
-  final _localCareDrafts = <CareDirectoryCategory, List<String>>{};
+  final _localCareDrafts = <CareDirectoryCategory, List<CareDraft>>{};
 
   static const _reminderPrefix = 'local.reminder.';
   int _tab = 0;
