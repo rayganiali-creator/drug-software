@@ -2582,7 +2582,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           foregroundColor: colors.onPrimaryContainer,
           child: Icon(_roleIcon(role), size: 20),
         ),
-        title: Text(_t(role.en, role.fa), style: context.text.label),
+        title: Text(
+          role == _Role.industry
+              ? _t('Industry', 'صنعت')
+              : _t(role.en, role.fa),
+          style: context.text.label,
+        ),
         trailing: Icon(
           selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
           color: colors.accent,
@@ -2593,30 +2598,24 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     );
   }
 
+  static const _publicRegistrationChoices = [
+    _Role.patient,
+    _Role.physician,
+    _Role.pharmacist,
+    _Role.industry,
+  ];
+
   List<Widget> _registration(BuildContext context) => [
     Text(
       _role == null
-          ? _t('What is your role?', 'با چه نقشی وارد می‌شوی؟')
+          ? _t('Choose your account type', 'نوع حساب خود را انتخاب کنید')
           : _t('Create your profile', 'ساخت پروفایل'),
       style: context.text.h1,
     ),
     const SizedBox(height: 16),
     if (_role == null) ...[
-      Text(
-        _t(
-          'Choose the role that matches how you use the app.',
-          'نقش مناسب خود را برای استفاده از برنامه انتخاب کنید.',
-        ),
-        style: context.text.body,
-      ),
-      const SizedBox(height: 12),
-      Text(_t('Care roles', 'نقش‌های اصلی'), style: context.text.h3),
-      const SizedBox(height: 8),
-      for (final role in _Role.values.take(3)) _roleChoice(context, role),
-      const SizedBox(height: 12),
-      Text(_t('Other roles', 'سایر نقش‌ها'), style: context.text.h3),
-      const SizedBox(height: 8),
-      for (final role in _Role.values.skip(3)) _roleChoice(context, role),
+      for (final choice in _publicRegistrationChoices)
+        _roleChoice(context, choice),
       const SizedBox(height: 12),
       FilledButton.icon(
         onPressed: _selectedRegistrationRole == null
@@ -2722,7 +2721,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             ),
             TextButton(
               onPressed: _saving ? null : () => setState(() => _role = null),
-              child: Text(_t('Change role', 'تغییر نقش')),
+              child: Text(_t('Change selection', 'تغییر انتخاب')),
             ),
           ],
         ),

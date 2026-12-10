@@ -94,9 +94,9 @@ void main() {
     expect(find.byTooltip('پیوست سند'), findsOneWidget);
     await tester.tap(find.byTooltip('پس‌زمینهٔ گفت‌وگو'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('طرح کم‌رنگ'));
+    await tester.tap(find.text('موج‌های ملایم'));
     await tester.pumpAndSettle();
-    expect(prefs.getString('chat.wallpaper.support'), 'soft');
+    expect(prefs.getString('chat.wallpaper.support'), 'waves');
     expect(prefs.getString('chat.wallpaper.pharmacists'), 'plain');
   });
 }

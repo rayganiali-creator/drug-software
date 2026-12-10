@@ -43,11 +43,17 @@ enum CareDirectoryCategory {
 enum _Wallpaper {
   role,
   soft,
+  dots,
+  grid,
+  waves,
   plain;
 
   String label(bool english) => switch (this) {
-    role => english ? 'Role pattern' : 'طرح مخصوص نقش',
+    role => english ? 'Conversation icons' : 'آیکن‌های گفت‌وگو',
     soft => english ? 'Soft pattern' : 'طرح کم‌رنگ',
+    dots => english ? 'Fine dots' : 'نقطه‌های ریز',
+    grid => english ? 'Diagonal grid' : 'شبکهٔ مورب',
+    waves => english ? 'Soft waves' : 'موج‌های ملایم',
     plain => english ? 'Solid color' : 'رنگ یکدست',
   };
 }
@@ -183,9 +189,14 @@ class _DirectoryListState extends State<LocalCareChat> {
       context: context,
       showDragHandle: true,
       useSafeArea: true,
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.80,
+      ),
       builder: (context) => SafeArea(
         child: ListView(
           shrinkWrap: true,
+          padding: const EdgeInsets.only(bottom: 12),
           children: [
             ListTile(title: Text(_t('Chat background', 'پس‌زمینهٔ گفت‌وگو'))),
             for (final wallpaper in _Wallpaper.values)
@@ -576,7 +587,12 @@ class _WallpaperSwatch extends StatelessWidget {
         color: _wallpaperColor(colors, category),
         child: CustomPaint(
           size: const Size(42, 36),
-          painter: _ConversationPattern(category, wallpaper, colors),
+          painter: _ConversationPattern(
+            category,
+            wallpaper,
+            colors,
+            preview: true,
+          ),
         ),
       ),
     );
@@ -584,17 +600,63 @@ class _WallpaperSwatch extends StatelessWidget {
 }
 
 class _ConversationPattern extends CustomPainter {
-  const _ConversationPattern(this.category, this.wallpaper, this.colors);
+  const _ConversationPattern(
+    this.category,
+    this.wallpaper,
+    this.colors, {
+    this.preview = false,
+  });
 
   final CareDirectoryCategory category;
   final _Wallpaper wallpaper;
   final ColorScheme colors;
+  final bool preview;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (wallpaper == _Wallpaper.plain) return;
+    if (wallpaper == _Wallpaper.plain || size.isEmpty) return;
     final dark = colors.brightness == Brightness.dark;
     final tint = Color.lerp(category.tint, colors.onSurface, dark ? 0.3 : 0.1)!;
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    final scale = preview ? 0.58 : 1.0;
+    canvas.scale(scale);
+    final width = size.width / scale;
+    final height = size.height / scale;
+    final mark = Paint()
+      ..color = tint.withValues(alpha: dark ? 0.21 : 0.19)
+      ..strokeWidth = 1;
+    switch (wallpaper) {
+      case _Wallpaper.role:
+      case _Wallpaper.soft:
+        _paintIcons(canvas, Size(width, height), tint);
+      case _Wallpaper.dots:
+        for (double y = 7; y < height; y += 18) {
+          for (double x = 7; x < width; x += 18) {
+            canvas.drawCircle(Offset(x, y), 1.2, mark);
+          }
+        }
+      case _Wallpaper.grid:
+        for (double x = -height; x < width + height; x += 30) {
+          canvas.drawLine(Offset(x, 0), Offset(x + height, height), mark);
+          canvas.drawLine(Offset(x, 0), Offset(x - height, height), mark);
+        }
+      case _Wallpaper.waves:
+        final path = Path();
+        for (double y = 14; y < height + 12; y += 26) {
+          path.moveTo(0, y);
+          for (double x = 0; x < width; x += 64) {
+            path.cubicTo(x + 16, y - 12, x + 48, y + 12, x + 64, y);
+          }
+        }
+        canvas.drawPath(path, mark..style = PaintingStyle.stroke);
+      case _Wallpaper.plain:
+        break;
+    }
+    canvas.restore();
+  }
+
+  void _paintIcons(Canvas canvas, Size size, Color tint) {
     final icon = category.icon;
     final glyph = TextPainter(
       text: TextSpan(
@@ -625,5 +687,6 @@ class _ConversationPattern extends CustomPainter {
   bool shouldRepaint(_ConversationPattern oldDelegate) =>
       category != oldDelegate.category ||
       wallpaper != oldDelegate.wallpaper ||
+      preview != oldDelegate.preview ||
       colors != oldDelegate.colors;
 }
