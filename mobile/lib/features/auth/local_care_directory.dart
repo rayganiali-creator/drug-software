@@ -1,22 +1,73 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 enum CareDirectoryCategory {
-  patients('Patients', 'بیماران', Icons.people_outline),
-  doctors('Doctors', 'پزشکان', Icons.medical_services_outlined),
-  pharmacists('Pharmacists', 'داروسازان', Icons.local_pharmacy_outlined),
+  patients(
+    'Patients',
+    'بیماران',
+    Icons.favorite_border_rounded,
+    Color(0xFFC45F74),
+  ),
+  doctors(
+    'Doctors',
+    'پزشکان',
+    Icons.medical_services_outlined,
+    Color(0xFF527AC5),
+  ),
+  pharmacists(
+    'Pharmacists',
+    'داروسازان',
+    Icons.medication_outlined,
+    Color(0xFF278775),
+  ),
   companies(
     'Pharmaceutical companies',
     'شرکت‌های دارویی',
-    Icons.business_outlined,
-  );
+    Icons.science_outlined,
+    Color(0xFF8565AD),
+  ),
+  support('Support', 'پشتیبانی', Icons.headset_mic_outlined, Color(0xFFAC7139));
 
-  const CareDirectoryCategory(this.english, this.persian, this.icon);
+  const CareDirectoryCategory(this.english, this.persian, this.icon, this.tint);
   final String english;
   final String persian;
   final IconData icon;
+  final Color tint;
 
   String label(bool english) => english ? this.english : persian;
+}
+
+enum _Wallpaper {
+  role,
+  soft,
+  plain;
+
+  String label(bool english) => switch (this) {
+    role => english ? 'Role pattern' : 'طرح مخصوص نقش',
+    soft => english ? 'Soft pattern' : 'طرح کم‌رنگ',
+    plain => english ? 'Solid color' : 'رنگ یکدست',
+  };
+}
+
+class _RoleAvatar extends StatelessWidget {
+  const _RoleAvatar(this.category);
+
+  final CareDirectoryCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final accent = Color.lerp(category.tint, scheme.onSurface, 0.28)!;
+    return CircleAvatar(
+      backgroundColor: Color.alphaBlend(
+        category.tint.withValues(alpha: 0.14),
+        scheme.surface,
+      ),
+      foregroundColor: accent,
+      child: Icon(category.icon, size: 20),
+    );
+  }
 }
 
 class CareDraft {
@@ -32,13 +83,15 @@ class LocalCareDirectory extends StatelessWidget {
     super.key,
     required this.categories,
     required this.english,
-    required this.openSupport,
+    required this.prefs,
+    this.openSupport,
     required this.drafts,
   });
 
   final List<CareDirectoryCategory> categories;
   final bool english;
-  final VoidCallback openSupport;
+  final SharedPreferences? prefs;
+  final VoidCallback? openSupport;
   final Map<CareDirectoryCategory, List<CareDraft>> drafts;
 
   String _t(String en, String fa) => english ? en : fa;
@@ -47,42 +100,54 @@ class LocalCareDirectory extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(_t('Conversations', 'گفت‌وگو'))),
     body: ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       children: [
         for (final category in categories)
-          Card(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
             child: ListTile(
-              leading: CircleAvatar(child: Icon(category.icon)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              tileColor: Theme.of(context).colorScheme.surface,
+              leading: _RoleAvatar(category),
               title: Text(category.label(english)),
-              trailing: const Icon(Icons.navigate_next),
+              trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.of(context).push<void>(
                 MaterialPageRoute(
-                  builder: (_) => _DirectoryList(
+                  builder: (_) => LocalCareChat(
                     category: category,
                     english: english,
+                    prefs: prefs,
                     drafts: drafts.putIfAbsent(category, () => []),
                   ),
                 ),
               ),
             ),
           ),
-        Card(
-          child: ListTile(
-            leading: const CircleAvatar(
-              child: Icon(Icons.support_agent_outlined),
+        if (openSupport case final open?)
+          ListTile(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
             ),
+            tileColor: Theme.of(context).colorScheme.surface,
+            leading: const _RoleAvatar(CareDirectoryCategory.support),
             title: Text(_t('Contact support', 'تماس با پشتیبانی')),
-            trailing: const Icon(Icons.navigate_next),
-            onTap: openSupport,
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: open,
           ),
-        ),
       ],
     ),
   );
 }
 
-class _DirectoryList extends StatefulWidget {
-  const _DirectoryList({
+class LocalCareChat extends StatefulWidget {
+  const LocalCareChat({
+    super.key,
+    required this.prefs,
+    this.shareDraft,
+    this.initialText,
+    this.persistDraft,
     required this.category,
     required this.english,
     required this.drafts,
@@ -90,14 +155,56 @@ class _DirectoryList extends StatefulWidget {
   final CareDirectoryCategory category;
   final bool english;
   final List<CareDraft> drafts;
+  final SharedPreferences? prefs;
+  final ValueChanged<String>? shareDraft;
+  final String? initialText;
+  final Future<bool> Function(String)? persistDraft;
 
   @override
-  State<_DirectoryList> createState() => _DirectoryListState();
+  State<LocalCareChat> createState() => _DirectoryListState();
 }
 
-class _DirectoryListState extends State<_DirectoryList> {
+class _DirectoryListState extends State<LocalCareChat> {
   static const _documents = MethodChannel('medsmarter/chat_documents');
-  final _composer = TextEditingController();
+  late final _composer = TextEditingController(text: widget.initialText);
+  String get _wallpaperKey => 'chat.wallpaper.${widget.category.name}';
+  late _Wallpaper _wallpaper =
+      _Wallpaper.values
+          .where(
+            (value) => value.name == widget.prefs?.getString(_wallpaperKey),
+          )
+          .firstOrNull ??
+      _Wallpaper.role;
+
+  Future<void> _chooseWallpaper() async {
+    final choice = await showModalBottomSheet<_Wallpaper>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            ListTile(title: Text(_t('Chat background', 'پس‌زمینهٔ گفت‌وگو'))),
+            for (final wallpaper in _Wallpaper.values)
+              ListTile(
+                leading: _WallpaperSwatch(widget.category, wallpaper),
+                title: Text(wallpaper.label(widget.english)),
+                trailing: wallpaper == _wallpaper
+                    ? const Icon(Icons.check_rounded)
+                    : null,
+                selected: wallpaper == _wallpaper,
+                onTap: () => Navigator.of(context).pop(wallpaper),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    setState(() => _wallpaper = choice);
+    await widget.prefs?.setString(_wallpaperKey, choice.name);
+  }
+
   ({String name, String uri})? _document;
   bool _picking = false;
 
@@ -141,7 +248,7 @@ class _DirectoryListState extends State<_DirectoryList> {
     );
   }
 
-  void _addDraft() {
+  Future<void> _addDraft() async {
     final value = _composer.text.trim();
     if (value.isEmpty && _document == null) return;
     setState(() {
@@ -149,6 +256,25 @@ class _DirectoryListState extends State<_DirectoryList> {
       _document = null;
       _composer.clear();
     });
+    final persist = widget.persistDraft;
+    if (persist == null || value.isEmpty) return;
+    final saved = await persist(value);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          saved
+              ? _t(
+                  'Draft saved on this device.',
+                  'پیش‌نویس روی همین دستگاه ذخیره شد.',
+                )
+              : _t(
+                  'Draft kept for this session.',
+                  'پیش‌نویس تا بستن برنامه نگه داشته شد.',
+                ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -159,9 +285,36 @@ class _DirectoryListState extends State<_DirectoryList> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
+        actions: [
+          IconButton(
+            tooltip: _t('Chat background', 'پس‌زمینهٔ گفت‌وگو'),
+            onPressed: _chooseWallpaper,
+            icon: const Icon(Icons.wallpaper_outlined),
+          ),
+          if (widget.shareDraft case final share?)
+            PopupMenuButton<bool>(
+              tooltip: _t('More options', 'گزینه‌های بیشتر'),
+              onSelected: (_) {
+                final current = _composer.text.trim();
+                share(
+                  current.isEmpty
+                      ? (widget.drafts.lastOrNull?.text ?? '')
+                      : current,
+                );
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: true,
+                  child: Text(
+                    _t('Share a support draft', 'اشتراک پیش‌نویس پشتیبانی'),
+                  ),
+                ),
+              ],
+            ),
+        ],
         title: Row(
           children: [
-            CircleAvatar(child: Icon(widget.category.icon, size: 20)),
+            _RoleAvatar(widget.category),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -178,10 +331,14 @@ class _DirectoryListState extends State<_DirectoryList> {
         children: [
           Expanded(
             child: DecoratedBox(
-              decoration: BoxDecoration(color: colors.surfaceContainerLow),
+              decoration: BoxDecoration(
+                color: _wallpaperColor(colors, widget.category),
+              ),
               child: CustomPaint(
                 painter: _ConversationPattern(
-                  colors.primary.withValues(alpha: 0.12),
+                  widget.category,
+                  _wallpaper,
+                  colors,
                 ),
                 child: Column(
                   children: [
@@ -394,22 +551,76 @@ class _DocumentLabel extends StatelessWidget {
   );
 }
 
-class _ConversationPattern extends CustomPainter {
-  const _ConversationPattern(this.color);
+Color _wallpaperColor(ColorScheme colors, CareDirectoryCategory category) =>
+    Color.alphaBlend(
+      category.tint.withValues(
+        alpha: colors.brightness == Brightness.dark ? 0.12 : 0.09,
+      ),
+      colors.surface,
+    );
 
-  final Color color;
+class _WallpaperSwatch extends StatelessWidget {
+  const _WallpaperSwatch(this.category, this.wallpaper);
+  final CareDirectoryCategory category;
+  final _Wallpaper wallpaper;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: ColoredBox(
+        color: _wallpaperColor(colors, category),
+        child: CustomPaint(
+          size: const Size(42, 36),
+          painter: _ConversationPattern(category, wallpaper, colors),
+        ),
+      ),
+    );
+  }
+}
+
+class _ConversationPattern extends CustomPainter {
+  const _ConversationPattern(this.category, this.wallpaper, this.colors);
+
+  final CareDirectoryCategory category;
+  final _Wallpaper wallpaper;
+  final ColorScheme colors;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    for (double y = 16; y < size.height; y += 24) {
-      for (double x = 12; x < size.width; x += 24) {
-        canvas.drawCircle(Offset(x, y), 1.15, paint);
+    if (wallpaper == _Wallpaper.plain) return;
+    final dark = colors.brightness == Brightness.dark;
+    final tint = Color.lerp(category.tint, colors.onSurface, dark ? 0.3 : 0.1)!;
+    final icon = category.icon;
+    final glyph = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(icon.codePoint),
+        style: TextStyle(
+          fontFamily: icon.fontFamily,
+          package: icon.fontPackage,
+          fontSize: 17,
+          color: tint.withValues(
+            alpha: wallpaper == _Wallpaper.soft ? 0.12 : 0.24,
+          ),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final dot = Paint()..color = tint.withValues(alpha: 0.12);
+    for (double y = 9; y < size.height; y += 54) {
+      final stagger = ((y - 9) ~/ 54).isOdd ? 28.0 : 0.0;
+      for (double x = 11 + stagger; x < size.width; x += 56) {
+        glyph.paint(canvas, Offset(x, y));
+        canvas.drawCircle(Offset(x + 30, y + 23), 1.1, dot);
       }
     }
+    glyph.dispose();
   }
 
   @override
   bool shouldRepaint(_ConversationPattern oldDelegate) =>
-      color != oldDelegate.color;
+      category != oldDelegate.category ||
+      wallpaper != oldDelegate.wallpaper ||
+      colors != oldDelegate.colors;
 }

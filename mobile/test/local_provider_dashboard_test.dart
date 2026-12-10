@@ -67,4 +67,36 @@ void main() {
     expect(find.text('example.pdf'), findsOneWidget);
     expect(find.byTooltip('حذف سند'), findsNothing);
   });
+
+  testWidgets('Chat backgrounds are saved independently by role', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'local.profile': '{"name":"آزمون","role":"physician"}',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(LocalAccountApp(prefs: prefs));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('گفت‌وگو'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('داروسازان'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('پس‌زمینهٔ گفت‌وگو'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('رنگ یکدست'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('chat.wallpaper.pharmacists'), 'plain');
+    expect(prefs.getString('chat.wallpaper.support'), isNull);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تماس با پشتیبانی'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('پیوست سند'), findsOneWidget);
+    await tester.tap(find.byTooltip('پس‌زمینهٔ گفت‌وگو'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('طرح کم‌رنگ'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('chat.wallpaper.support'), 'soft');
+    expect(prefs.getString('chat.wallpaper.pharmacists'), 'plain');
+  });
 }

@@ -373,7 +373,7 @@ ThemeData buildTheme(
     navigationBarTheme: NavigationBarThemeData(
       elevation: 3,
       backgroundColor: c.surface,
-      shadowColor: Colors.black.withValues(alpha: 0.45),
+      shadowColor: Colors.black.withValues(alpha: 0.22),
       surfaceTintColor: Colors.transparent,
       indicatorColor: c.primaryContainer,
     ),
@@ -388,17 +388,20 @@ ThemeData buildTheme(
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: c.surfaceElevated,
-      elevation: 8,
-      shadowColor: Colors.black.withValues(alpha: 0.45),
+      elevation: 5,
+      shadowColor: Colors.black.withValues(alpha: 0.22),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.surfaceElevated,
-      elevation: 8,
-      shadowColor: Colors.black.withValues(alpha: 0.45),
+      elevation: 5,
+      shadowColor: Colors.black.withValues(alpha: 0.22),
       surfaceTintColor: Colors.transparent,
-      modalBarrierColor: Colors.black.withValues(alpha: 0.45),
+      modalBarrierColor: Colors.black.withValues(alpha: 0.35),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -406,10 +409,34 @@ ThemeData buildTheme(
         backgroundColor: androidAppearance && palette == AppPalette.sage
             ? const Color(0xFFB4432E)
             : null,
-        elevation: 2.5,
-        shadowColor: c.primary.withValues(alpha: 0.45),
+        elevation: 1.5,
+        shadowColor: c.scrim.withValues(alpha: 0.24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ButtonStyle(
+        elevation: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return 0.0;
+          return states.contains(WidgetState.pressed) ? 0.5 : 2.0;
+        }),
+        shadowColor: WidgetStatePropertyAll(c.scrim.withValues(alpha: 0.2)),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        backgroundColor: c.surface,
+        shadowColor: c.scrim.withValues(alpha: 0.16),
+        elevation: 1,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: c.surfaceElevated,
+      elevation: 4,
+      shadowColor: c.scrim.withValues(alpha: 0.18),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,

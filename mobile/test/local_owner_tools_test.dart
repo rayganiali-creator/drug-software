@@ -85,7 +85,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'یک پیشنهاد');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('ذخیرهٔ پیش‌نویس'));
+      await tester.tap(find.byTooltip('نگه‌داشتن پیش‌نویس'));
       await tester.pumpAndSettle();
       expect(prefs.getString('local.support.draft'), 'یک پیشنهاد');
       expect(find.text('پیش‌نویس روی همین دستگاه ذخیره شد.'), findsOneWidget);

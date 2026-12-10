@@ -4,9 +4,7 @@ import 'package:flutter/services.dart';
 import '../design/theme.dart';
 import '../design/tokens.g.dart';
 
-/// A raised 3D surface: lit top edge, thick bottom lip, ambient shadow and a
-/// soft neon halo. It sinks under the finger when tapped, which is the press
-/// feedback used by every card, button and option in the app.
+/// A lightly raised surface that settles under the finger when pressed.
 class Press3D extends StatefulWidget {
   const Press3D({
     super.key,
@@ -51,10 +49,10 @@ class _Press3DState extends State<Press3D> {
     final c = context.colors;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final base = widget.baseColor ?? c.surface;
-    final top = Color.lerp(base, Colors.white, dark ? 0.11 : 0.55)!;
-    final bottom = Color.lerp(base, Colors.black, dark ? 0.22 : 0.03)!;
-    final lip = Color.lerp(base, Colors.black, dark ? 0.48 : 0.18)!;
-    final depth = widget.depth;
+    final top = Color.lerp(base, Colors.white, dark ? 0.045 : 0.14)!;
+    final bottom = Color.lerp(base, Colors.black, dark ? 0.075 : 0.025)!;
+    final lip = Color.lerp(base, Colors.black, dark ? 0.22 : 0.12)!;
+    final depth = widget.depth * 0.45;
     final flat = widget.flat;
     final neon = widget.neon;
 
@@ -83,7 +81,7 @@ class _Press3DState extends State<Press3D> {
           padding: widget.padding,
           transform: Matrix4.identity()
             ..translate(0.0, _pressed ? depth * 0.8 : 0.0)
-            ..scale(_pressed ? 0.985 : 1.0),
+            ..scale(_pressed ? 0.993 : 1.0),
           decoration: flat
               ? BoxDecoration(
                   borderRadius: BorderRadius.circular(widget.radius),
@@ -97,7 +95,7 @@ class _Press3DState extends State<Press3D> {
                   ),
                   borderRadius: BorderRadius.circular(widget.radius),
                   boxShadow: [
-                    // the thick bottom lip that makes the surface feel solid
+                    // a narrow lower edge
                     BoxShadow(
                       color: lip,
                       offset: Offset(0, _pressed ? 1 : depth),
@@ -106,19 +104,19 @@ class _Press3DState extends State<Press3D> {
                     // ambient shadow on the page
                     BoxShadow(
                       color: dark
-                          ? Colors.black.withValues(alpha: 0.55)
-                          : c.textPrimary.withValues(alpha: 0.16),
-                      offset: Offset(0, _pressed ? depth + 2 : depth + 9),
-                      blurRadius: _pressed ? 8 : 22,
+                          ? Colors.black.withValues(alpha: 0.24)
+                          : c.textPrimary.withValues(alpha: 0.085),
+                      offset: Offset(0, _pressed ? depth + 2 : depth + 3),
+                      blurRadius: _pressed ? 4 : 10,
                       spreadRadius: -2,
                     ),
                     if (neon != null)
                       BoxShadow(
                         color: neon.withValues(
-                          alpha: widget.neonStrength * (_pressed ? 0.7 : 1.0),
+                          alpha: widget.neonStrength * (_pressed ? 0.12 : 0.2),
                         ),
                         offset: const Offset(0, 2),
-                        blurRadius: _pressed ? 10 : 18,
+                        blurRadius: _pressed ? 5 : 9,
                         spreadRadius: -3,
                       ),
                   ],
@@ -131,7 +129,7 @@ class _Press3DState extends State<Press3D> {
                   border: Border.all(
                     color: dark
                         ? Colors.white.withValues(alpha: 0.10)
-                        : Colors.white.withValues(alpha: 0.85),
+                        : Colors.white.withValues(alpha: 0.43),
                   ),
                 ),
           child: ClipRRect(

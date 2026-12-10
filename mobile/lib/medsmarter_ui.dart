@@ -276,8 +276,8 @@ class MedSmarterTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          elevation: 2.5,
-          shadowColor: ext.primary.withOpacity(0.45),
+          elevation: 1.5,
+          shadowColor: Colors.black.withValues(alpha: 0.22),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
@@ -591,10 +591,10 @@ class DirectionalText extends StatelessWidget {
   }
 }
 
-/// پالت گرادیان برای آیکون‌های شیشه‌ای سه‌بعدی
+/// Muted color options for icon backgrounds.
 enum Icon3DStyle { teal, cyan, mint, amber, coral, navy }
 
-/// آیکون مربعی-گرد نرم‌سه‌بعدی با درخشش شیشه‌ای بالا (Glossy Soft-3D Squircle)
+/// A compact icon with a tinted background.
 class Soft3DIconBox extends StatelessWidget {
   const Soft3DIconBox({
     super.key,
@@ -611,87 +611,36 @@ class Soft3DIconBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<Color> gradient;
-    final Color shadowColor;
-
-    switch (style) {
-      case Icon3DStyle.teal:
-        gradient = const [Color(0xFF16A38A), Color(0xFF096353)];
-        shadowColor = const Color(0x520B7A66);
-        break;
-      case Icon3DStyle.cyan:
-        gradient = const [Color(0xFF2BB4F6), Color(0xFF0D7BB8)];
-        shadowColor = const Color(0x4D179CDE);
-        break;
-      case Icon3DStyle.mint:
-        gradient = const [Color(0xFF27D9B4), Color(0xFF0E967B)];
-        shadowColor = const Color(0x4D14B89A);
-        break;
-      case Icon3DStyle.amber:
-        gradient = const [Color(0xFFFFB02E), Color(0xFFD47300)];
-        shadowColor = const Color(0x4DE68A00);
-        break;
-      case Icon3DStyle.coral:
-        gradient = const [Color(0xFFFF6464), Color(0xFFC42B2B)];
-        shadowColor = const Color(0x4DD63E3E);
-        break;
-      case Icon3DStyle.navy:
-        gradient = const [Color(0xFF43627D), Color(0xFF1F3244)];
-        shadowColor = const Color(0x471F3244);
-        break;
-    }
-
+    final base = switch (style) {
+      Icon3DStyle.teal => const Color(0xFF176F66),
+      Icon3DStyle.cyan => const Color(0xFF286B89),
+      Icon3DStyle.mint => const Color(0xFF367A69),
+      Icon3DStyle.amber => const Color(0xFF895B26),
+      Icon3DStyle.coral => const Color(0xFF9A494C),
+      Icon3DStyle.navy => const Color(0xFF425773),
+    };
     return Container(
       width: size,
       height: size,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: gradient,
-        ),
+        color: base,
         borderRadius: BorderRadius.circular(borderRadius),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
         boxShadow: [
           BoxShadow(
-            color: shadowColor,
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: base.withValues(alpha: 0.18),
+            blurRadius: 5,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Stack(
-        children: [
-          // بازتاب نور شیشه‌ای نیمه بالایی
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: size * 0.46,
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(borderRadius),
-                ),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.white.withOpacity(0.36),
-                    Colors.white.withOpacity(0.02),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Center(child: child),
-        ],
-      ),
+      child: child,
     );
   }
 }
 
-/// سطح برجستهٔ سه‌بعدی با لبهٔ ضخیم، بازتاب نور و سایهٔ محیطی.
-/// برای کارت‌ها، ردیف‌ها و گزینه‌های صفحهٔ خانه استفاده می‌شود.
+/// A lightly raised surface used for cards and options.
 class Raised3D extends StatefulWidget {
   const Raised3D({
     super.key,
@@ -728,13 +677,13 @@ class _Raised3DState extends State<Raised3D> {
     final c = context.msColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final base = widget.baseColor ?? c.surface;
-    final top = Color.lerp(base, Colors.white, isDark ? 0.10 : 0.62)!;
-    final bottom = Color.lerp(base, Colors.black, isDark ? 0.18 : 0.03)!;
-    final lip = Color.lerp(base, Colors.black, isDark ? 0.45 : 0.15)!;
+    final top = Color.lerp(base, Colors.white, isDark ? 0.045 : 0.14)!;
+    final bottom = Color.lerp(base, Colors.black, isDark ? 0.075 : 0.025)!;
+    final lip = Color.lerp(base, Colors.black, isDark ? 0.22 : 0.10)!;
     final ambient = isDark
-        ? Colors.black.withOpacity(0.55)
-        : c.navy.withOpacity(0.18);
-    final depth = widget.depth;
+        ? Colors.black.withValues(alpha: 0.24)
+        : c.navy.withValues(alpha: 0.09);
+    final depth = widget.depth * 0.45;
 
     final surface = AnimatedContainer(
       duration: const Duration(milliseconds: 110),
@@ -754,7 +703,7 @@ class _Raised3DState extends State<Raised3D> {
         border: Border.all(
           color: isDark
               ? Colors.white.withOpacity(0.10)
-              : Colors.white.withOpacity(0.85),
+              : Colors.white.withValues(alpha: 0.43),
         ),
         boxShadow: [
           BoxShadow(
@@ -764,15 +713,15 @@ class _Raised3DState extends State<Raised3D> {
           ),
           BoxShadow(
             color: ambient,
-            offset: Offset(0, _pressed ? depth + 2 : depth + 8),
-            blurRadius: _pressed ? 8 : 20,
+            offset: Offset(0, _pressed ? depth + 2 : depth + 3),
+            blurRadius: _pressed ? 4 : 10,
             spreadRadius: -2,
           ),
           // هالهٔ نئونی بسیار ملایم تا سطح روی پس‌زمینهٔ dim جدا دیده شود
           BoxShadow(
-            color: (widget.neon ?? bottom).withOpacity(_pressed ? 0.18 : 0.26),
+            color: (widget.neon ?? bottom).withOpacity(_pressed ? 0.045 : 0.075),
             offset: const Offset(0, 2),
-            blurRadius: 18,
+            blurRadius: 8,
             spreadRadius: -4,
           ),
         ],
@@ -1050,7 +999,7 @@ class _PuffyButtonState extends State<PuffyButton> {
       grad = [c.coralTop, c.coralBottom];
       fg = Colors.white;
       lipColor = const Color(0xFF8F1E1E);
-      shadowColor = c.coral.withOpacity(0.4);
+      shadowColor = c.coral.withValues(alpha: 0.15);
     } else if (widget.isSoftMint) {
       grad = isDark
           ? [const Color(0xFF254A46), const Color(0xFF193633)]
@@ -1062,7 +1011,7 @@ class _PuffyButtonState extends State<PuffyButton> {
       grad = [c.primaryTop, c.primaryBottom];
       fg = c.onPrimary;
       lipColor = const Color(0xFF06473B);
-      shadowColor = c.primary.withOpacity(0.42);
+      shadowColor = c.primary.withValues(alpha: 0.16);
     }
 
     final height = widget.compact ? 36.0 : 50.0;
@@ -1101,19 +1050,19 @@ class _PuffyButtonState extends State<PuffyButton> {
           boxShadow: [
             BoxShadow(
               color: lipColor,
-              offset: Offset(0, _pressed ? 1 : 3),
+              offset: Offset(0, _pressed ? 0.5 : 1.5),
               blurRadius: 0,
             ),
             BoxShadow(
               color: shadowColor,
-              offset: Offset(0, _pressed ? 3 : 8),
-              blurRadius: _pressed ? 6 : 16,
+              offset: Offset(0, _pressed ? 2 : 4),
+              blurRadius: _pressed ? 4 : 9,
             ),
             // هالهٔ نئونی ملایم تا دکمه در تاریکی زنده دیده شود
             BoxShadow(
-              color: grad.first.withOpacity(_pressed ? 0.22 : 0.32),
+              color: grad.first.withOpacity(_pressed ? 0.05 : 0.08),
               offset: const Offset(0, 1),
-              blurRadius: _pressed ? 10 : 18,
+              blurRadius: _pressed ? 4 : 8,
               spreadRadius: -3,
             ),
           ],

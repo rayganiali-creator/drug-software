@@ -109,6 +109,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       _role == _Role.physician || _role == _Role.pharmacist;
   bool get _hasPatientWorkspace => _professional || _role == _Role.industry;
   final _localCareDrafts = <CareDirectoryCategory, List<CareDraft>>{};
+  final _ownerCareDrafts = <CareDirectoryCategory, List<CareDraft>>{};
 
   static const _reminderPrefix = 'local.reminder.';
   int _tab = 0;
@@ -239,6 +240,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         _selectedRegistrationRole = null;
         _reportDrafts.clear();
         _localCareDrafts.clear();
+        _ownerCareDrafts.clear();
         _role = null;
         _isAdmin = false;
         _affiliation = '';
@@ -631,6 +633,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     );
     if (_palette == AppPalette.teal) {
       return provided.copyWith(
+        elevatedButtonTheme: shared.elevatedButtonTheme,
+        outlinedButtonTheme: shared.outlinedButtonTheme,
+        popupMenuTheme: shared.popupMenuTheme,
+        dialogTheme: shared.dialogTheme,
+        bottomSheetTheme: shared.bottomSheetTheme,
         extensions: [
           ...provided.extensions.values,
           ...shared.extensions.values,
@@ -841,6 +848,21 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 _t('Server and assistant', 'اتصال سرور و دستیار'),
                 () => _openAssistantConnection(context),
               ),
+              _workspaceLink(
+                context,
+                Icons.forum_outlined,
+                _t('Staff conversations', 'گفت‌وگوهای مدیر و پشتیبانی'),
+                () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => LocalCareDirectory(
+                      categories: CareDirectoryCategory.values,
+                      english: _english,
+                      prefs: widget.prefs,
+                      drafts: _ownerCareDrafts,
+                    ),
+                  ),
+                ),
+              ),
               OutlinedButton(
                 onPressed: () {
                   setState(() => _isAdmin = false);
@@ -885,7 +907,27 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   }
 
   void _openSupport(BuildContext context) => Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (_) => SupportDraftScreen(prefs: widget.prefs)),
+    MaterialPageRoute(
+      builder: (context) => LocalCareChat(
+        category: CareDirectoryCategory.support,
+        english: _english,
+        prefs: widget.prefs,
+        drafts: _localCareDrafts.putIfAbsent(CareDirectoryCategory.support, () => []),
+        initialText: _localCareDrafts[CareDirectoryCategory.support]!.isEmpty
+            ? widget.prefs?.getString(supportDraftKey)
+            : null,
+        persistDraft: (text) async =>
+            await widget.prefs?.setString(supportDraftKey, text) ?? false,
+        shareDraft: (text) => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => SupportDraftScreen(
+              prefs: widget.prefs,
+              initialText: text.isEmpty ? null : text,
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 
   void _noticeUnavailable(BuildContext context, String message) {
@@ -1004,6 +1046,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     categories: _careCategories,
     english: _english,
     openSupport: () => _openSupport(context),
+    prefs: widget.prefs,
     drafts: _localCareDrafts,
   );
 
