@@ -1861,6 +1861,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           '$_name · ${_t(_role!.en, _role!.fa)}',
         ),
         const SizedBox(height: 12),
+        _workspaceLink(
+          context,
+          Icons.support_agent_rounded,
+          _t('Contact support', 'تماس با پشتیبانی'),
+          () => _openSupport(context),
+        ),
         _accountSection(
           context,
           _t('Profile and preferences', 'پروفایل و تنظیمات'),
@@ -1923,12 +1929,6 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               _suppliedFollowUp,
             ),
           ),
-        _workspaceLink(
-          context,
-          Icons.support_agent_rounded,
-          _t('Contact support', 'تماس با پشتیبانی'),
-          () => _openSupport(context),
-        ),
         if (_useSupplied)
           _workspaceLink(
             context,
