@@ -37,36 +37,51 @@ class _SharingScreenState extends State<SharingScreen> {
       subtitle: context.t('rec.share.sub'),
       screenIcon: Icons.verified_user_outlined,
       children: [
-        RecordsLoader<List<Json>>(
-          key: ValueKey('care$_gen'),
-          load: api.care,
-          builder: (context, rows, _) => RecSection(
-            title: context.t('rec.care.title'),
-            subtitle: context.t('rec.care.twoSided'),
-            child: rows.isEmpty
-                ? Text(context.t('rec.care.empty'), style: context.text.bodySmall)
-                : Column(
-                    children: [
-                      for (final r in rows) _CareRow(row: r, onChanged: _refresh),
-                    ],
-                  ),
+        if (api.selfId == null)
+          RecordsErrorPanel(
+            const RecordsException(RecordsErrorKind.notConnected),
+            _refresh,
+          )
+        else ...[
+          RecordsLoader<List<Json>>(
+            key: ValueKey('care$_gen'),
+            load: api.care,
+            builder: (context, rows, _) => RecSection(
+              title: context.t('rec.care.title'),
+              subtitle: context.t('rec.care.twoSided'),
+              child: rows.isEmpty
+                  ? Text(
+                      context.t('rec.care.empty'),
+                      style: context.text.bodySmall,
+                    )
+                  : Column(
+                      children: [
+                        for (final r in rows)
+                          _CareRow(row: r, onChanged: _refresh),
+                      ],
+                    ),
+            ),
           ),
-        ),
-        RecordsLoader<List<Json>>(
-          key: ValueKey('consents$_gen'),
-          load: api.consents,
-          builder: (context, rows, _) => RecSection(
-            title: context.t('rec.consent.title'),
-            subtitle: context.t('rec.consent.sub'),
-            child: rows.isEmpty
-                ? Text(context.t('rec.consent.empty'), style: context.text.bodySmall)
-                : Column(
-                    children: [
-                      for (final r in rows) _ConsentRow(row: r, onChanged: _refresh),
-                    ],
-                  ),
+          RecordsLoader<List<Json>>(
+            key: ValueKey('consents$_gen'),
+            load: api.consents,
+            builder: (context, rows, _) => RecSection(
+              title: context.t('rec.consent.title'),
+              subtitle: context.t('rec.consent.sub'),
+              child: rows.isEmpty
+                  ? Text(
+                      context.t('rec.consent.empty'),
+                      style: context.text.bodySmall,
+                    )
+                  : Column(
+                      children: [
+                        for (final r in rows)
+                          _ConsentRow(row: r, onChanged: _refresh),
+                      ],
+                    ),
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -86,18 +101,27 @@ class _CareRowState extends State<_CareRow> with ActionRunner {
     final rel = widget.row['relationship'] as Json;
     final status = '${rel['status']}';
     final api = context.app.records;
-    Widget btn(String label, String action, [ButtonVariant v = ButtonVariant.secondary]) =>
-        AppButton(
-          label: label,
-          size: ButtonSize.sm,
-          variant: v,
-          onPressed: busy ? null : () => act(() => api.careAction('${rel['id']}', action), widget.onChanged),
-        );
+    Widget btn(
+      String label,
+      String action, [
+      ButtonVariant v = ButtonVariant.secondary,
+    ]) => AppButton(
+      label: label,
+      size: ButtonSize.sm,
+      variant: v,
+      onPressed: busy
+          ? null
+          : () => act(
+              () => api.careAction('${rel['id']}', action),
+              widget.onChanged,
+            ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AppListTile(
-          title: '${widget.row['providerName'] ?? context.t('rec.care.organization')}',
+          title:
+              '${widget.row['providerName'] ?? context.t('rec.care.organization')}',
           meta: context.t('rec.care.kind.${rel['kind']}'),
           trailing: AppBadge(
             text: context.t('rec.care.status.$status'),
@@ -110,11 +134,16 @@ class _CareRowState extends State<_CareRow> with ActionRunner {
             spacing: Space.s2,
             children: [
               if (status == 'PendingPatient') ...[
-                btn(context.t('rec.care.accept'), 'accept', ButtonVariant.primary),
+                btn(
+                  context.t('rec.care.accept'),
+                  'accept',
+                  ButtonVariant.primary,
+                ),
                 btn(context.t('rec.care.decline'), 'decline'),
               ],
               if (status == 'Active') btn(context.t('rec.care.end'), 'end'),
-              if (status == 'PendingProvider') btn(context.t('rec.care.withdraw'), 'end'),
+              if (status == 'PendingProvider')
+                btn(context.t('rec.care.withdraw'), 'end'),
             ],
           ),
         ),
@@ -143,9 +172,13 @@ class _ConsentRowState extends State<_ConsentRow> with ActionRunner {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AppListTile(
-          title: context.t('rec.purpose.${c['purpose']}') + (who == null ? '' : ' · $who'),
+          title:
+              context.t('rec.purpose.${c['purpose']}') +
+              (who == null ? '' : ' · $who'),
           meta: [
-            (c['scope'] as List? ?? []).map((s) => context.t('rec.scope.$s')).join('، '),
+            (c['scope'] as List? ?? [])
+                .map((s) => context.t('rec.scope.$s'))
+                .join('، '),
             if (until != null)
               context.t('rec.consent.until', {'date': context.fmt.date(until)}),
           ].where((s) => s.isNotEmpty).join(' · '),

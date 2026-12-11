@@ -1,3 +1,4 @@
+import 'components/glass_surface.dart';
 // مسیر پیشنهادی: mobile/lib/medsmarter_ui.dart
 // شامل: تم روشن و حالت شب تلگرامی، مدل‌ها، آیکون‌های اختصاصی اشکال دارویی (قرص، کپسول، شربت، آمپول، قطره، اسپری، پماد)،
 // دکمه‌های بالشتی سه‌بعدی (Puffy 3D Buttons)، تمام صفحه‌های اپ با پارامتر و callback، و فایل پیش‌نمایش اختیاری در انتها.
@@ -676,61 +677,18 @@ class _Raised3DState extends State<Raised3D> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.msColors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final base = widget.baseColor ?? c.surface.withValues(alpha: 0.86);
-    final top = Color.lerp(base, Colors.white, isDark ? 0.045 : 0.14)!;
-    final bottom = Color.lerp(base, Colors.black, isDark ? 0.075 : 0.025)!;
-    final lip = Color.lerp(base, Colors.black, isDark ? 0.22 : 0.10)!;
-    final ambient = isDark
-        ? Colors.black.withValues(alpha: 0.24)
-        : c.navy.withValues(alpha: 0.09);
-    final depth = widget.depth * 0.45;
-
+    final depth = widget.depth * 0.18;
     final surface = AnimatedContainer(
-      duration: const Duration(milliseconds: 110),
-      curve: Curves.easeOutCubic,
-      padding: widget.padding,
-      transform: Matrix4.identity()
-        ..translate(0.0, _pressed ? depth : 0.0)
-        ..scale(_pressed ? 0.992 : 1.0),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [top, base, bottom],
-          stops: const [0.0, 0.58, 1.0],
-        ),
-        borderRadius: BorderRadius.circular(widget.borderRadius),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withOpacity(0.10)
-              : Colors.white.withValues(alpha: 0.43),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: lip,
-            offset: Offset(0, _pressed ? 1 : depth),
-            blurRadius: 0,
-          ),
-          BoxShadow(
-            color: ambient,
-            offset: Offset(0, _pressed ? depth + 2 : depth + 3),
-            blurRadius: _pressed ? 4 : 10,
-            spreadRadius: -2,
-          ),
-          // هالهٔ نئونی بسیار ملایم تا سطح روی پس‌زمینهٔ dim جدا دیده شود
-          BoxShadow(
-            color: (widget.neon ?? bottom).withOpacity(
-              _pressed ? 0.045 : 0.075,
-            ),
-            offset: const Offset(0, 2),
-            blurRadius: 8,
-            spreadRadius: -4,
-          ),
-        ],
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 110),
+      transform: Matrix4.translationValues(0, _pressed ? depth : 0, 0),
+      child: GlassSurface(
+        color: widget.baseColor,
+        radius: widget.borderRadius,
+        padding: widget.padding,
+        child: widget.child,
       ),
-      child: widget.child,
     );
 
     final body = widget.onTap == null
@@ -1051,13 +1009,13 @@ class _PuffyButtonState extends State<PuffyButton> {
           ),
           borderRadius: BorderRadius.circular(radius),
           border: Border.all(
-            color: Colors.white.withOpacity(isDark ? 0.14 : 0.55),
+            color: Colors.white.withOpacity(isDark ? 0.14 : 0.24),
             width: 1,
           ),
           boxShadow: [
             BoxShadow(
               color: lipColor,
-              offset: Offset(0, _pressed ? 0.5 : 1.5),
+              offset: Offset(0, _pressed ? 0.25 : 0.7),
               blurRadius: 0,
             ),
             BoxShadow(
@@ -1159,21 +1117,9 @@ class TelegramSectionBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.msColors;
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: backgroundColor ?? c.surface.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: c.divider),
-        boxShadow: [
-          BoxShadow(
-            color: c.blockShadow,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
+    return GlassSurface(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      color: backgroundColor,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: List.generate(children.length, (i) {
@@ -1961,38 +1907,11 @@ class _GlassDoseCard extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     final text = theme.textTheme;
     final artColor = dark ? const Color(0xFFDCD4FF) : colors.primary;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(14, 6, 14, 6),
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: artColor.withValues(alpha: dark ? 0.28 : 0.24),
-        ),
-        gradient: LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [
-            Color.alphaBlend(
-              (dark ? const Color(0xFF6560A4) : const Color(0xFFFFC195))
-                  .withValues(alpha: 0.24),
-              colors.surface.withValues(alpha: 0.94),
-            ),
-            Color.alphaBlend(
-              (dark ? const Color(0xFF474382) : const Color(0xFFF19B83))
-                  .withValues(alpha: 0.28),
-              colors.surface.withValues(alpha: 0.95),
-            ),
-          ],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: colors.shadow.withValues(alpha: dark ? 0.3 : 0.13),
-            blurRadius: 18,
-            offset: const Offset(0, 7),
-          ),
-        ],
-      ),
+    return GlassSurface(
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      padding: const EdgeInsets.all(20),
+      color: Color.lerp(colors.surface, colors.primaryContainer, .35),
+      radius: 26,
       child: Row(
         children: [
           Expanded(
@@ -2812,7 +2731,7 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: c.chatBg,
+        backgroundColor: Colors.transparent,
         appBar: AppBar(
           actions: [
             if (widget.onOpenHistory != null)
@@ -2873,13 +2792,9 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
         body: widget.connectionState == AssistantConnectionState.disconnected
             ? Center(
                 child: SingleChildScrollView(
-                  child: Container(
+                  child: GlassSurface(
                     margin: const EdgeInsets.all(22),
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      color: c.surface,
-                      borderRadius: BorderRadius.circular(24),
-                    ),
+                    padding: const EdgeInsets.all(24),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -2887,13 +2802,10 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
                           style: Icon3DStyle.coral,
                           size: 52,
                           borderRadius: 18,
-                          child: Text(
-                            '!',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w900,
-                            ),
+                          child: Icon(
+                            Icons.cloud_off_outlined,
+                            color: Colors.white,
+                            size: 24,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -3334,7 +3246,7 @@ class _CareTeamChatDetailScreenState extends State<CareTeamChatDetailScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: c.chatBg,
+        backgroundColor: Colors.transparent,
         appBar: AppBar(
           leading: Padding(
             padding: const EdgeInsets.all(8),

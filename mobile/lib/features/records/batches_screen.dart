@@ -42,49 +42,58 @@ class _BatchesScreenState extends State<BatchesScreen> {
       subtitle: context.t('rec.batch.sub'),
       screenIcon: Icons.inventory_2_outlined,
       children: [
-        RecordsLoader<List<Json>>(
-          key: ValueKey('products$_gen'),
-          load: api.products,
-          builder: (context, products, _) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              RecSection(
-                title: context.t('rec.batch.list'),
-                child: products.isEmpty
-                    ? EmptyState(
-                        icon: 'box',
-                        title: context.t('rec.batch.empty'),
-                        body: context.t('rec.batch.emptyBody'),
-                      )
-                    : Column(
-                        children: [for (final p in products) _ProductRow(p: p)],
-                      ),
-              ),
-              _AddProduct(onAdded: _refresh),
-              _NewReport(products: products, onCreated: _refresh),
-            ],
+        if (api.selfId == null)
+          RecordsErrorPanel(
+            const RecordsException(RecordsErrorKind.notConnected),
+            _refresh,
+          )
+        else ...[
+          RecordsLoader<List<Json>>(
+            key: ValueKey('products$_gen'),
+            load: api.products,
+            builder: (context, products, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                RecSection(
+                  title: context.t('rec.batch.list'),
+                  child: products.isEmpty
+                      ? EmptyState(
+                          icon: 'box',
+                          title: context.t('rec.batch.empty'),
+                          body: context.t('rec.batch.emptyBody'),
+                        )
+                      : Column(
+                          children: [
+                            for (final p in products) _ProductRow(p: p),
+                          ],
+                        ),
+                ),
+                _AddProduct(onAdded: _refresh),
+                _NewReport(products: products, onCreated: _refresh),
+              ],
+            ),
           ),
-        ),
-        RecordsLoader<List<Json>>(
-          key: ValueKey('reports$_gen'),
-          load: api.reports,
-          builder: (context, reports, _) => RecSection(
-            title: context.t('rec.rep.list'),
-            subtitle: context.t('rec.rep.sub'),
-            child: reports.isEmpty
-                ? EmptyState(
-                    icon: 'fileText',
-                    title: context.t('rec.rep.empty'),
-                    body: context.t('rec.rep.emptyBody'),
-                  )
-                : Column(
-                    children: [
-                      for (final r in reports)
-                        _ReportRow(r: r, onChanged: _refresh),
-                    ],
-                  ),
+          RecordsLoader<List<Json>>(
+            key: ValueKey('reports$_gen'),
+            load: api.reports,
+            builder: (context, reports, _) => RecSection(
+              title: context.t('rec.rep.list'),
+              subtitle: context.t('rec.rep.sub'),
+              child: reports.isEmpty
+                  ? EmptyState(
+                      icon: 'fileText',
+                      title: context.t('rec.rep.empty'),
+                      body: context.t('rec.rep.emptyBody'),
+                    )
+                  : Column(
+                      children: [
+                        for (final r in reports)
+                          _ReportRow(r: r, onChanged: _refresh),
+                      ],
+                    ),
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -119,7 +128,9 @@ class _ProductRow extends StatelessWidget {
         ),
         for (final f in findings)
           Padding(
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: Space.s4),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: Space.s4,
+            ),
             child: Text(
               '• ${_finding(context, f)}',
               style: context.text.caption,
@@ -162,7 +173,10 @@ class _AddProductState extends State<_AddProduct> with ActionRunner {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppTextField(label: context.t('rec.batch.typedName'), controller: _name),
+        AppTextField(
+          label: context.t('rec.batch.typedName'),
+          controller: _name,
+        ),
         const SizedBox(height: Space.s3),
         AppTextField(label: context.t('rec.batch.number'), controller: _batch),
         const SizedBox(height: Space.s3),
@@ -303,7 +317,9 @@ class _NewReportState extends State<_NewReport> with ActionRunner {
                 productRecordId: selected,
                 issueType: _issue,
                 severity: _severity,
-                description: _text.text.trim().isEmpty ? null : _text.text.trim(),
+                description: _text.text.trim().isEmpty
+                    ? null
+                    : _text.text.trim(),
               ),
               () {
                 _text.clear();
@@ -345,13 +361,23 @@ class _ReportRowState extends State<_ReportRow> with ActionRunner {
         ),
         if (r['isMockDelivery'] == true)
           Padding(
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: Space.s4),
-            child: Text(context.t('rec.rep.mockDelivery'), style: context.text.caption),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: Space.s4,
+            ),
+            child: Text(
+              context.t('rec.rep.mockDelivery'),
+              style: context.text.caption,
+            ),
           ),
         if (r['reviewRequired'] == true && status == 'PendingConsentOrReview')
           Padding(
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: Space.s4),
-            child: Text(context.t('rec.rep.needsReview'), style: context.text.caption),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: Space.s4,
+            ),
+            child: Text(
+              context.t('rec.rep.needsReview'),
+              style: context.text.caption,
+            ),
           ),
         Padding(
           padding: const EdgeInsetsDirectional.only(start: Space.s4),
@@ -364,7 +390,10 @@ class _ReportRowState extends State<_ReportRow> with ActionRunner {
                   size: ButtonSize.sm,
                   loading: busy,
                   onPressed: () => act(
-                    () => api.submitReport('${r['id']}', (r['version'] as num).toInt()),
+                    () => api.submitReport(
+                      '${r['id']}',
+                      (r['version'] as num).toInt(),
+                    ),
                     widget.onChanged,
                   ),
                 ),
@@ -375,7 +404,10 @@ class _ReportRowState extends State<_ReportRow> with ActionRunner {
                   variant: ButtonVariant.ghost,
                   onPressed: busy
                       ? null
-                      : () => act(() => api.cancelReport('${r['id']}'), widget.onChanged),
+                      : () => act(
+                          () => api.cancelReport('${r['id']}'),
+                          widget.onChanged,
+                        ),
                 ),
             ],
           ),

@@ -1,3 +1,6 @@
+import 'dart:ui' as ui;
+
+import '../../components/glass_surface.dart';
 import '../../medsmarter_ui.dart' as supplied;
 
 import 'dart:convert';
@@ -168,24 +171,26 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   Future<void> _resetLocalProfile(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(_t('Remove local profile?', 'پروفایل این گوشی حذف شود؟')),
-        content: Text(
-          _t(
-            'This removes the profile, medication list and check-ins from this device.',
-            'پروفایل، فهرست داروها و وضعیت‌های ثبت‌شده از این گوشی پاک می‌شوند.',
+      builder: (context) => _glassDialog(
+        AlertDialog(
+          title: Text(_t('Remove local profile?', 'پروفایل این گوشی حذف شود؟')),
+          content: Text(
+            _t(
+              'This removes the profile, medication list and check-ins from this device.',
+              'پروفایل، فهرست داروها و وضعیت‌های ثبت‌شده از این گوشی پاک می‌شوند.',
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(_t('Cancel', 'انصراف')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(_t('Remove', 'حذف')),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(_t('Cancel', 'انصراف')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(_t('Remove', 'حذف')),
-          ),
-        ],
       ),
     );
     if (!mounted || confirmed != true) return;
@@ -260,26 +265,28 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     var draft = _name!;
     final name = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(_t('Edit display name', 'ویرایش نام نمایشی')),
-        content: TextFormField(
-          initialValue: draft,
-          autofocus: true,
-          maxLength: 80,
-          onChanged: (value) => draft = value.trim(),
+      builder: (dialogContext) => _glassDialog(
+        AlertDialog(
+          title: Text(_t('Edit display name', 'ویرایش نام نمایشی')),
+          content: TextFormField(
+            initialValue: draft,
+            autofocus: true,
+            maxLength: 80,
+            onChanged: (value) => draft = value.trim(),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(_t('Cancel', 'انصراف')),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (draft.isNotEmpty) Navigator.of(dialogContext).pop(draft);
+              },
+              child: Text(_t('Save', 'ذخیره')),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(_t('Cancel', 'انصراف')),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (draft.isNotEmpty) Navigator.of(dialogContext).pop(draft);
-            },
-            child: Text(_t('Save', 'ذخیره')),
-          ),
-        ],
       ),
     );
     if (!mounted || name == null) return;
@@ -1343,11 +1350,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   }
 
   Widget _referenceStrip(BuildContext context, IconData icon, String label) =>
-      DecoratedBox(
-        decoration: BoxDecoration(
-          color: context.colors.primaryContainer,
-          borderRadius: BorderRadius.circular(11),
-        ),
+      GlassSurface(
+        radius: 16,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
           child: Row(
@@ -1372,7 +1376,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         radius: BorderRadius.circular(21),
         child: Container(
           decoration: BoxDecoration(
-            color: colors.surface.withValues(alpha: 0.86),
+            color: colors.surface.withValues(alpha: 0.64),
             borderRadius: BorderRadius.circular(21),
             border: Border.all(color: colors.border.withValues(alpha: 0.8)),
             boxShadow: [
@@ -1559,8 +1563,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     );
   }
 
-  Widget _workspace(BuildContext context, {required bool patient}) => Card(
-    margin: EdgeInsets.zero,
+  Widget _workspace(BuildContext context, {required bool patient}) => Padding(
+    padding: EdgeInsets.zero,
     child: Column(
       children: [
         _workspaceLink(
@@ -2029,7 +2033,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     IconData icon,
     String label,
     VoidCallback open,
-  ) => Card(
+  ) => GlassCard(
     margin: const EdgeInsets.symmetric(vertical: 4),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
@@ -2055,23 +2059,25 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     var draft = _affiliation;
     final value = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(_affiliationLabel),
-        content: TextFormField(
-          initialValue: draft,
-          onChanged: (value) => draft = value,
-          maxLength: 80,
+      builder: (dialogContext) => _glassDialog(
+        AlertDialog(
+          title: Text(_affiliationLabel),
+          content: TextFormField(
+            initialValue: draft,
+            onChanged: (value) => draft = value,
+            maxLength: 80,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(_t('Cancel', 'انصراف')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(draft.trim()),
+              child: Text(_t('Save', 'ذخیره')),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(_t('Cancel', 'انصراف')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(draft.trim()),
-            child: Text(_t('Save', 'ذخیره')),
-          ),
-        ],
       ),
     );
     if (value == null || !mounted) return;
@@ -2215,7 +2221,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           for (final medicine in _medications)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Card(
+              child: GlassCard(
                 margin: EdgeInsets.zero,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -2424,19 +2430,21 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   ) async {
     final remove = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(_t('Remove from list?', 'از فهرست حذف شود؟')),
-        content: Text(medication),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(_t('Cancel', 'انصراف')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(_t('Remove', 'حذف')),
-          ),
-        ],
+      builder: (context) => _glassDialog(
+        AlertDialog(
+          title: Text(_t('Remove from list?', 'از فهرست حذف شود؟')),
+          content: Text(medication),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(_t('Cancel', 'انصراف')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(_t('Remove', 'حذف')),
+            ),
+          ],
+        ),
       ),
     );
     if (!context.mounted || remove != true) return;
@@ -2465,28 +2473,30 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     var name = '';
     final medication = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(_t('Add medication', 'افزودن دارو')),
-        content: TextField(
-          autofocus: true,
-          maxLength: 100,
-          decoration: InputDecoration(
-            labelText: _t('Medication name', 'نام دارو'),
+      builder: (dialogContext) => _glassDialog(
+        AlertDialog(
+          title: Text(_t('Add medication', 'افزودن دارو')),
+          content: TextField(
+            autofocus: true,
+            maxLength: 100,
+            decoration: InputDecoration(
+              labelText: _t('Medication name', 'نام دارو'),
+            ),
+            onChanged: (value) => name = value.trim(),
           ),
-          onChanged: (value) => name = value.trim(),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(_t('Cancel', 'انصراف')),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (name.isNotEmpty) Navigator.of(dialogContext).pop(name);
+              },
+              child: Text(_t('Save', 'ذخیره')),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(_t('Cancel', 'انصراف')),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (name.isNotEmpty) Navigator.of(dialogContext).pop(name);
-            },
-            child: Text(_t('Save', 'ذخیره')),
-          ),
-        ],
       ),
     );
     if (!mounted || medication == null || _medications.contains(medication))
@@ -2620,7 +2630,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         ),
     ];
     final colors = context.colors;
-    return Card(
+    return GlassCard(
       margin: EdgeInsets.zero,
       color: colors.primaryContainer,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -2658,13 +2668,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   }
 
   Widget _panel(BuildContext context, String title, String body) =>
-      DecoratedBox(
-        decoration: BoxDecoration(
-          color: context.colors.primaryContainer,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: context.colors.border.withValues(alpha: 0.55),
-          ),
+      GlassSurface(
+        color: Color.lerp(
+          context.colors.surface,
+          context.colors.primaryContainer,
+          .25,
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -2682,7 +2690,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   Widget _roleChoice(BuildContext context, _Role role) {
     final selected = _selectedRegistrationRole == role;
     final colors = context.colors;
-    return Card(
+    return GlassCard(
       color: selected ? colors.primaryContainer : colors.surface,
       margin: const EdgeInsets.only(bottom: 7),
       shape: RoundedRectangleBorder(
@@ -2843,3 +2851,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       ),
   ];
 }
+
+Widget _glassDialog(Widget child) => BackdropFilter(
+  filter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+  child: child,
+);

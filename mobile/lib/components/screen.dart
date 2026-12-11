@@ -1,3 +1,5 @@
+import 'glass_surface.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -64,26 +66,87 @@ class AppBackdrop extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Material(
       color: colors.background,
-      child: Ink(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: AlignmentDirectional.topStart,
-            end: AlignmentDirectional.bottomEnd,
-            colors: [
-              Color.alphaBlend(
-                colors.accent.withValues(alpha: dark ? 0.13 : 0.065),
-                colors.background,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      colors.background,
+                      Color.alphaBlend(
+                        const Color(0xFF7CBFD1)
+                            .withValues(alpha: dark ? .12 : .16),
+                        colors.background,
+                      ),
+                    ],
+                  ),
+                ),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      top: -100,
+                      right: -100,
+                      width: 450,
+                      height: 500,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            colors: [
+                              colors.primary.withValues(
+                                alpha: dark ? .22 : .19,
+                              ),
+                              colors.primary.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 230,
+                      left: -150,
+                      width: 420,
+                      height: 460,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            colors: [
+                              const Color(0xFFAD9BDF)
+                                  .withValues(alpha: dark ? .18 : .26),
+                              const Color(0x00AD9BDF),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: -160,
+                      right: -80,
+                      width: 440,
+                      height: 500,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            colors: [
+                              const Color(0xFFE7B895)
+                                  .withValues(alpha: dark ? .10 : .26),
+                              const Color(0x00E7B895),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              colors.background,
-              Color.alphaBlend(
-                colors.primary.withValues(alpha: dark ? 0.06 : 0.03),
-                colors.background,
-              ),
-            ],
-            stops: const [0, 0.56, 1],
+            ),
           ),
-        ),
-        child: child,
+          child,
+        ],
       ),
     );
   }
@@ -137,12 +200,8 @@ class ScreenScaffold extends StatelessWidget {
         ? LayoutTokens.gutterMedium
         : LayoutTokens.gutterCompact;
     final colors = context.colors;
-    final header = DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface.withValues(alpha: 0.88),
-        border: Border.all(color: colors.border),
-        borderRadius: BorderRadius.circular(12),
-      ),
+    final header = GlassSurface(
+      radius: 22,
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
         child: Row(

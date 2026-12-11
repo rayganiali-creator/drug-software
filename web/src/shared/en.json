@@ -792,7 +792,7 @@
   "rec.noRecord.body": "Create a minimal record to start. You decide what to add; nothing is required.",
   "rec.noRecord.create": "Create my record",
   "rec.notConnected.title": "Not connected to the server",
-  "rec.notConnected.body": "This page needs the API. Sign in in API mode to see real (demo) records.",
+  "rec.notConnected.body": "Connect your account to the care service to view these records, then try again.",
   "rec.unauthorized.title": "You do not have access",
   "rec.unauthorized.body": "Your account is not allowed to see this page.",
   "rec.error.title": "Could not load",

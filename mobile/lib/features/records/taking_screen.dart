@@ -53,56 +53,63 @@ class _TakingScreenState extends State<TakingScreen> {
       subtitle: context.t('rec.taking.sub'),
       screenIcon: Icons.event_note_outlined,
       children: [
-        _QueuePanel(onSync: _syncQueue),
-        RecordsLoader<List<Json>>(
-          key: ValueKey('doses$_gen'),
-          load: () => api.doses(DateTime.now()),
-          builder: (context, slots, _) => RecSection(
-            title: context.t('rec.doses.title'),
-            subtitle: context.t('rec.doses.sub'),
-            child: slots.isEmpty
-                ? EmptyState(
-                    icon: 'clock',
-                    title: context.t('rec.doses.empty'),
-                    body: context.t('rec.doses.emptyBody'),
-                  )
-                : Column(
-                    children: [
-                      for (final s in slots)
-                        _DoseRow(slot: s, onDone: _refresh),
-                    ],
-                  ),
+        if (api.selfId == null)
+          RecordsErrorPanel(
+            const RecordsException(RecordsErrorKind.notConnected),
+            _refresh,
+          )
+        else ...[
+          _QueuePanel(onSync: _syncQueue),
+          RecordsLoader<List<Json>>(
+            key: ValueKey('doses$_gen'),
+            load: () => api.doses(DateTime.now()),
+            builder: (context, slots, _) => RecSection(
+              title: context.t('rec.doses.title'),
+              subtitle: context.t('rec.doses.sub'),
+              child: slots.isEmpty
+                  ? EmptyState(
+                      icon: 'clock',
+                      title: context.t('rec.doses.empty'),
+                      body: context.t('rec.doses.emptyBody'),
+                    )
+                  : Column(
+                      children: [
+                        for (final s in slots)
+                          _DoseRow(slot: s, onDone: _refresh),
+                      ],
+                    ),
+            ),
           ),
-        ),
-        RecordsLoader<List<Json>>(
-          key: ValueKey('meds$_gen'),
-          load: api.medications,
-          builder: (context, meds, _) => RecSection(
-            title: context.t('rec.meds.title'),
-            child: meds.isEmpty
-                ? EmptyState(
-                    icon: 'pill',
-                    title: context.t('rec.meds.empty'),
-                    body: context.t('rec.meds.emptyBody'),
-                  )
-                : Column(
-                    children: [
-                      for (final m in meds)
-                        _MedRow(med: m, onChanged: _refresh),
-                    ],
-                  ),
+          RecordsLoader<List<Json>>(
+            key: ValueKey('meds$_gen'),
+            load: api.medications,
+            builder: (context, meds, _) => RecSection(
+              title: context.t('rec.meds.title'),
+              child: meds.isEmpty
+                  ? EmptyState(
+                      icon: 'pill',
+                      title: context.t('rec.meds.empty'),
+                      body: context.t('rec.meds.emptyBody'),
+                    )
+                  : Column(
+                      children: [
+                        for (final m in meds)
+                          _MedRow(med: m, onChanged: _refresh),
+                      ],
+                    ),
+            ),
           ),
-        ),
-        RecordsLoader<Json>(
-          key: ValueKey('adh$_gen'),
-          load: api.adherenceSummary,
-          builder: (context, s, _) => RecSection(
-            title: context.t('adh.title'),
-            subtitle: context.t('adh.sub', {'n': context.fmt.number(14)}),
-            child: _AdherenceView(summary: s),
+          RecordsLoader<Json>(
+            key: ValueKey('adh$_gen'),
+            load: api.adherenceSummary,
+            builder: (context, s, _) => RecSection(
+              title: context.t('adh.title'),
+              subtitle: context.t('adh.sub', {'n': context.fmt.number(14)}),
+              child: _AdherenceView(summary: s),
+            ),
           ),
-        ),
-        _AddMedicine(onAdded: _refresh),
+          _AddMedicine(onAdded: _refresh),
+        ],
       ],
     );
   }
@@ -125,19 +132,30 @@ class _DoseRowState extends State<_DoseRow> with ActionRunner {
     final queue = context.app.offlineQueue;
     return ListenableBuilder(
       listenable: queue,
-      builder: (context, _) => _build(context, s, status, time, queue.forSlot(s)),
+      builder: (context, _) =>
+          _build(context, s, status, time, queue.forSlot(s)),
     );
   }
 
   Future<Object?> _report(Json s, String status) async {
-    final result = await context.app.offlineQueue.submitIntake(context.app.records, s, status);
+    final result = await context.app.offlineQueue.submitIntake(
+      context.app.records,
+      s,
+      status,
+    );
     if (result == SubmitResult.queued && mounted) {
       setState(() => failure = null);
     }
     return result;
   }
 
-  Widget _build(BuildContext context, Json s, String? status, String time, QueuedOp? queued) {
+  Widget _build(
+    BuildContext context,
+    Json s,
+    String? status,
+    String time,
+    QueuedOp? queued,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -177,10 +195,7 @@ class _DoseRowState extends State<_DoseRow> with ActionRunner {
                     ? ButtonVariant.tonal
                     : ButtonVariant.primary,
                 loading: busy,
-                onPressed: () => act(
-                  () => _report(s, 'Taken'),
-                  widget.onDone,
-                ),
+                onPressed: () => act(() => _report(s, 'Taken'), widget.onDone),
               ),
               AppButton(
                 label: context.t('rec.intake.markSkipped'),
@@ -188,10 +203,7 @@ class _DoseRowState extends State<_DoseRow> with ActionRunner {
                 variant: ButtonVariant.secondary,
                 onPressed: busy
                     ? null
-                    : () => act(
-                        () => _report(s, 'Skipped'),
-                        widget.onDone,
-                      ),
+                    : () => act(() => _report(s, 'Skipped'), widget.onDone),
               ),
               if ((DateTime.tryParse('${s['scheduledFor']}') ?? DateTime.now())
                   .isBefore(DateTime.now()))
@@ -201,10 +213,7 @@ class _DoseRowState extends State<_DoseRow> with ActionRunner {
                   variant: ButtonVariant.secondary,
                   onPressed: busy
                       ? null
-                      : () => act(
-                          () => _report(s, 'Missed'),
-                          widget.onDone,
-                        ),
+                      : () => act(() => _report(s, 'Missed'), widget.onDone),
                 ),
             ],
           ),
@@ -237,7 +246,10 @@ class _QueuePanel extends StatelessWidget {
     return ListenableBuilder(
       listenable: queue,
       builder: (context, _) {
-        final ops = [for (final o in queue.ops) if (o.state != QueueState.synced) o];
+        final ops = [
+          for (final o in queue.ops)
+            if (o.state != QueueState.synced) o,
+        ];
         if (ops.isEmpty) return const SizedBox.shrink();
         return RecSection(
           title: context.t('off.title'),
@@ -252,16 +264,30 @@ class _QueuePanel extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppBadge(
-                        text: '${context.t('off.state.${o.state.name}')} · ${context.t('rec.intake.${o.status}')}',
-                        tone: o.state == QueueState.pending ? Tone.warning : Tone.danger,
-                        icon: o.state == QueueState.pending ? 'clock' : 'alertTriangle',
+                        text:
+                            '${context.t('off.state.${o.state.name}')} · ${context.t('rec.intake.${o.status}')}',
+                        tone: o.state == QueueState.pending
+                            ? Tone.warning
+                            : Tone.danger,
+                        icon: o.state == QueueState.pending
+                            ? 'clock'
+                            : 'alertTriangle',
                       ),
                       if (o.state == QueueState.pending)
-                        Text(context.t('off.pendingNote'), style: context.text.caption),
+                        Text(
+                          context.t('off.pendingNote'),
+                          style: context.text.caption,
+                        ),
                       if (o.state == QueueState.conflict)
-                        Text(context.t('off.conflictBody'), style: context.text.caption),
+                        Text(
+                          context.t('off.conflictBody'),
+                          style: context.text.caption,
+                        ),
                       if (o.state == QueueState.failed)
-                        Text(context.t('off.failedBody'), style: context.text.caption),
+                        Text(
+                          context.t('off.failedBody'),
+                          style: context.text.caption,
+                        ),
                       Wrap(
                         spacing: Space.s2,
                         children: [
@@ -277,7 +303,11 @@ class _QueuePanel extends StatelessWidget {
                             ),
                           if (o.state != QueueState.pending)
                             AppButton(
-                              label: context.t(o.state == QueueState.conflict ? 'off.keepServer' : 'off.discard'),
+                              label: context.t(
+                                o.state == QueueState.conflict
+                                    ? 'off.keepServer'
+                                    : 'off.discard',
+                              ),
                               size: ButtonSize.sm,
                               variant: ButtonVariant.ghost,
                               onPressed: () => queue.discard(o.id),

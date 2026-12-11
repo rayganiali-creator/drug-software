@@ -1,3 +1,5 @@
+import '../../components/glass_surface.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -113,22 +115,23 @@ class LocalCareDirectory extends StatelessWidget {
         for (final category in categories)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: ListTile(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              tileColor: Theme.of(context).colorScheme.surface
-                  .withValues(alpha: 0.86),
-              leading: _RoleAvatar(category),
-              title: Text(category.label(english)),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (_) => LocalCareChat(
-                    category: category,
-                    english: english,
-                    prefs: prefs,
-                    drafts: drafts.putIfAbsent(category, () => []),
+            child: GlassSurface(
+              child: ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                tileColor: Colors.transparent,
+                leading: _RoleAvatar(category),
+                title: Text(category.label(english)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => LocalCareChat(
+                      category: category,
+                      english: english,
+                      prefs: prefs,
+                      drafts: drafts.putIfAbsent(category, () => []),
+                    ),
                   ),
                 ),
               ),
@@ -464,10 +467,9 @@ class _DirectoryListState extends State<LocalCareChat> {
               ),
             ),
           ),
-          Material(
-            color: colors.surface.withValues(alpha: 0.91),
-            elevation: 2,
-            shadowColor: colors.shadow.withValues(alpha: 0.24),
+          GlassSurface(
+            radius: 24,
+            margin: const EdgeInsets.fromLTRB(8, 4, 8, 6),
             child: SafeArea(
               top: false,
               minimum: const EdgeInsets.fromLTRB(12, 8, 12, 8),

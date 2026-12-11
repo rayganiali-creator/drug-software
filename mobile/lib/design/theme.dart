@@ -312,7 +312,7 @@ AppColors _androidColors(AppColors base, AppPalette palette, bool dark) {
 }
 
 /// Shared edge and elevation for Android controls in every interaction state.
-ButtonStyle tactileControlStyle(ColorScheme scheme, {double rest = 2}) =>
+ButtonStyle tactileControlStyle(ColorScheme scheme, {double rest = 1}) =>
     ButtonStyle(
       elevation: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.disabled)) return 0;
@@ -321,7 +321,7 @@ ButtonStyle tactileControlStyle(ColorScheme scheme, {double rest = 2}) =>
       }),
       shadowColor: WidgetStatePropertyAll(
         scheme.shadow.withValues(
-          alpha: scheme.brightness == Brightness.dark ? 0.46 : 0.26,
+          alpha: scheme.brightness == Brightness.dark ? 0.30 : 0.14,
         ),
       ),
       animationDuration: const Duration(milliseconds: 120),
@@ -350,14 +350,14 @@ AppColors _sectionColors(
   AppPalette palette,
 ) {
   final (canvas, accent, tint) = switch (section) {
-    AppSection.entry => (0xFFFAF5EA, 0xFF98502C, 0xFFF5DFC4),
-    AppSection.home => (0xFFFAF6EF, 0xFFAD452D, 0xFFF9DFD4),
+    AppSection.entry => (0xFFF0F4F7, 0xFF216B76, 0xFFD5EDEE),
+    AppSection.home => (0xFFF4F4F7, 0xFF286D74, 0xFFD8ECEA),
     AppSection.medication => (0xFFF0F2FF, 0xFF46438A, 0xFFDFDFFD),
     AppSection.assistant => (0xFFF1EDFF, 0xFF603DA5, 0xFFEADEFF),
     AppSection.conversations => (0xFFEDF6FA, 0xFF276179, 0xFFD3EAF4),
     AppSection.account => (0xFFF8EDF1, 0xFF873E63, 0xFFF4D9E6),
     AppSection.profile => (0xFFEAF7F1, 0xFF1D674F, 0xFFD5EDDF),
-    AppSection.settings => (0xFFFAF5EA, 0xFF98502C, 0xFFF5DFC4),
+    AppSection.settings => (0xFFF0F4F7, 0xFF216B76, 0xFFD5EDEE),
     AppSection.clinical => (0xFFEEF5FF, 0xFF285D88, 0xFFDCEBFC),
     AppSection.safety => (0xFFFFF4EB, 0xFFA23F2C, 0xFFFFDFCF),
     AppSection.professional => (0xFFEDF5F8, 0xFF155D75, 0xFFD7EAF2),
@@ -379,7 +379,7 @@ AppColors _sectionColors(
           chosenAccent.withValues(alpha: 0.13),
           const Color(0xFF252742),
         )
-      : const Color(0xFFFFFEFA);
+      : const Color(0xFFFAFCFF);
   final highlight = dark
       ? Color.lerp(Color(tint), const Color(0xFFEFEDFF), 0.35)!
       : chosenAccent;
@@ -462,20 +462,20 @@ ThemeData buildTheme(
   );
   final headerText = androidAppearance
       ? c.textPrimary
-      : const Color(0xFFFFFEFA);
+      : const Color(0xFFFAFCFF);
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
     appBarTheme: AppBarTheme(
       backgroundColor: androidAppearance
-          ? c.surface.withValues(alpha: 0.82)
+          ? c.surface.withValues(alpha: 0.64)
           : isDark
           ? const Color(0xFF17292E)
           : Color.lerp(c.primary, const Color(0xFF023B39), 0.46),
       foregroundColor: headerText,
-      elevation: 1,
-      scrolledUnderElevation: 2,
+      elevation: 0,
+      scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
       titleTextStyle: t(TypeScale.h3, color: headerText),
       iconTheme: IconThemeData(color: headerText, size: 22),
@@ -506,7 +506,7 @@ ThemeData buildTheme(
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: androidAppearance
-          ? c.surfaceElevated.withValues(alpha: 0.97)
+          ? c.surfaceElevated.withValues(alpha: 0.90)
           : c.surfaceElevated,
       elevation: 6,
       shadowColor: scheme.shadow.withValues(alpha: 0.26),
@@ -514,13 +514,15 @@ ThemeData buildTheme(
       titleTextStyle: t(TypeScale.h3),
       contentTextStyle: t(TypeScale.bodySmall),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: c.border),
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(
+          color: Colors.white.withValues(alpha: isDark ? .18 : .70),
+        ),
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: androidAppearance
-          ? c.surfaceElevated.withValues(alpha: 0.97)
+          ? c.surfaceElevated.withValues(alpha: 0.90)
           : c.surfaceElevated,
       elevation: 6,
       shadowColor: scheme.shadow.withValues(alpha: 0.26),
