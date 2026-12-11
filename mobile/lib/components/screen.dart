@@ -1,5 +1,3 @@
-import 'glass_surface.dart';
-
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -55,98 +53,37 @@ class DemoBanner extends StatelessWidget {
   }
 }
 
-/// Ambient color behind translucent surfaces.
+/// The workspace canvas shared by the screen and its overlays.
 class AppBackdrop extends StatelessWidget {
   const AppBackdrop({super.key, required this.child});
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final c = context.colors;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Material(
-      color: colors.background,
-      child: Stack(
-        fit: StackFit.passthrough,
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      colors.background,
-                      Color.alphaBlend(
-                        const Color(0xFF7CBFD1)
-                            .withValues(alpha: dark ? .12 : .16),
-                        colors.background,
-                      ),
-                    ],
-                  ),
-                ),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      top: -100,
-                      right: -100,
-                      width: 450,
-                      height: 500,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(
-                            colors: [
-                              colors.primary.withValues(
-                                alpha: dark ? .22 : .19,
-                              ),
-                              colors.primary.withValues(alpha: 0),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: 230,
-                      left: -150,
-                      width: 420,
-                      height: 460,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(
-                            colors: [
-                              const Color(0xFFAD9BDF)
-                                  .withValues(alpha: dark ? .18 : .26),
-                              const Color(0x00AD9BDF),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      bottom: -160,
-                      right: -80,
-                      width: 440,
-                      height: 500,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(
-                            colors: [
-                              const Color(0xFFE7B895)
-                                  .withValues(alpha: dark ? .10 : .26),
-                              const Color(0x00E7B895),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+      color: c.background,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: dark
+                ? const [
+                    Color(0xFF153F4C),
+                    Color(0xFF0D202F),
+                    Color(0xFF173543),
+                  ]
+                : const [
+                    Color(0xFFDDECD6),
+                    Color(0xFFF3F8F8),
+                    Color(0xFFE0EEE5),
                   ],
-                ),
-              ),
-            ),
+            stops: const [0, .55, 1],
           ),
-          child,
-        ],
+        ),
+        child: child,
       ),
     );
   }
@@ -200,49 +137,39 @@ class ScreenScaffold extends StatelessWidget {
         ? LayoutTokens.gutterMedium
         : LayoutTokens.gutterCompact;
     final colors = context.colors;
-    final header = GlassSurface(
-      radius: 22,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (screenIcon == null)
-              Container(
-                width: 3,
-                height: 25,
-                margin: const EdgeInsetsDirectional.only(end: 10),
-                decoration: BoxDecoration(
-                  color: colors.primary,
-                  borderRadius: BorderRadius.circular(2),
+    final header = Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(0, 4, 0, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (leading != null) leading!,
+              if (screenIcon case final icon?) ...[
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: colors.primaryContainer,
+                  foregroundColor: colors.onPrimaryContainer,
+                  child: Icon(icon, size: 20),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(title, style: context.text.h2),
                 ),
               ),
-            if (leading != null) ...[leading!, const SizedBox(width: Space.s2)],
-            if (screenIcon case final icon?) ...[
-              CircleAvatar(
-                radius: 17,
-                backgroundColor: colors.primaryContainer,
-                foregroundColor: colors.onPrimaryContainer,
-                child: Icon(icon, size: 19),
-              ),
-              const SizedBox(width: Space.s2),
+              ...actions,
             ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(title, style: context.text.h2),
-                  ),
-                  if (subtitle != null)
-                    Text(subtitle!, style: context.text.bodySmall),
-                ],
-              ),
-            ),
-            ...actions,
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 6),
+            Text(subtitle!, style: context.text.body),
           ],
-        ),
+          const SizedBox(height: 8),
+          Divider(height: 1, color: colors.border),
+        ],
       ),
     );
     return AppBackdrop(

@@ -108,48 +108,67 @@ class LocalCareDirectory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_t('Conversations', 'گفت‌وگو'))),
-    body: ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      children: [
-        for (final category in categories)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: GlassSurface(
-              child: ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        children: [
+          GlassSurface(
+            radius: 34,
+            color: Theme.of(context).colorScheme.primaryContainer,
+            padding: const EdgeInsets.all(20),
+            margin: const EdgeInsets.only(bottom: 14),
+            child: Row(
+              children: [
+                const Icon(Icons.forum_outlined, size: 28),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    _t('Conversations', 'گفت‌وگو'),
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
                 ),
-                tileColor: Colors.transparent,
-                leading: _RoleAvatar(category),
-                title: Text(category.label(english)),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => LocalCareChat(
-                      category: category,
-                      english: english,
-                      prefs: prefs,
-                      drafts: drafts.putIfAbsent(category, () => []),
+              ],
+            ),
+          ),
+          for (final category in categories)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: GlassSurface(
+                child: ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  tileColor: Colors.transparent,
+                  leading: _RoleAvatar(category),
+                  title: Text(category.label(english)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => LocalCareChat(
+                        category: category,
+                        english: english,
+                        prefs: prefs,
+                        drafts: drafts.putIfAbsent(category, () => []),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        if (openSupport case final open?)
-          ListTile(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+          if (openSupport case final open?)
+            ListTile(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              tileColor: Theme.of(context).colorScheme.surface
+                  .withValues(alpha: 0.86),
+              leading: const _RoleAvatar(CareDirectoryCategory.support),
+              title: Text(_t('Contact support', 'تماس با پشتیبانی')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: open,
             ),
-            tileColor: Theme.of(context).colorScheme.surface
-                .withValues(alpha: 0.86),
-            leading: const _RoleAvatar(CareDirectoryCategory.support),
-            title: Text(_t('Contact support', 'تماس با پشتیبانی')),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: open,
-          ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -302,6 +321,7 @@ class _DirectoryListState extends State<LocalCareChat> {
     final document = _document;
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 68,
         titleSpacing: 0,
         actions: [
           IconButton(

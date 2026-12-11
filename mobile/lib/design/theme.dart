@@ -1,3 +1,5 @@
+import '../ui/medsmarter_ui_kit.dart';
+
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
@@ -43,10 +45,10 @@ class AppText {
   final BuildContext _context;
 
   TextStyle _s(TypeToken t, {Color? color}) => TextStyle(
-    fontFamily: TypeScale.fontFamily,
+    fontFamily: MedTheme.fontFamily,
     fontSize: t.size,
     height: t.height,
-    fontWeight: t.weight,
+    fontWeight: t.weight == FontWeight.w800 ? FontWeight.w700 : t.weight,
     color: color ?? _context.colors.textPrimary,
   );
 
@@ -312,11 +314,12 @@ AppColors _androidColors(AppColors base, AppPalette palette, bool dark) {
 }
 
 /// Shared edge and elevation for Android controls in every interaction state.
-ButtonStyle tactileControlStyle(ColorScheme scheme, {double rest = 1}) =>
+ButtonStyle tactileControlStyle(ColorScheme scheme, {double rest = 2.5}) =>
     ButtonStyle(
       elevation: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.disabled)) return 0;
-        if (states.contains(WidgetState.pressed)) return 0.5;
+        if (states.contains(WidgetState.pressed)) return 0;
+        if (states.contains(WidgetState.hovered)) return rest + 1;
         return rest;
       }),
       shadowColor: WidgetStatePropertyAll(
@@ -349,19 +352,12 @@ AppColors _sectionColors(
   bool dark,
   AppPalette palette,
 ) {
-  final (canvas, accent, tint) = switch (section) {
-    AppSection.entry => (0xFFF0F4F7, 0xFF216B76, 0xFFD5EDEE),
-    AppSection.home => (0xFFF4F4F7, 0xFF286D74, 0xFFD8ECEA),
-    AppSection.medication => (0xFFF0F2FF, 0xFF46438A, 0xFFDFDFFD),
-    AppSection.assistant => (0xFFF1EDFF, 0xFF603DA5, 0xFFEADEFF),
-    AppSection.conversations => (0xFFEDF6FA, 0xFF276179, 0xFFD3EAF4),
-    AppSection.account => (0xFFF8EDF1, 0xFF873E63, 0xFFF4D9E6),
-    AppSection.profile => (0xFFEAF7F1, 0xFF1D674F, 0xFFD5EDDF),
-    AppSection.settings => (0xFFF0F4F7, 0xFF216B76, 0xFFD5EDEE),
-    AppSection.clinical => (0xFFEEF5FF, 0xFF285D88, 0xFFDCEBFC),
-    AppSection.safety => (0xFFFFF4EB, 0xFFA23F2C, 0xFFFFDFCF),
-    AppSection.professional => (0xFFEDF5F8, 0xFF155D75, 0xFFD7EAF2),
-    AppSection.owner => (0xFFF3F0FA, 0xFF655194, 0xFFE7DDF8),
+  final (accent, tint) = switch (section) {
+    AppSection.assistant => (0xFF23677A, 0xFFE1F0F4),
+    AppSection.conversations => (0xFF35647A, 0xFFE6F1F5),
+    AppSection.account || AppSection.profile => (0xFF245A66, 0xFFE2F1EF),
+    AppSection.safety => (0xFF963D49, 0xFFFBE9EB),
+    _ => (0xFF08796F, 0xFFD9F3ED),
   };
   final chosenAccent = Color.lerp(
     Color(accent),
@@ -371,17 +367,17 @@ AppColors _sectionColors(
   final background = dark
       ? Color.alphaBlend(
           chosenAccent.withValues(alpha: 0.14),
-          const Color(0xFF171A32),
+          const Color(0xFF101F30),
         )
-      : Color(canvas);
+      : const Color(0xFFF3F8F8);
   final surface = dark
       ? Color.alphaBlend(
           chosenAccent.withValues(alpha: 0.13),
-          const Color(0xFF252742),
+          const Color(0xFF1B3245),
         )
-      : const Color(0xFFFAFCFF);
+      : const Color(0xFFFFFFFF);
   final highlight = dark
-      ? Color.lerp(Color(tint), const Color(0xFFEFEDFF), 0.35)!
+      ? Color.lerp(Color(tint), const Color(0xFFD9F3ED), 0.35)!
       : chosenAccent;
   final container = dark
       ? Color.alphaBlend(chosenAccent.withValues(alpha: 0.36), surface)
@@ -391,20 +387,24 @@ AppColors _sectionColors(
     surface: surface,
     surfaceElevated: surface,
     surfaceSunken: Color.lerp(surface, background, 0.72),
-    primary: highlight,
+    primary: dark ? const Color(0xFF83D8C7) : const Color(0xFF08796F),
     accent: highlight,
-    onPrimary: dark ? const Color(0xFF231D35) : Colors.white,
+    onPrimary: dark ? const Color(0xFF1C241F) : Colors.white,
     primaryContainer: container,
     onPrimaryContainer: dark
-        ? const Color(0xFFF5F0FF)
-        : const Color(0xFF172C2B),
+        ? const Color(0xFFEAF7F7)
+        : const Color(0xFF123B4A),
     accentContainer: container,
-    onAccentContainer: dark ? const Color(0xFFF5F0FF) : const Color(0xFF172C2B),
-    textPrimary: dark ? const Color(0xFFF5F0FF) : const Color(0xFF172C2B),
-    textSecondary: dark ? const Color(0xFFCED0E5) : const Color(0xFF536965),
+    onAccentContainer: dark ? const Color(0xFFEAF7F7) : const Color(0xFF123B4A),
+    textPrimary: dark ? const Color(0xFFEAF7F7) : const Color(0xFF123B4A),
+    textSecondary: dark ? const Color(0xFFB9D1D5) : const Color(0xFF45616C),
     border: Color.lerp(surface, highlight, dark ? 0.25 : 0.2),
     borderControl: Color.lerp(surface, highlight, dark ? 0.6 : 0.5),
     focusRing: highlight,
+    danger: dark ? const Color(0xFFFFA6AE) : const Color(0xFF963D49),
+    dangerContainer: dark ? const Color(0xFF492932) : const Color(0xFFFBE9EB),
+    onDanger: dark ? const Color(0xFF35141A) : Colors.white,
+    onDangerContainer: dark ? const Color(0xFFFFD9DE) : const Color(0xFF712733),
   );
 }
 
@@ -425,10 +425,10 @@ ThemeData buildTheme(
       : _sectionColors(androidColors, section, isDark, palette);
   final e = brightness == Brightness.dark ? Elevations.dark : Elevations.light;
   TextStyle t(TypeToken k, {Color? color}) => TextStyle(
-    fontFamily: TypeScale.fontFamily,
+    fontFamily: MedTheme.fontFamily,
     fontSize: k.size,
     height: k.height,
-    fontWeight: k.weight,
+    fontWeight: k.weight == FontWeight.w800 ? FontWeight.w700 : k.weight,
     color: color ?? c.textPrimary,
   );
   final scheme = ColorScheme(
@@ -462,14 +462,21 @@ ThemeData buildTheme(
   );
   final headerText = androidAppearance
       ? c.textPrimary
-      : const Color(0xFFFAFCFF);
+      : const Color(0xFFFFFFFF);
+  final seed = palette == AppPalette.teal
+      ? MedColors.primaryEmerald
+      : paletteSwatch(palette);
+  final medTheme = isDark
+      ? MedTheme.dark(seed: seed)
+      : MedTheme.light(seed: seed);
   return ThemeData(
-    useMaterial3: true,
-    brightness: brightness,
+    useMaterial3: medTheme.useMaterial3,
+    brightness: medTheme.brightness,
+    fontFamily: MedTheme.fontFamily,
     colorScheme: scheme,
     appBarTheme: AppBarTheme(
       backgroundColor: androidAppearance
-          ? c.surface.withValues(alpha: 0.64)
+          ? c.surface.withValues(alpha: .73)
           : isDark
           ? const Color(0xFF17292E)
           : Color.lerp(c.primary, const Color(0xFF023B39), 0.46),
@@ -500,7 +507,7 @@ ThemeData buildTheme(
       shadowColor: scheme.shadow.withValues(alpha: isDark ? 0.38 : 0.13),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(10),
         side: BorderSide(color: c.border.withValues(alpha: 0.65)),
       ),
     ),
@@ -508,13 +515,14 @@ ThemeData buildTheme(
       backgroundColor: androidAppearance
           ? c.surfaceElevated.withValues(alpha: 0.90)
           : c.surfaceElevated,
+      constraints: const BoxConstraints(minWidth: 300, maxWidth: 520),
       elevation: 6,
       shadowColor: scheme.shadow.withValues(alpha: 0.26),
       surfaceTintColor: Colors.transparent,
       titleTextStyle: t(TypeScale.h3),
       contentTextStyle: t(TypeScale.bodySmall),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(26),
         side: BorderSide(
           color: Colors.white.withValues(alpha: isDark ? .18 : .70),
         ),
@@ -536,6 +544,7 @@ ThemeData buildTheme(
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 48),
+        textStyle: t(TypeScale.button),
         backgroundColor:
             section == null && androidAppearance && palette == AppPalette.sage
             ? const Color(0xFFB4432E)
@@ -551,13 +560,20 @@ ThemeData buildTheme(
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        backgroundColor: c.surface,
+        backgroundColor: c.primaryContainer,
         side: BorderSide(color: c.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ).merge(tactileControlStyle(scheme, rest: 1)),
+      ).merge(tactileControlStyle(scheme, rest: 1.5)),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
+        foregroundColor: c.primary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        textStyle: t(TypeScale.button),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
@@ -581,22 +597,22 @@ ThemeData buildTheme(
       elevation: 4,
       shadowColor: c.scrim.withValues(alpha: 0.18),
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     ),
     inputDecorationTheme: InputDecorationThemeData(
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 16),
       filled: true,
       fillColor: c.surface,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: c.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: c.focusRing, width: 1.5),
       ),
     ),
-    fontFamily: TypeScale.fontFamily,
     textTheme: TextTheme(
       displayLarge: t(TypeScale.display),
       headlineLarge: t(TypeScale.h1),

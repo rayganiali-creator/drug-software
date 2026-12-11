@@ -1,3 +1,5 @@
+import '../../ui/medsmarter_ui_kit.dart';
+
 import 'dart:ui' as ui;
 
 import '../../components/glass_surface.dart';
@@ -29,7 +31,6 @@ import 'local_connection.dart';
 import 'local_care_directory.dart';
 import 'local_provider_dashboard.dart';
 import 'local_owner_tools.dart';
-import 'welcome_art.dart';
 
 enum _Role {
   patient('Patient', 'بیمار', 'Personal identity', 'هویت فردی'),
@@ -676,7 +677,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     required bool patient,
   }) {
     if (!account) {
-      return Scaffold(
+      return MedScaffold(
+        extendBody: false,
+        extendBodyBehindAppBar: false,
         body: SafeArea(
           child: _pageList(
             key: ValueKey((_showRoles, _role)),
@@ -739,7 +742,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         ],
       ),
     };
-    return Scaffold(
+    return MedScaffold(
+      extendBody: false,
+      extendBodyBehindAppBar: false,
       body: body,
       floatingActionButton: _tab == 2 && patient
           ? FloatingActionButton.small(
@@ -1368,160 +1373,42 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       AppIcon('pill', size: size, color: color);
 
   Widget _bottomBar(BuildContext context) {
-    final colors = context.colors;
     final selectedTab = _tab == 2 && _role == _Role.patient ? 1 : _tab;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(11, 4, 11, 5),
-      child: GlassBlur(
-        radius: BorderRadius.circular(21),
-        child: Container(
-          decoration: BoxDecoration(
-            color: colors.surface.withValues(alpha: 0.64),
-            borderRadius: BorderRadius.circular(21),
-            border: Border.all(color: colors.border.withValues(alpha: 0.8)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.14),
-                blurRadius: 12,
-                spreadRadius: -8,
-                offset: const Offset(0, -3),
-              ),
-            ],
-          ),
-          child: SafeArea(
-            top: false,
-            child: Center(
-              heightFactor: 1,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Row(
-                  children: [
-                    for (final (index, icon, label) in [
-                      (0, Icons.home_outlined, _t('Home', 'خانه')),
-                      if (_role == _Role.patient) ...[
-                        (1, Icons.medication_outlined, _t('Meds', 'داروها')),
-                      ] else ...[
-                        (
-                          1,
-                          Icons.groups_outlined,
-                          _hasPatientWorkspace
-                              ? _t('Patients', 'بیماران')
-                              : _t('Workspace', 'میز کار'),
-                        ),
-                        (
-                          2,
-                          Icons.forum_outlined,
-                          _t('Conversations', 'گفت‌وگو'),
-                        ),
-                      ],
-                      (
-                        3,
-                        Icons.chat_bubble_outline_rounded,
-                        _t('AI assistant', 'دستیار هوشمند'),
-                      ),
-                      if (_role == _Role.patient)
-                        (
-                          5,
-                          Icons.forum_outlined,
-                          _t('Conversations', 'گفت‌وگو'),
-                        ),
-                      (4, Icons.person_outline, _t('Account', 'حساب')),
-                    ])
-                      Expanded(
-                        flex: index == 3 ? 13 : 10,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 2,
-                            vertical: 5,
-                          ),
-                          child: Semantics(
-                            selected: selectedTab == index,
-                            child: InkWell(
-                              key: ValueKey('local-tab-$index'),
-                              borderRadius: BorderRadius.circular(12),
-                              onTap: () => setState(() => _tab = index),
-                              child: AnimatedContainer(
-                                duration: context.reducedMotion
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 150),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
-                                  horizontal: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: selectedTab == index
-                                      ? colors.primaryContainer
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: selectedTab == index
-                                      ? Border.all(
-                                          color: colors.primary.withValues(
-                                            alpha: 0.25,
-                                          ),
-                                        )
-                                      : null,
-                                  boxShadow: selectedTab == index
-                                      ? [
-                                          BoxShadow(
-                                            color: colors.primary.withValues(
-                                              alpha: 0.15,
-                                            ),
-                                            blurRadius: 8,
-                                            spreadRadius: -4,
-                                            offset: const Offset(0, 4),
-                                          ),
-                                        ]
-                                      : null,
-                                ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (index == 3)
-                                      AppIcon(
-                                        'sparkles',
-                                        size: 22,
-                                        color: selectedTab == index
-                                            ? colors.accent
-                                            : colors.textSecondary,
-                                      )
-                                    else
-                                      Icon(
-                                        icon,
-                                        size: 22,
-                                        color: selectedTab == index
-                                            ? colors.accent
-                                            : colors.textSecondary,
-                                      ),
-
-                                    const SizedBox(height: 4),
-                                    Semantics(
-                                      label: label,
-                                      excludeSemantics: true,
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          label,
-                                          textAlign: TextAlign.center,
-                                          style: context.text.label.copyWith(
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+    final entries = [
+      (0, Icons.home_outlined, _t('Home', 'خانه')),
+      if (_role == _Role.patient) ...[
+        (1, Icons.medication_outlined, _t('Meds', 'داروها')),
+      ] else ...[
+        (
+          1,
+          Icons.groups_outlined,
+          _hasPatientWorkspace
+              ? _t('Patients', 'بیماران')
+              : _t('Workspace', 'میز کار'),
         ),
+        (2, Icons.forum_outlined, _t('Conversations', 'گفت‌وگو')),
+      ],
+      (
+        3,
+        Icons.chat_bubble_outline_rounded,
+        _t('AI assistant', 'دستیار هوشمند'),
       ),
+      if (_role == _Role.patient)
+        (5, Icons.forum_outlined, _t('Conversations', 'گفت‌وگو')),
+      (4, Icons.person_outline, _t('Account', 'حساب')),
+    ];
+    return MedBottomNavBar(
+      currentIndex: entries.indexWhere((entry) => entry.$1 == selectedTab),
+      onTap: (position) => setState(() => _tab = entries[position].$1),
+      items: [
+        for (final (index, icon, label) in entries)
+          MedNavItem(
+            label: label,
+            icon: icon,
+            activeIcon: icon,
+            touchKey: ValueKey('local-tab-$index'),
+          ),
+      ],
     );
   }
 
@@ -1563,60 +1450,91 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     );
   }
 
-  Widget _workspace(BuildContext context, {required bool patient}) => Padding(
-    padding: EdgeInsets.zero,
-    child: Column(
-      children: [
-        _workspaceLink(
-          context,
-          Icons.person_outline,
-          _t('Profile', 'پروفایل'),
-          () => _openPage(
-            context,
-            _t('Profile', 'پروفایل'),
-            _profilePage,
-            section: AppSection.profile,
-          ),
-        ),
-        _workspaceLink(
-          context,
-          Icons.settings_outlined,
-          _t('Settings', 'تنظیمات'),
-          () => _openPage(
-            context,
-            _t('Settings', 'تنظیمات'),
-            (context) => StatefulBuilder(
-              builder: (context, refresh) => _settingsPage(context, refresh),
-            ),
-            localizedTitle: () => _t('Settings', 'تنظیمات'),
-            section: AppSection.settings,
-          ),
-        ),
-        if (patient) ...[
-          _workspaceLink(
-            context,
-            Icons.notifications_none_rounded,
-            _t('Reminders', 'یادآوری‌ها'),
-            () => setState(() => _tab = 2),
-          ),
-          _workspaceLink(
-            context,
-            Icons.edit_note_outlined,
-            _t('Daily check-in', 'وضعیت روزانه'),
-            () => _openPage(
+  Widget _workspace(BuildContext context, {required bool patient}) =>
+      LayoutBuilder(
+        builder: (context, constraints) => Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _workspaceTile(
               context,
-              _t('Daily check-in', 'وضعیت روزانه'),
-              (context) => StatefulBuilder(builder: _checkInPage),
+              (constraints.maxWidth - 8) / 2,
+              Icons.person_outline,
+              _t('Profile', 'پروفایل'),
+              () => _openPage(
+                context,
+                _t('Profile', 'پروفایل'),
+                _profilePage,
+                section: AppSection.profile,
+              ),
             ),
-          ),
-          _workspaceLink(
-            context,
-            Icons.history,
-            _t('Activity history', 'سابقهٔ ثبت‌ها'),
-            () => _openHistory(context),
-          ),
+            _workspaceTile(
+              context,
+              (constraints.maxWidth - 8) / 2,
+              Icons.settings_outlined,
+              _t('Settings', 'تنظیمات'),
+              () => _openPage(
+                context,
+                _t('Settings', 'تنظیمات'),
+                (context) => StatefulBuilder(
+                  builder: (context, refresh) =>
+                      _settingsPage(context, refresh),
+                ),
+                localizedTitle: () => _t('Settings', 'تنظیمات'),
+                section: AppSection.settings,
+              ),
+            ),
+            if (patient) ...[
+              _workspaceTile(
+                context,
+                (constraints.maxWidth - 8) / 2,
+                Icons.notifications_none_rounded,
+                _t('Reminders', 'یادآوری‌ها'),
+                () => setState(() => _tab = 2),
+              ),
+              _workspaceTile(
+                context,
+                (constraints.maxWidth - 8) / 2,
+                Icons.edit_note_outlined,
+                _t('Daily check-in', 'وضعیت روزانه'),
+                () => _openPage(
+                  context,
+                  _t('Daily check-in', 'وضعیت روزانه'),
+                  (context) => StatefulBuilder(builder: _checkInPage),
+                ),
+              ),
+              _workspaceTile(
+                context,
+                (constraints.maxWidth - 8) / 2,
+                Icons.history,
+                _t('Activity history', 'سابقهٔ ثبت‌ها'),
+                () => _openHistory(context),
+              ),
+            ],
+          ],
+        ),
+      );
+
+  Widget _workspaceTile(
+    BuildContext context,
+    double width,
+    IconData icon,
+    String label,
+    VoidCallback open,
+  ) => SizedBox(
+    width: width,
+    child: supplied.Raised3D(
+      margin: EdgeInsets.zero,
+      borderRadius: 16,
+      onTap: open,
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        children: [
+          supplied.Soft3DIconBox(child: Icon(icon, size: 22)),
+          const SizedBox(height: 6),
+          Text(label, style: context.text.label, textAlign: TextAlign.center),
         ],
-      ],
+      ),
     ),
   );
 
@@ -1624,48 +1542,74 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const SizedBox(height: 22),
-      GestureDetector(
-        excludeFromSemantics: true,
-        onTap: () => _tapBrand(context),
-        child: Text(
-          'med smarter',
-          textDirection: TextDirection.ltr,
-          style: context.text.display,
-          textAlign: TextAlign.center,
-        ),
-      ),
-      const SizedBox(height: 8),
-      Text(
-        _t(
-          'Medication reminders and care-team follow-up',
-          'یادآوری مصرف دارو و ارتباط با تیم درمان',
-        ),
-        style: context.text.h4,
-        textAlign: TextAlign.center,
-      ),
-      const SizedBox(height: 26),
-      Center(
-        child: ExcludeSemantics(
-          child: CustomPaint(
-            size: const Size(180, 142),
-            painter: CapsuleBrandLogoPainter(
-              primary: context.colors.primary,
-              mint: context.colors.primaryContainer,
+      DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF329B99), Color(0xFF006A6C), Color(0xFF123B4A)],
+          ),
+          border: Border.all(color: Colors.white54),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x33123B4A),
+              blurRadius: 24,
+              offset: Offset(0, 12),
             ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+          child: Column(
+            children: [
+              const Icon(
+                Icons.monitor_heart_rounded,
+                size: 60,
+                color: Colors.white,
+              ),
+              const SizedBox(height: 14),
+              GestureDetector(
+                excludeFromSemantics: true,
+                onTap: () => _tapBrand(context),
+                child: Text(
+                  'med smarter',
+                  textDirection: TextDirection.ltr,
+                  style: context.text.display.copyWith(color: Colors.white),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _t(
+                  'Medication reminders and care-team follow-up',
+                  'یادآوری مصرف دارو و ارتباط با تیم درمان',
+                ),
+                style: context.text.bodySmall.copyWith(color: Colors.white),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 18),
+              const Icon(
+                Icons.medical_services_outlined,
+                size: 36,
+                color: Color(0xFFA9E9E4),
+              ),
+            ],
           ),
         ),
       ),
       const SizedBox(height: 24),
-      FilledButton.icon(
-        icon: const Icon(Icons.login_rounded),
+      MedPrimaryButton(
+        icon: Icons.login_rounded,
         onPressed: () => _openPage(context, _t('Sign in', 'ورود'), _signInPage),
-        label: Text(_t('Sign in', 'ورود')),
+        label: _t('Sign in', 'ورود'),
       ),
       const SizedBox(height: 10),
-      FilledButton.tonalIcon(
+      MedSecondaryButton(
+        fullWidth: true,
         onPressed: () => setState(() => _showRoles = true),
-        icon: const Icon(Icons.person_add_alt_1_outlined),
-        label: Text(_t('Create local profile', 'ساخت پروفایل روی گوشی')),
+        icon: Icons.person_add_alt_1_outlined,
+        label: _t('Create local profile', 'ساخت پروفایل روی گوشی'),
       ),
     ],
   );
@@ -1859,10 +1803,37 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           ),
         ),
         const SizedBox(height: 12),
-        _panel(
-          context,
-          _t('My account', 'حساب کاربری من'),
-          '$_name · ${_t(_role!.en, _role!.fa)}',
+        GlassSurface(
+          radius: 30,
+          blur: true,
+          color: context.colors.primaryContainer,
+          padding: const EdgeInsets.all(22),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: context.colors.surface,
+                foregroundColor: context.colors.primary,
+                child: const Icon(Icons.person_outline_rounded, size: 28),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _t('My account', 'حساب کاربری من'),
+                      style: context.text.label,
+                    ),
+                    Text(
+                      '$_name · ${_t(_role!.en, _role!.fa)}',
+                      style: context.text.h2,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         _workspaceLink(
@@ -2033,18 +2004,15 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     IconData icon,
     String label,
     VoidCallback open,
-  ) => GlassCard(
-    margin: const EdgeInsets.symmetric(vertical: 4),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: BorderSide(color: context.colors.border),
+  ) => DecoratedBox(
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: context.colors.border)),
     ),
     child: ListTile(
-      leading: CircleAvatar(
-        radius: 17,
-        backgroundColor: context.colors.primaryContainer,
-        foregroundColor: context.colors.onPrimaryContainer,
-        child: Icon(icon, size: 19),
+      leading: supplied.Soft3DIconBox(
+        size: 38,
+        borderRadius: 11,
+        child: Icon(icon, size: 20),
       ),
       title: Text(label),
       trailing: const Icon(Icons.navigate_next),
@@ -2853,6 +2821,6 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 }
 
 Widget _glassDialog(Widget child) => BackdropFilter(
-  filter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+  filter: ui.ImageFilter.blur(sigmaX: 2, sigmaY: 2),
   child: child,
 );

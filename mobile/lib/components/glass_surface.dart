@@ -1,9 +1,8 @@
-import 'dart:ui' as ui;
+import '../ui/medsmarter_ui_kit.dart';
 
 import 'package:flutter/material.dart';
 
-/// One optical treatment for account, clinical and primary application surfaces.
-/// Blur is clipped to the panel; text is never blurred or faded.
+/// Frosted content panel with an opaque foreground for readable text.
 class GlassSurface extends StatelessWidget {
   const GlassSurface({
     super.key,
@@ -12,7 +11,7 @@ class GlassSurface extends StatelessWidget {
     this.radius = 22,
     this.padding = EdgeInsets.zero,
     this.margin = EdgeInsets.zero,
-    this.blur = true,
+    this.blur = false,
   });
   final Widget child;
   final Color? color;
@@ -22,59 +21,13 @@ class GlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = scheme.brightness == Brightness.dark;
-    final fill = color ?? scheme.surface;
-    final border = BorderRadius.circular(radius);
-    final panel = DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            fill.withValues(alpha: dark ? .82 : .76),
-            fill.withValues(alpha: dark ? .66 : .48),
-          ],
-        ),
-        borderRadius: border,
-        border: Border.all(
-          color: Colors.white.withValues(alpha: dark ? .16 : .82),
-        ),
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Padding(padding: padding, child: child),
-      ),
-    );
-    return Padding(
-      padding: margin,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: border,
-          boxShadow: [
-            BoxShadow(
-              color: scheme.shadow.withValues(alpha: dark ? .18 : .065),
-              blurRadius: 22,
-              offset: const Offset(0, 8),
-              spreadRadius: -7,
-            ),
-            BoxShadow(
-              color: scheme.primary.withValues(alpha: .04),
-              blurRadius: 2,
-              offset: const Offset(0, 1),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: border,
-          child: blur
-              ? BackdropFilter(
-                  filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                  child: panel,
-                )
-              : panel,
-        ),
-      ),
+    return MedGlassCard(
+      child: child,
+      borderRadius: radius,
+      padding: padding,
+      margin: margin,
+      blurSigma: blur ? 16 : 0,
+      tintColor: color,
     );
   }
 }

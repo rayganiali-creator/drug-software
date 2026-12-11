@@ -3,6 +3,8 @@ import 'components/glass_surface.dart';
 // شامل: تم روشن و حالت شب تلگرامی، مدل‌ها، آیکون‌های اختصاصی اشکال دارویی (قرص، کپسول، شربت، آمپول، قطره، اسپری، پماد)،
 // دکمه‌های بالشتی سه‌بعدی (Puffy 3D Buttons)، تمام صفحه‌های اپ با پارامتر و callback، و فایل پیش‌نمایش اختیاری در انتها.
 
+import 'ui/medsmarter_ui_kit.dart';
+
 import 'package:flutter/material.dart';
 
 import 'components/app_icon.dart';
@@ -229,7 +231,7 @@ class MedSmarterTheme {
       titleLarge: TextStyle(
         fontFamily: fontFamily,
         fontSize: 16.5,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         color: ext.navy,
       ),
       titleMedium: TextStyle(
@@ -614,31 +616,30 @@ class Soft3DIconBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = switch (style) {
-      Icon3DStyle.teal => const Color(0xFF176F66),
-      Icon3DStyle.cyan => const Color(0xFF286B89),
-      Icon3DStyle.mint => const Color(0xFF367A69),
-      Icon3DStyle.amber => const Color(0xFF895B26),
-      Icon3DStyle.coral => const Color(0xFF9A494C),
-      Icon3DStyle.navy => const Color(0xFF425773),
-    };
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final ink = dark ? const Color(0xFFA3E1D5) : const Color(0xFF08796F);
+    final tile = dark ? const Color(0xFF22464B) : const Color(0xFFE6F5F1);
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: base,
+        color: tile,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        border: Border.all(color: ink.withValues(alpha: .12)),
         boxShadow: [
           BoxShadow(
-            color: base.withValues(alpha: 0.18),
-            blurRadius: 5,
+            color: ink.withValues(alpha: .10),
+            blurRadius: 6,
             offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: child,
+      child: ColorFiltered(
+        colorFilter: ColorFilter.mode(ink, BlendMode.srcIn),
+        child: child,
+      ),
     );
   }
 }
@@ -1048,7 +1049,7 @@ class _PuffyButtonState extends State<PuffyButton> {
                 style: TextStyle(
                   fontFamily: MedSmarterTheme.fontFamily,
                   fontSize: widget.compact ? 12.5 : 15,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: fg,
                 ),
               ),
@@ -1157,7 +1158,7 @@ class TelegramSectionHeader extends StatelessWidget {
         style: TextStyle(
           fontFamily: MedSmarterTheme.fontFamily,
           fontSize: 14,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: c.navy,
         ),
       ),
@@ -1310,7 +1311,7 @@ class MsTelegramBottomNav extends StatelessWidget {
                               fontFamily: MedSmarterTheme.fontFamily,
                               fontSize: 10.5,
                               fontWeight: active
-                                  ? FontWeight.w800
+                                  ? FontWeight.w700
                                   : FontWeight.w700,
                               color: fg,
                             ),
@@ -1622,7 +1623,9 @@ class PatientHomeScreen extends StatelessWidget {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
+      child: MedScaffold(
+        extendBody: false,
+        extendBodyBehindAppBar: false,
         appBar: AppBar(
           title: const DirectionalText('med smarter'),
           actions: [
@@ -1666,175 +1669,246 @@ class PatientHomeScreen extends StatelessWidget {
               ),
               if (nextDose case final dose?)
                 _GlassDoseCard(dose: dose, onLog: () => onLogDoseTap(dose)),
-              Row(
-                children: [
-                  const Expanded(
-                    child: TelegramSectionHeader('برنامه مصرف امروز'),
-                  ),
-                  if (onOpenRemindersTap != null)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 12),
-                      child: TextButton.icon(
-                        onPressed: onOpenRemindersTap,
-                        icon: const Icon(
-                          Icons.notifications_none_rounded,
-                          size: 17,
-                        ),
-                        label: const Text('یادآوری‌ها'),
-                      ),
-                    ),
-                ],
-              ),
-              if (todayDoses.isNotEmpty)
+              if (onOpenRemindersTap != null)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 1, 16, 8),
-                  child: Text(
-                    '${todayDoses.where((entry) => entry.status != DoseLogStatus.notLogged).length} از ${todayDoses.length} نوبت ثبت شده',
-                    style: t.bodySmall,
-                  ),
-                ),
-              Column(
-                children: todayDoses.map((d) {
-                  return Raised3D(
-                    borderRadius: 18,
-                    onTap: () => onLogDoseTap(d),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 11,
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 44,
-                          child: Text(
-                            d.scheduledTime,
-                            style: TextStyle(
-                              fontFamily: MedSmarterTheme.fontFamily,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w900,
-                              color: c.primary,
-                            ),
-                          ),
-                        ),
-                        MedicationForm3DBadge(form: d.form, size: 36),
-                        const SizedBox(width: 10),
-                        Expanded(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Raised3D(
+                          margin: EdgeInsets.zero,
+                          onTap: onOpenAssistantTap,
+                          padding: const EdgeInsets.all(12),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              DirectionalText(
-                                d.medicationName,
-                                style: t.titleMedium,
+                              const Soft3DIconBox(
+                                child: AppIcon('sparkles', size: 22),
                               ),
                               Text(
-                                '${d.doseLabel} (${d.form.labelFa})',
-                                style: t.bodyMedium,
+                                'پرسش از دستیار',
+                                textAlign: TextAlign.center,
+                                style: t.titleSmall,
                               ),
                             ],
                           ),
                         ),
-                        _statusPill(d.status, d.delayMinutes, c),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Raised3D(
+                          margin: EdgeInsets.zero,
+                          onTap: onOpenRemindersTap,
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            children: [
+                              const Soft3DIconBox(
+                                child: Icon(Icons.notifications_none_rounded),
+                              ),
+                              Text(
+                                'یادآوری‌ها',
+                                textAlign: TextAlign.center,
+                                style: t.titleSmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              GlassSurface(
+                radius: 30,
+                margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: TelegramSectionHeader('برنامه مصرف امروز'),
+                        ),
+                        if (onOpenRemindersTap != null)
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(end: 12),
+                            child: TextButton.icon(
+                              onPressed: onOpenRemindersTap,
+                              icon: const Icon(
+                                Icons.notifications_none_rounded,
+                                size: 17,
+                              ),
+                              label: const Text('یادآوری‌ها'),
+                            ),
+                          ),
                       ],
                     ),
-                  );
-                }).toList(),
-              ),
-
-              const TelegramSectionHeader('دسترسی سریع'),
-              Raised3D(
-                borderRadius: 18,
-                onTap: onOpenAssistantTap,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                child: Row(
-                  children: [
-                    const Soft3DIconBox(
-                      style: Icon3DStyle.mint,
-                      child: AppIcon('sparkles', size: 20, color: Colors.white),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'گفت‌وگو با دستیار هوشمند',
-                            style: t.titleMedium,
-                          ),
-                          Text(
-                            'عوارض، تداخل‌ها و راهنمای مصرف',
-                            style: t.bodyMedium,
-                          ),
-                        ],
+                    if (todayDoses.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 1, 16, 8),
+                        child: Text(
+                          '${todayDoses.where((entry) => entry.status != DoseLogStatus.notLogged).length} از ${todayDoses.length} نوبت ثبت شده',
+                          style: t.bodySmall,
+                        ),
                       ),
+                    Column(
+                      children: todayDoses.map((d) {
+                        return Raised3D(
+                          borderRadius: 24,
+                          onTap: () => onLogDoseTap(d),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 7,
+                          ),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 44,
+                                child: Text(
+                                  d.scheduledTime,
+                                  style: TextStyle(
+                                    fontFamily: MedSmarterTheme.fontFamily,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: c.primary,
+                                  ),
+                                ),
+                              ),
+                              MedicationForm3DBadge(form: d.form, size: 36),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    DirectionalText(
+                                      d.medicationName,
+                                      style: t.titleMedium,
+                                    ),
+                                    Text(
+                                      '${d.doseLabel} (${d.form.labelFa})',
+                                      style: t.bodyMedium,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              _statusPill(d.status, d.delayMinutes, c),
+                            ],
+                          ),
+                        );
+                      }).toList(),
                     ),
-                    Icon(Icons.chevron_left_rounded, color: c.muted),
                   ],
                 ),
               ),
-              Raised3D(
-                borderRadius: 18,
-                onTap: onOpenChatsTap,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                child: Row(
+              GlassSurface(
+                radius: 30,
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Column(
                   children: [
-                    const Soft3DIconBox(
-                      style: Icon3DStyle.cyan,
-                      child: Icon(
-                        Icons.mail_rounded,
-                        color: Colors.white,
-                        size: 20,
+                    const TelegramSectionHeader('دسترسی سریع'),
+                    Raised3D(
+                      borderRadius: 18,
+                      onTap: onOpenAssistantTap,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          Text('پیام‌های تیم درمان', style: t.titleMedium),
-                          Text(
-                            'گفت‌وگو با پزشک و داروساز',
-                            style: t.bodyMedium,
+                          const Soft3DIconBox(
+                            style: Icon3DStyle.mint,
+                            child: AppIcon(
+                              'sparkles',
+                              size: 20,
+                              color: Colors.white,
+                            ),
                           ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'گفت‌وگو با دستیار هوشمند',
+                                  style: t.titleMedium,
+                                ),
+                                Text(
+                                  'عوارض، تداخل‌ها و راهنمای مصرف',
+                                  style: t.bodyMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.chevron_left_rounded, color: c.muted),
                         ],
                       ),
                     ),
-                    if (unreadMessagesCount > 0)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [c.coralTop, c.coralBottom],
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: c.coral.withOpacity(0.45),
-                              offset: const Offset(0, 3),
-                              blurRadius: 8,
-                              spreadRadius: -1,
+                    Raised3D(
+                      borderRadius: 18,
+                      onTap: onOpenChatsTap,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        children: [
+                          const Soft3DIconBox(
+                            style: Icon3DStyle.cyan,
+                            child: Icon(
+                              Icons.mail_outline_rounded,
+                              color: Colors.white,
+                              size: 20,
                             ),
-                          ],
-                        ),
-                        child: Text(
-                          '$unreadMessagesCount',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
                           ),
-                        ),
-                      )
-                    else
-                      Icon(Icons.chevron_left_rounded, color: c.muted),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'پیام‌های تیم درمان',
+                                  style: t.titleMedium,
+                                ),
+                                Text(
+                                  'گفت‌وگو با پزشک و داروساز',
+                                  style: t.bodyMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (unreadMessagesCount > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [c.coralTop, c.coralBottom],
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: c.coral.withOpacity(0.45),
+                                    offset: const Offset(0, 3),
+                                    blurRadius: 8,
+                                    spreadRadius: -1,
+                                  ),
+                                ],
+                              ),
+                              child: Text(
+                                '$unreadMessagesCount',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            )
+                          else
+                            Icon(Icons.chevron_left_rounded, color: c.muted),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -1886,7 +1960,7 @@ class PatientHomeScreen extends StatelessWidget {
         style: TextStyle(
           fontFamily: MedSmarterTheme.fontFamily,
           fontSize: 11,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           color: fg,
         ),
       ),
@@ -1904,61 +1978,80 @@ class _GlassDoseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
     final text = theme.textTheme;
-    final artColor = dark ? const Color(0xFFDCD4FF) : colors.primary;
+    const artColor = Color(0xFFD8F9F5);
     return GlassSurface(
       margin: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       padding: const EdgeInsets.all(20),
-      color: Color.lerp(colors.surface, colors.primaryContainer, .35),
-      radius: 26,
-      child: Row(
+      color: const Color(0xFF005D59),
+      radius: 28,
+      blur: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('نوبت بعدی دارو', style: text.labelMedium),
-                const SizedBox(height: 5),
-                DirectionalText(dose.medicationName, style: text.titleLarge),
-                Text(
-                  'ساعت ${dose.scheduledTime} · ${dose.doseLabel}',
-                  style: text.bodyMedium,
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'نوبت بعدی دارو',
+                      style: text.labelMedium?.copyWith(color: artColor),
+                    ),
+                    const SizedBox(height: 5),
+                    DirectionalText(
+                      dose.medicationName,
+                      style: text.titleLarge?.copyWith(color: Colors.white),
+                    ),
+                    Text(
+                      'ساعت ${dose.scheduledTime}',
+                      style: text.headlineMedium?.copyWith(
+                        fontSize: 23,
+                        fontWeight: FontWeight.w700,
+                        color: artColor,
+                      ),
+                    ),
+                    Text(
+                      dose.doseLabel,
+                      style: text.bodyMedium?.copyWith(color: artColor),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                 ),
-                const SizedBox(height: 9),
-                FilledButton(
-                  onPressed: dose.status == DoseLogStatus.loggedOnTime
-                      ? null
-                      : onLog,
-                  child: Text(
-                    dose.status == DoseLogStatus.loggedOnTime
-                        ? 'ثبت شد'
-                        : 'ثبت مصرف',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          CustomPaint(
-            painter: _DoseHaloPainter(artColor),
-            child: SizedBox(
-              width: 85,
-              height: 85,
-              child: Center(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    color: colors.surface.withValues(alpha: 0.52),
-                    border: Border.all(color: artColor.withValues(alpha: 0.42)),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(7),
-                    child: MedicationForm3DBadge(form: dose.form, size: 39),
+              ),
+              const SizedBox(width: 6),
+              CustomPaint(
+                painter: _DoseHaloPainter(artColor.withValues(alpha: .45)),
+                child: SizedBox(
+                  width: 85,
+                  height: 85,
+                  child: Center(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        color: colors.surface.withValues(alpha: 0.52),
+                        border: Border.all(
+                          color: artColor.withValues(alpha: 0.42),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(7),
+                        child: MedicationForm3DBadge(form: dose.form, size: 39),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          MedPrimaryButton(
+            customColor: const Color(0xFF08796F),
+            onPressed: dose.status == DoseLogStatus.loggedOnTime ? null : onLog,
+            label: dose.status == DoseLogStatus.loggedOnTime
+                ? 'ثبت شد'
+                : 'ثبت مصرف',
           ),
         ],
       ),
@@ -2029,138 +2122,143 @@ class _MedicationsListScreenState extends State<MedicationsListScreen> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'داروهای من',
-                      style: Theme.of(context).appBarTheme.titleTextStyle,
-                    ),
-                    Text(
-                      '${medications.length} داروی فعال در برنامه',
-                      style: t.labelSmall?.copyWith(
-                        color: Theme.of(context).appBarTheme.foregroundColor
-                            ?.withValues(alpha: 0.83),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              PuffyCircleIconButton(
-                icon: Icons.add_rounded,
-                iconColor: c.primary,
-                tooltip: 'افزودن دارو',
-                onTap: widget.onAddMedicationTap,
-              ),
-            ],
-          ),
-        ),
+      child: MedScaffold(
+        extendBody: false,
+        extendBodyBehindAppBar: false,
         body: SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const TelegramSectionHeader('فهرست داروهای شما'),
-              if (medications.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
+          child: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GlassSurface(
+                  radius: 34,
+                  margin: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                  padding: const EdgeInsets.all(20),
+                  color: c.mintSoft,
+                  child: Row(
                     children: [
-                      for (final filter in _MedicationFilter.values)
-                        ChoiceChip(
-                          label: Text(filter.label),
-                          selected: _filter == filter,
-                          onSelected: (_) => setState(() => _filter = filter),
-                        ),
-                    ],
-                  ),
-                ),
-              if (visible.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    medications.isEmpty
-                        ? 'هنوز دارویی ثبت نشده است.'
-                        : 'دارویی در این دسته نیست.',
-                    style: t.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                )
-              else
-                TelegramSectionBlock(
-                  children: visible.map((m) {
-                    return InkWell(
-                      onTap: () => widget.onSelectMedication(m),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        child: Row(
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // آیکون اختصاصی شکل دارو (قرص، کپسول، شربت، آمپول و...)
-                            MedicationForm3DBadge(form: m.form, size: 42),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  DirectionalText(m.name, style: t.titleMedium),
-                                  Text(
-                                    '${m.form.labelFa} • ${m.subtitleSummary}',
-                                    style: t.bodyMedium,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: m.reminderEnabled
-                                    ? c.mintSoft
-                                    : c.coralSoft,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                m.reminderEnabled ? 'فعال' : 'خاموش',
-                                style: TextStyle(
-                                  fontFamily: MedSmarterTheme.fontFamily,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                  color: m.reminderEnabled
-                                      ? c.primary
-                                      : c.coral,
-                                ),
-                              ),
+                            Text('داروهای من', style: t.headlineSmall),
+                            Text(
+                              '${medications.length} داروی فعال در برنامه',
+                              style: t.bodyMedium,
                             ),
                           ],
                         ),
                       ),
-                    );
-                  }).toList(),
+                      PuffyCircleIconButton(
+                        icon: Icons.add_rounded,
+                        iconColor: c.primary,
+                        tooltip: 'افزودن دارو',
+                        onTap: widget.onAddMedicationTap,
+                      ),
+                    ],
+                  ),
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
-                child: PuffyButton(
-                  label: 'افزودن داروی جدید',
-                  icon: Icons.add_rounded,
-                  onPressed: widget.onAddMedicationTap,
+                const TelegramSectionHeader('فهرست داروهای شما'),
+                if (medications.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final filter in _MedicationFilter.values)
+                          ChoiceChip(
+                            label: Text(filter.label),
+                            selected: _filter == filter,
+                            onSelected: (_) => setState(() => _filter = filter),
+                          ),
+                      ],
+                    ),
+                  ),
+                if (visible.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      medications.isEmpty
+                          ? 'هنوز دارویی ثبت نشده است.'
+                          : 'دارویی در این دسته نیست.',
+                      style: t.bodyMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                else
+                  TelegramSectionBlock(
+                    children: visible.map((m) {
+                      return InkWell(
+                        onTap: () => widget.onSelectMedication(m),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            children: [
+                              // آیکون اختصاصی شکل دارو (قرص، کپسول، شربت، آمپول و...)
+                              MedicationForm3DBadge(form: m.form, size: 42),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    DirectionalText(
+                                      m.name,
+                                      style: t.titleMedium,
+                                    ),
+                                    Text(
+                                      '${m.form.labelFa} • ${m.subtitleSummary}',
+                                      style: t.bodyMedium,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: m.reminderEnabled
+                                      ? c.mintSoft
+                                      : c.coralSoft,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  m.reminderEnabled ? 'فعال' : 'خاموش',
+                                  style: TextStyle(
+                                    fontFamily: MedSmarterTheme.fontFamily,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: m.reminderEnabled
+                                        ? c.primary
+                                        : c.coral,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
+                  child: PuffyButton(
+                    label: 'افزودن داروی جدید',
+                    icon: Icons.add_rounded,
+                    onPressed: widget.onAddMedicationTap,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -2220,7 +2318,9 @@ class _MedicationDetailAndFormScreenState
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
+      child: MedScaffold(
+        extendBody: false,
+        extendBodyBehindAppBar: false,
         appBar: AppBar(
           leading: Padding(
             padding: const EdgeInsets.all(8),
@@ -2295,7 +2395,7 @@ class _MedicationDetailAndFormScreenState
                                   fontFamily: MedSmarterTheme.fontFamily,
                                   fontSize: 11,
                                   fontWeight: sel
-                                      ? FontWeight.w800
+                                      ? FontWeight.w700
                                       : FontWeight.w600,
                                   color: sel ? c.primary : c.navy,
                                 ),
@@ -2400,7 +2500,7 @@ class _MedicationDetailAndFormScreenState
                                 '${i + 1}',
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -2415,7 +2515,7 @@ class _MedicationDetailAndFormScreenState
                               'تغییر',
                               style: TextStyle(
                                 color: c.primary,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 12,
                               ),
                             ),
@@ -2436,7 +2536,7 @@ class _MedicationDetailAndFormScreenState
                         style: TextStyle(
                           fontFamily: MedSmarterTheme.fontFamily,
                           color: c.primary,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           fontSize: 13.5,
                         ),
                       ),
@@ -2562,7 +2662,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
+      child: MedScaffold(
+        extendBody: false,
+        extendBodyBehindAppBar: false,
         appBar: AppBar(
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2672,7 +2774,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
           style: TextStyle(
             fontFamily: MedSmarterTheme.fontFamily,
             fontSize: 12,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: active ? c.onPrimary : c.muted,
           ),
         ),
@@ -2730,7 +2832,9 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
+      child: MedScaffold(
+        extendBody: false,
+        extendBodyBehindAppBar: false,
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           actions: [
@@ -2860,7 +2964,7 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
                                   'دستیار هوشمند med smarter',
                                   style: t.labelSmall?.copyWith(
                                     color: c.primary,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -2898,7 +3002,7 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
                                                     fontFamily: MedSmarterTheme
                                                         .fontFamily,
                                                     fontSize: 11.5,
-                                                    fontWeight: FontWeight.w800,
+                                                    fontWeight: FontWeight.w700,
                                                     color: c.primary,
                                                   ),
                                                 ),
@@ -2954,7 +3058,7 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
                                           'دستیار هوشمند',
                                           style: t.labelSmall?.copyWith(
                                             color: c.primary,
-                                            fontWeight: FontWeight.w800,
+                                            fontWeight: FontWeight.w700,
                                           ),
                                         ),
                                       ),
@@ -2983,7 +3087,7 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
                                               '📖 منبع پاسخ: ${m.sourceTitle!}',
                                               style: t.labelSmall?.copyWith(
                                                 color: c.navy,
-                                                fontWeight: FontWeight.w800,
+                                                fontWeight: FontWeight.w700,
                                               ),
                                             ),
                                             if (m.disclaimerText != null)
@@ -3137,7 +3241,7 @@ class CareTeamMessagesListScreen extends StatelessWidget {
                           th.title.characters.first,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             fontSize: 16,
                           ),
                         ),
@@ -3182,7 +3286,7 @@ class CareTeamMessagesListScreen extends StatelessWidget {
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 11,
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
@@ -3308,7 +3412,7 @@ class _CareTeamChatDetailScreenState extends State<CareTeamChatDetailScreen> {
                                 m.senderLabel,
                                 style: t.labelSmall?.copyWith(
                                   color: c.primary,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             DirectionalText(m.text, style: t.bodyLarge),
@@ -3470,7 +3574,7 @@ class ProviderPatientsListScreen extends StatelessWidget {
                                 'ب',
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -3505,7 +3609,7 @@ class ProviderPatientsListScreen extends StatelessWidget {
                                             fontFamily:
                                                 MedSmarterTheme.fontFamily,
                                             fontSize: 11,
-                                            fontWeight: FontWeight.w800,
+                                            fontWeight: FontWeight.w700,
                                             color: p.isCriticalFollowUp
                                                 ? c.coral
                                                 : (p.needsRefill
@@ -3579,7 +3683,7 @@ class AccountAndSettingsScreen extends StatelessWidget {
                   'M',
                   style: TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     fontSize: 16,
                   ),
                 ),
@@ -3628,7 +3732,7 @@ class AccountAndSettingsScreen extends StatelessWidget {
                 children: [
                   _navRow(
                     Icon3DStyle.cyan,
-                    Icons.mail_rounded,
+                    Icons.mail_outline_rounded,
                     'پیام‌های تیم درمان',
                     'گفت‌وگو با پزشک، داروساز و کانال مجاز دارویی',
                     onOpenChatsTap,
@@ -3874,7 +3978,9 @@ class _AdverseEventReportScreenState extends State<AdverseEventReportScreen> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
+      child: MedScaffold(
+        extendBody: false,
+        extendBodyBehindAppBar: false,
         appBar: AppBar(
           leading: Padding(
             padding: const EdgeInsets.all(8),
@@ -3990,7 +4096,7 @@ class _AdverseEventReportScreenState extends State<AdverseEventReportScreen> {
                     style: TextStyle(
                       fontFamily: MedSmarterTheme.fontFamily,
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: st == AdverseEventSubmissionState.error
                           ? c.coral
                           : c.primary,
