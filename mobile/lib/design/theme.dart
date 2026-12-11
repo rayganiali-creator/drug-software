@@ -210,24 +210,24 @@ AppColors _androidColors(AppColors base, AppPalette palette, bool dark) {
     iconTile,
   ) = switch ((palette, dark)) {
     (AppPalette.teal, false) => (
-      0xFFF5F4EF,
-      0xFFFFFEFA,
-      0xFFECEAE3,
-      0xFF14272E,
-      0xFF096C63,
-      0xFFDDECE5,
-      0xFF096C63,
-      0xFFD4E9DF,
+      0xFFE2EFEA,
+      0xFFF5FFFB,
+      0xFFDDECE6,
+      0xFF132B2D,
+      0xFF136758,
+      0xFFD6EBE2,
+      0xFF136758,
+      0xFFC6DFD6,
     ),
     (AppPalette.teal, true) => (
-      0xFF121E24,
-      0xFF19282E,
-      0xFF24343A,
-      0xFFF1F8F9,
-      0xFF096C63,
-      0xFF185856,
-      0xFF91D2C3,
-      0xFF185856,
+      0xFF101D26,
+      0xFF1C323C,
+      0xFF162831,
+      0xFFEEF9F5,
+      0xFFA7EED5,
+      0xFF294A49,
+      0xFFA7EED5,
+      0xFF2D4B4C,
     ),
     (AppPalette.blue, false) => (
       0xFFE6ECF6,
@@ -300,7 +300,9 @@ AppColors _androidColors(AppColors base, AppPalette palette, bool dark) {
     border: Color.lerp(Color(card), Color(text), 0.2),
     borderControl: Color.lerp(Color(surface), Color(text), 0.52),
     primary: Color(primary),
-    onPrimary: Colors.white,
+    onPrimary: dark && palette == AppPalette.teal
+        ? const Color(0xFF112C2A)
+        : Colors.white,
     primaryContainer: Color(selection),
     onPrimaryContainer: Color(text),
     accent: Color(accent),
@@ -373,24 +375,29 @@ ThemeData buildTheme(
     outlineVariant: c.border,
     scrim: c.scrim,
   );
+  final headerText = androidAppearance
+      ? c.textPrimary
+      : const Color(0xFFFFFEFA);
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
     appBarTheme: AppBarTheme(
-      backgroundColor: isDark
+      backgroundColor: androidAppearance
+          ? c.surface.withValues(alpha: 0.82)
+          : isDark
           ? const Color(0xFF17292E)
           : Color.lerp(c.primary, const Color(0xFF023B39), 0.46),
-      foregroundColor: const Color(0xFFFFFEFA),
+      foregroundColor: headerText,
       elevation: 1,
       scrolledUnderElevation: 2,
       surfaceTintColor: Colors.transparent,
-      titleTextStyle: t(TypeScale.h3, color: const Color(0xFFFFFEFA)),
-      iconTheme: const IconThemeData(color: Color(0xFFFFFEFA), size: 22),
-      actionsIconTheme: const IconThemeData(color: Color(0xFFFFFEFA), size: 22),
+      titleTextStyle: t(TypeScale.h3, color: headerText),
+      iconTheme: IconThemeData(color: headerText, size: 22),
+      actionsIconTheme: IconThemeData(color: headerText, size: 22),
     ),
     scaffoldBackgroundColor: androidAppearance
-        ? c.background
+        ? Colors.transparent
         : Color.alphaBlend(
             c.primary.withValues(alpha: isDark ? 0.08 : 0.04),
             c.background,
@@ -403,7 +410,7 @@ ThemeData buildTheme(
       indicatorColor: c.primaryContainer,
     ),
     cardTheme: CardThemeData(
-      color: c.surface,
+      color: androidAppearance ? c.surface.withValues(alpha: 0.86) : c.surface,
       elevation: 1,
       shadowColor: scheme.shadow.withValues(alpha: isDark ? 0.38 : 0.13),
       surfaceTintColor: Colors.transparent,
@@ -413,7 +420,9 @@ ThemeData buildTheme(
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: c.surfaceElevated,
+      backgroundColor: androidAppearance
+          ? c.surfaceElevated.withValues(alpha: 0.97)
+          : c.surfaceElevated,
       elevation: 6,
       shadowColor: scheme.shadow.withValues(alpha: 0.26),
       surfaceTintColor: Colors.transparent,
@@ -425,7 +434,9 @@ ThemeData buildTheme(
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: c.surfaceElevated,
+      backgroundColor: androidAppearance
+          ? c.surfaceElevated.withValues(alpha: 0.97)
+          : c.surfaceElevated,
       elevation: 6,
       shadowColor: scheme.shadow.withValues(alpha: 0.26),
       surfaceTintColor: Colors.transparent,

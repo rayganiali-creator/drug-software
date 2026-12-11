@@ -48,7 +48,7 @@ class _Press3DState extends State<Press3D> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final base = widget.baseColor ?? c.surface;
+    final base = widget.baseColor ?? c.surface.withValues(alpha: 0.88);
     final top = Color.lerp(base, Colors.white, dark ? 0.045 : 0.14)!;
     final bottom = Color.lerp(base, Colors.black, dark ? 0.075 : 0.025)!;
     final lip = Color.lerp(base, Colors.black, dark ? 0.22 : 0.12)!;

@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../components/app_icon.dart';
+import '../../components/screen.dart';
 import '../../design/theme.dart';
 import '../../core/app_controller.dart';
 import '../../core/app_scope.dart';
@@ -510,7 +511,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                   ? Brightness.light
                   : Brightness.dark,
             ),
-        child: child!,
+        child: AppBackdrop(child: child!),
       ),
     ),
     home: Builder(
@@ -1298,134 +1299,144 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   Widget _bottomBar(BuildContext context) {
     final colors = context.colors;
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-        border: Border.all(color: colors.border.withValues(alpha: 0.55)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.14),
-            blurRadius: 12,
-            spreadRadius: -8,
-            offset: const Offset(0, -3),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(11, 4, 11, 5),
+      child: GlassBlur(
+        radius: BorderRadius.circular(21),
+        child: Container(
+          decoration: BoxDecoration(
+            color: colors.surface.withValues(alpha: 0.86),
+            borderRadius: BorderRadius.circular(21),
+            border: Border.all(color: colors.border.withValues(alpha: 0.8)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.14),
+                blurRadius: 12,
+                spreadRadius: -8,
+                offset: const Offset(0, -3),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Row(
-              children: [
-                for (final (index, icon, label) in [
-                  (0, Icons.home_outlined, _t('Home', 'خانه')),
-                  if (_role == _Role.patient) ...[
-                    (1, Icons.medication_outlined, _t('Meds', 'داروها')),
-                    (
-                      2,
-                      Icons.notifications_none_rounded,
-                      _t('Reminders', 'یادآوری'),
-                    ),
-                  ] else ...[
-                    (
-                      1,
-                      Icons.groups_outlined,
-                      _hasPatientWorkspace
-                          ? _t('Patients', 'بیماران')
-                          : _t('Workspace', 'میز کار'),
-                    ),
-                    (2, Icons.forum_outlined, _t('Conversations', 'گفت‌وگو')),
-                  ],
-                  (
-                    3,
-                    Icons.chat_bubble_outline_rounded,
-                    _t('AI assistant', 'دستیار هوشمند'),
-                  ),
-                  (4, Icons.person_outline, _t('Account', 'حساب')),
-                ])
-                  Expanded(
-                    flex: index == 3 ? 13 : 10,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 2,
-                        vertical: 5,
+          child: SafeArea(
+            top: false,
+            child: Center(
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Row(
+                  children: [
+                    for (final (index, icon, label) in [
+                      (0, Icons.home_outlined, _t('Home', 'خانه')),
+                      if (_role == _Role.patient) ...[
+                        (1, Icons.medication_outlined, _t('Meds', 'داروها')),
+                        (
+                          2,
+                          Icons.notifications_none_rounded,
+                          _t('Reminders', 'یادآوری'),
+                        ),
+                      ] else ...[
+                        (
+                          1,
+                          Icons.groups_outlined,
+                          _hasPatientWorkspace
+                              ? _t('Patients', 'بیماران')
+                              : _t('Workspace', 'میز کار'),
+                        ),
+                        (
+                          2,
+                          Icons.forum_outlined,
+                          _t('Conversations', 'گفت‌وگو'),
+                        ),
+                      ],
+                      (
+                        3,
+                        Icons.chat_bubble_outline_rounded,
+                        _t('AI assistant', 'دستیار هوشمند'),
                       ),
-                      child: Semantics(
-                        selected: _tab == index,
-                        child: InkWell(
-                          key: ValueKey('local-tab-$index'),
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () => setState(() => _tab = index),
-                          child: AnimatedContainer(
-                            duration: context.reducedMotion
-                                ? Duration.zero
-                                : const Duration(milliseconds: 150),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 8,
-                              horizontal: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _tab == index
-                                  ? colors.primaryContainer
-                                  : Colors.transparent,
+                      (4, Icons.person_outline, _t('Account', 'حساب')),
+                    ])
+                      Expanded(
+                        flex: index == 3 ? 13 : 10,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 2,
+                            vertical: 5,
+                          ),
+                          child: Semantics(
+                            selected: _tab == index,
+                            child: InkWell(
+                              key: ValueKey('local-tab-$index'),
                               borderRadius: BorderRadius.circular(12),
-                              border: _tab == index
-                                  ? Border.all(
-                                      color: colors.primary.withValues(
-                                        alpha: 0.25,
-                                      ),
-                                    )
-                                  : null,
-                              boxShadow: _tab == index
-                                  ? [
-                                      BoxShadow(
-                                        color: colors.primary.withValues(
-                                          alpha: 0.15,
-                                        ),
-                                        blurRadius: 8,
-                                        spreadRadius: -4,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  icon,
-                                  size: 22,
-                                  color: _tab == index
-                                      ? colors.accent
-                                      : colors.textSecondary,
+                              onTap: () => setState(() => _tab = index),
+                              child: AnimatedContainer(
+                                duration: context.reducedMotion
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 150),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                  horizontal: 4,
                                 ),
+                                decoration: BoxDecoration(
+                                  color: _tab == index
+                                      ? colors.primaryContainer
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: _tab == index
+                                      ? Border.all(
+                                          color: colors.primary.withValues(
+                                            alpha: 0.25,
+                                          ),
+                                        )
+                                      : null,
+                                  boxShadow: _tab == index
+                                      ? [
+                                          BoxShadow(
+                                            color: colors.primary.withValues(
+                                              alpha: 0.15,
+                                            ),
+                                            blurRadius: 8,
+                                            spreadRadius: -4,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      icon,
+                                      size: 22,
+                                      color: _tab == index
+                                          ? colors.accent
+                                          : colors.textSecondary,
+                                    ),
 
-                                const SizedBox(height: 4),
-                                Semantics(
-                                  label: label,
-                                  excludeSemantics: true,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      label,
-                                      textAlign: TextAlign.center,
-                                      style: context.text.label.copyWith(
-                                        fontSize: 12,
+                                    const SizedBox(height: 4),
+                                    Semantics(
+                                      label: label,
+                                      excludeSemantics: true,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          label,
+                                          textAlign: TextAlign.center,
+                                          style: context.text.label.copyWith(
+                                            fontSize: 12,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),

@@ -91,7 +91,7 @@ class AppCard extends StatelessWidget {
       label: semanticLabel,
       child: Press3D(
         onTap: onTap,
-        baseColor: tc?.bg ?? (ai ? c.accentContainer : c.surface),
+        baseColor: tc?.bg ?? (ai ? c.accentContainer : null),
         radius: 16,
         depth: 5,
         neon: ai

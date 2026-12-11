@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../core/app_scope.dart';
@@ -51,14 +53,57 @@ class DemoBanner extends StatelessWidget {
   }
 }
 
-/// Quiet canvas shared by clinical and account screens.
+/// Ambient color behind translucent surfaces.
 class AppBackdrop extends StatelessWidget {
   const AppBackdrop({super.key, required this.child});
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
-      Material(color: context.colors.background, child: child);
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: colors.background,
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+            colors: [
+              Color.alphaBlend(
+                colors.accent.withValues(alpha: dark ? 0.24 : 0.15),
+                colors.background,
+              ),
+              colors.background,
+              Color.alphaBlend(
+                const Color(0xFF687FDC).withValues(alpha: dark ? 0.24 : 0.14),
+                colors.background,
+              ),
+            ],
+            stops: const [0, 0.56, 1],
+          ),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Blur a bounded panel so the rest of the screen avoids a backdrop pass.
+class GlassBlur extends StatelessWidget {
+  const GlassBlur({super.key, required this.radius, required this.child});
+
+  final BorderRadius radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: radius,
+    child: BackdropFilter(
+      filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+      child: child,
+    ),
+  );
 }
 
 /// Page frame: title (a semantic header), optional actions, responsive gutters and max width.
@@ -94,7 +139,7 @@ class ScreenScaffold extends StatelessWidget {
     final colors = context.colors;
     final header = DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.surface,
+        color: colors.surface.withValues(alpha: 0.88),
         border: Border.all(color: colors.border),
         borderRadius: BorderRadius.circular(12),
       ),

@@ -117,7 +117,8 @@ class LocalCareDirectory extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-              tileColor: Theme.of(context).colorScheme.surface,
+              tileColor: Theme.of(context).colorScheme.surface
+                  .withValues(alpha: 0.86),
               leading: _RoleAvatar(category),
               title: Text(category.label(english)),
               trailing: const Icon(Icons.chevron_right_rounded),
@@ -138,7 +139,8 @@ class LocalCareDirectory extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
-            tileColor: Theme.of(context).colorScheme.surface,
+            tileColor: Theme.of(context).colorScheme.surface
+                .withValues(alpha: 0.86),
             leading: const _RoleAvatar(CareDirectoryCategory.support),
             title: Text(_t('Contact support', 'تماس با پشتیبانی')),
             trailing: const Icon(Icons.chevron_right_rounded),
@@ -463,7 +465,9 @@ class _DirectoryListState extends State<LocalCareChat> {
             ),
           ),
           Material(
-            color: colors.surface,
+            color: colors.surface.withValues(alpha: 0.91),
+            elevation: 2,
+            shadowColor: colors.shadow.withValues(alpha: 0.24),
             child: SafeArea(
               top: false,
               minimum: const EdgeInsets.fromLTRB(12, 8, 12, 8),
