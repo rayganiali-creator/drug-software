@@ -532,6 +532,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 ? (_tab == 2
                       ? _careDirectory(context)
                       : _providerDashboard(context))
+                : _tab == 5 && account
+                ? _careDirectory(context)
                 : _tab == 3 && account
                 ? _assistant(context)
                 : _pageList(
@@ -610,7 +612,23 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     ),
   );
 
-  ThemeData _suppliedTheme(bool dark) {
+  AppSection get _activeSection {
+    if (_name == null || _role == null) return AppSection.entry;
+    return switch (_tab) {
+      1 || 2 when _role == _Role.patient => AppSection.medication,
+      2 || 5 => AppSection.conversations,
+      3 => AppSection.assistant,
+      4 => AppSection.account,
+      _ => _role == _Role.patient ? AppSection.home : AppSection.professional,
+    };
+  }
+
+  Widget _sectionPage(AppSection section, Widget child) => Theme(
+    data: _suppliedTheme(_dark, section: section),
+    child: AppBackdrop(child: child),
+  );
+
+  ThemeData _suppliedTheme(bool dark, {AppSection? section}) {
     final provided = dark
         ? supplied.MedSmarterTheme.darkTheme()
         : supplied.MedSmarterTheme.lightTheme();
@@ -618,6 +636,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       dark ? Brightness.dark : Brightness.light,
       palette: _palette,
       androidAppearance: true,
+      section: section ?? _activeSection,
     );
     final tokens = shared.extension<AppTokens>()!.colors;
     final defaults = provided.extension<supplied.MedSmarterColors>()!;
@@ -680,6 +699,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         todayDoses: entries,
         unreadMessagesCount: 0,
         onOpenAssistantTap: () => setState(() => _tab = 3),
+        onOpenRemindersTap: () => setState(() => _tab = 2),
         onOpenChatsTap: () => _openSuppliedCare(context),
         onLogDoseTap: (entry) => _logSuppliedDose(context, entry, today),
         onProfileTap: () => setState(() => _tab = 4),
@@ -697,6 +717,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       ),
       0 || 1 when _hasPatientWorkspace => _providerDashboard(context),
       2 when !patient => _careDirectory(context),
+      5 => _careDirectory(context),
       0 || 1 when !patient => _suppliedRoleHome(context),
       3 => _suppliedAssistant(context),
       4 => Scaffold(
@@ -751,49 +772,52 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     if (!_isAdmin) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (context) => Scaffold(
-          appBar: AppBar(
-            title: Text(_t('Local owner preview', 'پنل آزمایشی مدیر')),
-          ),
-          body: _pageList(
-            children: [
-              _panel(
-                context,
-                _t('On this device only', 'فقط روی همین دستگاه'),
-                _t(
-                  'Review local settings before the server is connected.',
-                  'تنظیمات محلی را پیش از اتصال سرور بررسی کنید.',
+        builder: (context) => _sectionPage(
+          AppSection.owner,
+          Scaffold(
+            appBar: AppBar(
+              title: Text(_t('Local owner preview', 'پنل آزمایشی مدیر')),
+            ),
+            body: _pageList(
+              children: [
+                _panel(
+                  context,
+                  _t('On this device only', 'فقط روی همین دستگاه'),
+                  _t(
+                    'Review local settings before the server is connected.',
+                    'تنظیمات محلی را پیش از اتصال سرور بررسی کنید.',
+                  ),
                 ),
-              ),
-              _workspaceLink(
-                context,
-                Icons.hub_outlined,
-                _t('Server and assistant', 'اتصال سرور و دستیار'),
-                () => _openAssistantConnection(context),
-              ),
-              _workspaceLink(
-                context,
-                Icons.forum_outlined,
-                _t('Staff conversations', 'گفت‌وگوهای مدیر و پشتیبانی'),
-                () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => LocalCareDirectory(
-                      categories: CareDirectoryCategory.values,
-                      english: _english,
-                      prefs: widget.prefs,
-                      drafts: _ownerCareDrafts,
+                _workspaceLink(
+                  context,
+                  Icons.hub_outlined,
+                  _t('Server and assistant', 'اتصال سرور و دستیار'),
+                  () => _openAssistantConnection(context),
+                ),
+                _workspaceLink(
+                  context,
+                  Icons.forum_outlined,
+                  _t('Staff conversations', 'گفت‌وگوهای مدیر و پشتیبانی'),
+                  () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => LocalCareDirectory(
+                        categories: CareDirectoryCategory.values,
+                        english: _english,
+                        prefs: widget.prefs,
+                        drafts: _ownerCareDrafts,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              OutlinedButton(
-                onPressed: () {
-                  setState(() => _isAdmin = false);
-                  Navigator.of(context).pop();
-                },
-                child: Text(_t('Lock the panel', 'قفل کردن پنل')),
-              ),
-            ],
+                OutlinedButton(
+                  onPressed: () {
+                    setState(() => _isAdmin = false);
+                    Navigator.of(context).pop();
+                  },
+                  child: Text(_t('Lock the panel', 'قفل کردن پنل')),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -831,24 +855,27 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   void _openSupport(BuildContext context) => Navigator.of(context).push<void>(
     MaterialPageRoute(
-      builder: (context) => LocalCareChat(
-        category: CareDirectoryCategory.support,
-        english: _english,
-        prefs: widget.prefs,
-        drafts: _localCareDrafts.putIfAbsent(
-          CareDirectoryCategory.support,
-          () => [],
-        ),
-        initialText: _localCareDrafts[CareDirectoryCategory.support]!.isEmpty
-            ? widget.prefs?.getString(supportDraftKey)
-            : null,
-        persistDraft: (text) async =>
-            await widget.prefs?.setString(supportDraftKey, text) ?? false,
-        shareDraft: (text) => Navigator.of(context).push<void>(
-          MaterialPageRoute(
-            builder: (_) => SupportDraftScreen(
-              prefs: widget.prefs,
-              initialText: text.isEmpty ? null : text,
+      builder: (context) => _sectionPage(
+        AppSection.conversations,
+        LocalCareChat(
+          category: CareDirectoryCategory.support,
+          english: _english,
+          prefs: widget.prefs,
+          drafts: _localCareDrafts.putIfAbsent(
+            CareDirectoryCategory.support,
+            () => [],
+          ),
+          initialText: _localCareDrafts[CareDirectoryCategory.support]!.isEmpty
+              ? widget.prefs?.getString(supportDraftKey)
+              : null,
+          persistDraft: (text) async =>
+              await widget.prefs?.setString(supportDraftKey, text) ?? false,
+          shareDraft: (text) => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => SupportDraftScreen(
+                prefs: widget.prefs,
+                initialText: text.isEmpty ? null : text,
+              ),
             ),
           ),
         ),
@@ -871,6 +898,36 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           ? supplied.AssistantConnectionState.disconnected
           : supplied.AssistantConnectionState.connected,
       messages: _assistantMessages,
+      onOpenHistory: () => _openPage(
+        context,
+        'سابقهٔ پرسش‌ها',
+        (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_assistantMessages.isEmpty)
+              _panel(
+                context,
+                'سابقهٔ دستیار هوشمند',
+                'هنوز پرسشی ثبت نشده است.',
+              ),
+            for (final message in _assistantMessages)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _panel(
+                  context,
+                  message.isUser
+                      ? 'پرسش · ${message.time}'
+                      : 'پاسخ · ${message.time}',
+                  [
+                    message.text,
+                    if (message.sourceTitle case final source?) 'منبع: $source',
+                  ].join('\n'),
+                ),
+              ),
+          ],
+        ),
+        section: AppSection.assistant,
+      ),
       onSendPrompt: _askAssistantLocally,
       onRetryConnection: () => _isAdmin
           ? _openAssistantConnection(context)
@@ -882,7 +939,10 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     if (!_isAdmin) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => AssistantConnectionScreen(prefs: widget.prefs),
+        builder: (_) => _sectionPage(
+          AppSection.owner,
+          AssistantConnectionScreen(prefs: widget.prefs),
+        ),
       ),
     );
     if (mounted) setState(() {});
@@ -977,8 +1037,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   );
 
   void _openSuppliedCare(BuildContext context) =>
-      Navigator.of(context)
-          .push<void>(MaterialPageRoute(builder: _careDirectory));
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (context) => _sectionPage(
+            AppSection.conversations,
+            Builder(builder: _careDirectory),
+          ),
+        ),
+      );
 
   String _doseFormKey(String medicine) => 'local.doseForm.$medicine';
 
@@ -1299,6 +1365,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   Widget _bottomBar(BuildContext context) {
     final colors = context.colors;
+    final selectedTab = _tab == 2 && _role == _Role.patient ? 1 : _tab;
     return Padding(
       padding: const EdgeInsets.fromLTRB(11, 4, 11, 5),
       child: GlassBlur(
@@ -1329,11 +1396,6 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                       (0, Icons.home_outlined, _t('Home', 'خانه')),
                       if (_role == _Role.patient) ...[
                         (1, Icons.medication_outlined, _t('Meds', 'داروها')),
-                        (
-                          2,
-                          Icons.notifications_none_rounded,
-                          _t('Reminders', 'یادآوری'),
-                        ),
                       ] else ...[
                         (
                           1,
@@ -1353,6 +1415,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                         Icons.chat_bubble_outline_rounded,
                         _t('AI assistant', 'دستیار هوشمند'),
                       ),
+                      if (_role == _Role.patient)
+                        (
+                          5,
+                          Icons.forum_outlined,
+                          _t('Conversations', 'گفت‌وگو'),
+                        ),
                       (4, Icons.person_outline, _t('Account', 'حساب')),
                     ])
                       Expanded(
@@ -1363,7 +1431,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                             vertical: 5,
                           ),
                           child: Semantics(
-                            selected: _tab == index,
+                            selected: selectedTab == index,
                             child: InkWell(
                               key: ValueKey('local-tab-$index'),
                               borderRadius: BorderRadius.circular(12),
@@ -1377,18 +1445,18 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                                   horizontal: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: _tab == index
+                                  color: selectedTab == index
                                       ? colors.primaryContainer
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(12),
-                                  border: _tab == index
+                                  border: selectedTab == index
                                       ? Border.all(
                                           color: colors.primary.withValues(
                                             alpha: 0.25,
                                           ),
                                         )
                                       : null,
-                                  boxShadow: _tab == index
+                                  boxShadow: selectedTab == index
                                       ? [
                                           BoxShadow(
                                             color: colors.primary.withValues(
@@ -1404,13 +1472,22 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
-                                      icon,
-                                      size: 22,
-                                      color: _tab == index
-                                          ? colors.accent
-                                          : colors.textSecondary,
-                                    ),
+                                    if (index == 3)
+                                      AppIcon(
+                                        'sparkles',
+                                        size: 22,
+                                        color: selectedTab == index
+                                            ? colors.accent
+                                            : colors.textSecondary,
+                                      )
+                                    else
+                                      Icon(
+                                        icon,
+                                        size: 22,
+                                        color: selectedTab == index
+                                            ? colors.accent
+                                            : colors.textSecondary,
+                                      ),
 
                                     const SizedBox(height: 4),
                                     Semantics(
@@ -1449,26 +1526,34 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     String title,
     WidgetBuilder content, {
     String Function()? localizedTitle,
+    AppSection? section,
   }) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (context) => Scaffold(
-          appBar: AppBar(
-            title: Builder(
-              builder: (context) {
-                final english =
-                    Localizations.localeOf(context).languageCode == 'en';
-                return Text(
-                  localizedTitle?.call() ?? title,
-                  maxLines: 2,
-                  textDirection: english
-                      ? TextDirection.ltr
-                      : TextDirection.rtl,
-                );
-              },
+        builder: (context) => _sectionPage(
+          section ?? _activeSection,
+          Scaffold(
+            appBar: AppBar(
+              title: Builder(
+                builder: (context) {
+                  final english =
+                      Localizations.localeOf(context).languageCode == 'en';
+                  return Text(
+                    localizedTitle?.call() ?? title,
+                    maxLines: 2,
+                    textDirection: english
+                        ? TextDirection.ltr
+                        : TextDirection.rtl,
+                  );
+                },
+              ),
+            ),
+            body: SafeArea(
+              child: Builder(
+                builder: (context) => _pageList(children: [content(context)]),
+              ),
             ),
           ),
-          body: SafeArea(child: _pageList(children: [content(context)])),
         ),
       ),
     );
@@ -1482,7 +1567,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           context,
           Icons.person_outline,
           _t('Profile', 'پروفایل'),
-          () => _openPage(context, _t('Profile', 'پروفایل'), _profilePage),
+          () => _openPage(
+            context,
+            _t('Profile', 'پروفایل'),
+            _profilePage,
+            section: AppSection.profile,
+          ),
         ),
         _workspaceLink(
           context,
@@ -1495,9 +1585,16 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               builder: (context, refresh) => _settingsPage(context, refresh),
             ),
             localizedTitle: () => _t('Settings', 'تنظیمات'),
+            section: AppSection.settings,
           ),
         ),
         if (patient) ...[
+          _workspaceLink(
+            context,
+            Icons.notifications_none_rounded,
+            _t('Reminders', 'یادآوری‌ها'),
+            () => setState(() => _tab = 2),
+          ),
           _workspaceLink(
             context,
             Icons.edit_note_outlined,
@@ -1730,7 +1827,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     if (widget.controller == null) return;
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => Scaffold(appBar: AppBar(), body: page),
+        builder: (_) => _sectionPage(
+          page is SafetyScreen ||
+                  page is AdverseEventsScreen ||
+                  page is AdverseEventDetailScreen
+              ? AppSection.safety
+              : AppSection.clinical,
+          Scaffold(appBar: AppBar(), body: page),
+        ),
       ),
     );
   }
@@ -1757,6 +1861,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           '$_name · ${_t(_role!.en, _role!.fa)}',
         ),
         const SizedBox(height: 12),
+        _accountSection(
+          context,
+          _t('Profile and preferences', 'پروفایل و تنظیمات'),
+        ),
+        _workspace(context, patient: patient),
         if (_useSupplied && patient && _medications.isNotEmpty)
           _workspaceLink(
             context,
@@ -1900,11 +2009,6 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             _t('Local owner preview', 'پنل آزمایشی مدیر'),
             () => _openOwnerPanel(context),
           ),
-        _accountSection(
-          context,
-          _t('Profile and preferences', 'پروفایل و تنظیمات'),
-        ),
-        _workspace(context, patient: patient),
       ],
     );
   }

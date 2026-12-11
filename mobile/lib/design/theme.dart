@@ -327,17 +327,102 @@ ButtonStyle tactileControlStyle(ColorScheme scheme, {double rest = 2}) =>
       animationDuration: const Duration(milliseconds: 120),
     );
 
+/// Screen accents from the reviewed Android design.
+enum AppSection {
+  entry,
+  home,
+  medication,
+  assistant,
+  conversations,
+  account,
+  profile,
+  settings,
+  clinical,
+  safety,
+  professional,
+  owner,
+}
+
+AppColors _sectionColors(
+  AppColors base,
+  AppSection section,
+  bool dark,
+  AppPalette palette,
+) {
+  final (canvas, accent, tint) = switch (section) {
+    AppSection.entry => (0xFFFAF5EA, 0xFF98502C, 0xFFF5DFC4),
+    AppSection.home => (0xFFFAF6EF, 0xFFAD452D, 0xFFF9DFD4),
+    AppSection.medication => (0xFFF0F2FF, 0xFF46438A, 0xFFDFDFFD),
+    AppSection.assistant => (0xFFF1EDFF, 0xFF603DA5, 0xFFEADEFF),
+    AppSection.conversations => (0xFFEDF6FA, 0xFF276179, 0xFFD3EAF4),
+    AppSection.account => (0xFFF8EDF1, 0xFF873E63, 0xFFF4D9E6),
+    AppSection.profile => (0xFFEAF7F1, 0xFF1D674F, 0xFFD5EDDF),
+    AppSection.settings => (0xFFFAF5EA, 0xFF98502C, 0xFFF5DFC4),
+    AppSection.clinical => (0xFFEEF5FF, 0xFF285D88, 0xFFDCEBFC),
+    AppSection.safety => (0xFFFFF4EB, 0xFFA23F2C, 0xFFFFDFCF),
+    AppSection.professional => (0xFFEDF5F8, 0xFF155D75, 0xFFD7EAF2),
+    AppSection.owner => (0xFFF3F0FA, 0xFF655194, 0xFFE7DDF8),
+  };
+  final chosenAccent = Color.lerp(
+    Color(accent),
+    base.accent,
+    palette == AppPalette.teal ? 0 : 0.18,
+  )!;
+  final background = dark
+      ? Color.alphaBlend(
+          chosenAccent.withValues(alpha: 0.14),
+          const Color(0xFF171A32),
+        )
+      : Color(canvas);
+  final surface = dark
+      ? Color.alphaBlend(
+          chosenAccent.withValues(alpha: 0.13),
+          const Color(0xFF252742),
+        )
+      : const Color(0xFFFFFEFA);
+  final highlight = dark
+      ? Color.lerp(Color(tint), const Color(0xFFEFEDFF), 0.35)!
+      : chosenAccent;
+  final container = dark
+      ? Color.alphaBlend(chosenAccent.withValues(alpha: 0.36), surface)
+      : Color(tint);
+  return base.copyWith(
+    background: background,
+    surface: surface,
+    surfaceElevated: surface,
+    surfaceSunken: Color.lerp(surface, background, 0.72),
+    primary: highlight,
+    accent: highlight,
+    onPrimary: dark ? const Color(0xFF231D35) : Colors.white,
+    primaryContainer: container,
+    onPrimaryContainer: dark
+        ? const Color(0xFFF5F0FF)
+        : const Color(0xFF172C2B),
+    accentContainer: container,
+    onAccentContainer: dark ? const Color(0xFFF5F0FF) : const Color(0xFF172C2B),
+    textPrimary: dark ? const Color(0xFFF5F0FF) : const Color(0xFF172C2B),
+    textSecondary: dark ? const Color(0xFFCED0E5) : const Color(0xFF536965),
+    border: Color.lerp(surface, highlight, dark ? 0.25 : 0.2),
+    borderControl: Color.lerp(surface, highlight, dark ? 0.6 : 0.5),
+    focusRing: highlight,
+  );
+}
+
 ThemeData buildTheme(
   Brightness brightness, {
   AppPalette palette = AppPalette.teal,
   bool androidAppearance = false,
+  AppSection? section,
 }) {
   final isDark = brightness == Brightness.dark;
   final base = isDark ? AppColors.dark : AppColors.light;
   final paletteColors = _paletteColors(base, palette, isDark);
-  final c = androidAppearance
+  final androidColors = androidAppearance
       ? _androidColors(paletteColors, palette, isDark)
       : paletteColors;
+  final c = section == null
+      ? androidColors
+      : _sectionColors(androidColors, section, isDark, palette);
   final e = brightness == Brightness.dark ? Elevations.dark : Elevations.light;
   TextStyle t(TypeToken k, {Color? color}) => TextStyle(
     fontFamily: TypeScale.fontFamily,
@@ -449,7 +534,8 @@ ThemeData buildTheme(
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 48),
-        backgroundColor: androidAppearance && palette == AppPalette.sage
+        backgroundColor:
+            section == null && androidAppearance && palette == AppPalette.sage
             ? const Color(0xFFB4432E)
             : null,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

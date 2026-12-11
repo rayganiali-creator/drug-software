@@ -71,12 +71,12 @@ class AppBackdrop extends StatelessWidget {
             end: AlignmentDirectional.bottomEnd,
             colors: [
               Color.alphaBlend(
-                colors.accent.withValues(alpha: dark ? 0.24 : 0.15),
+                colors.accent.withValues(alpha: dark ? 0.13 : 0.065),
                 colors.background,
               ),
               colors.background,
               Color.alphaBlend(
-                const Color(0xFF687FDC).withValues(alpha: dark ? 0.24 : 0.14),
+                colors.primary.withValues(alpha: dark ? 0.06 : 0.03),
                 colors.background,
               ),
             ],

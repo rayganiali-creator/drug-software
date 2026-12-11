@@ -4,6 +4,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'components/app_icon.dart';
+
 // =============================================================================
 // 1. THEME & TACTILE COLOR TOKENS (روشن + حالت شب تلگرامی)
 // =============================================================================
@@ -1653,6 +1655,7 @@ class PatientHomeScreen extends StatelessWidget {
     required this.onOpenAssistantTap,
     required this.onOpenChatsTap,
     required this.onProfileTap,
+    this.onOpenRemindersTap,
   });
 
   final String patientName;
@@ -1664,6 +1667,7 @@ class PatientHomeScreen extends StatelessWidget {
   final VoidCallback onOpenAssistantTap;
   final VoidCallback onOpenChatsTap;
   final VoidCallback onProfileTap;
+  final VoidCallback? onOpenRemindersTap;
 
   @override
   Widget build(BuildContext context) {
@@ -1716,7 +1720,25 @@ class PatientHomeScreen extends StatelessWidget {
               ),
               if (nextDose case final dose?)
                 _GlassDoseCard(dose: dose, onLog: () => onLogDoseTap(dose)),
-              const TelegramSectionHeader('برنامه مصرف امروز'),
+              Row(
+                children: [
+                  const Expanded(
+                    child: TelegramSectionHeader('برنامه مصرف امروز'),
+                  ),
+                  if (onOpenRemindersTap != null)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 12),
+                      child: TextButton.icon(
+                        onPressed: onOpenRemindersTap,
+                        icon: const Icon(
+                          Icons.notifications_none_rounded,
+                          size: 17,
+                        ),
+                        label: const Text('یادآوری‌ها'),
+                      ),
+                    ),
+                ],
+              ),
               if (todayDoses.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 1, 16, 8),
@@ -1784,7 +1806,7 @@ class PatientHomeScreen extends StatelessWidget {
                   children: [
                     const Soft3DIconBox(
                       style: Icon3DStyle.mint,
-                      child: AssistantBubbleIcon(size: 20),
+                      child: AppIcon('sparkles', size: 20, color: Colors.white),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -1938,7 +1960,7 @@ class _GlassDoseCard extends StatelessWidget {
     final colors = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
     final text = theme.textTheme;
-    final artColor = dark ? const Color(0xFFA7EED5) : colors.primary;
+    final artColor = dark ? const Color(0xFFDCD4FF) : colors.primary;
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 6, 14, 6),
       padding: const EdgeInsets.all(15),
@@ -1952,11 +1974,13 @@ class _GlassDoseCard extends StatelessWidget {
           end: AlignmentDirectional.bottomEnd,
           colors: [
             Color.alphaBlend(
-              const Color(0xFF50A88B).withValues(alpha: 0.24),
+              (dark ? const Color(0xFF6560A4) : const Color(0xFFFFC195))
+                  .withValues(alpha: 0.24),
               colors.surface.withValues(alpha: 0.94),
             ),
             Color.alphaBlend(
-              const Color(0xFF687FDC).withValues(alpha: 0.28),
+              (dark ? const Color(0xFF474382) : const Color(0xFFF19B83))
+                  .withValues(alpha: 0.28),
               colors.surface.withValues(alpha: 0.95),
             ),
           ],
@@ -2043,7 +2067,7 @@ class _DoseHaloPainter extends CustomPainter {
       color != oldDelegate.color;
 }
 
-class MedicationsListScreen extends StatelessWidget {
+class MedicationsListScreen extends StatefulWidget {
   const MedicationsListScreen({
     super.key,
     required this.medications,
@@ -2056,7 +2080,31 @@ class MedicationsListScreen extends StatelessWidget {
   final ValueChanged<MedicationItem> onSelectMedication;
 
   @override
+  State<MedicationsListScreen> createState() => _MedicationsListScreenState();
+}
+
+enum _MedicationFilter {
+  all('همه'),
+  scheduled('برنامه‌دار'),
+  unscheduled('بدون برنامه');
+
+  const _MedicationFilter(this.label);
+  final String label;
+}
+
+class _MedicationsListScreenState extends State<MedicationsListScreen> {
+  _MedicationFilter _filter = _MedicationFilter.all;
+
+  @override
   Widget build(BuildContext context) {
+    final medications = widget.medications;
+    final visible = medications.where(
+      (medicine) => switch (_filter) {
+        _MedicationFilter.all => true,
+        _MedicationFilter.scheduled => medicine.times.isNotEmpty,
+        _MedicationFilter.unscheduled => medicine.times.isEmpty,
+      },
+    );
     final c = context.msColors;
     final t = Theme.of(context).textTheme;
 
@@ -2088,7 +2136,7 @@ class MedicationsListScreen extends StatelessWidget {
                 icon: Icons.add_rounded,
                 iconColor: c.primary,
                 tooltip: 'افزودن دارو',
-                onTap: onAddMedicationTap,
+                onTap: widget.onAddMedicationTap,
               ),
             ],
           ),
@@ -2099,20 +2147,41 @@ class MedicationsListScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const TelegramSectionHeader('فهرست داروهای شما'),
-              if (medications.isEmpty)
+              if (medications.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final filter in _MedicationFilter.values)
+                        ChoiceChip(
+                          label: Text(filter.label),
+                          selected: _filter == filter,
+                          onSelected: (_) => setState(() => _filter = filter),
+                        ),
+                    ],
+                  ),
+                ),
+              if (visible.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    'هنوز دارویی ثبت نشده است.',
+                    medications.isEmpty
+                        ? 'هنوز دارویی ثبت نشده است.'
+                        : 'دارویی در این دسته نیست.',
                     style: t.bodyMedium,
                     textAlign: TextAlign.center,
                   ),
                 )
               else
                 TelegramSectionBlock(
-                  children: medications.map((m) {
+                  children: visible.map((m) {
                     return InkWell(
-                      onTap: () => onSelectMedication(m),
+                      onTap: () => widget.onSelectMedication(m),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
@@ -2169,7 +2238,7 @@ class MedicationsListScreen extends StatelessWidget {
                 child: PuffyButton(
                   label: 'افزودن داروی جدید',
                   icon: Icons.add_rounded,
-                  onPressed: onAddMedicationTap,
+                  onPressed: widget.onAddMedicationTap,
                 ),
               ),
             ],
@@ -2704,12 +2773,14 @@ class SmartAssistantScreen extends StatefulWidget {
     required this.messages,
     required this.onSendPrompt,
     required this.onRetryConnection,
+    this.onOpenHistory,
   });
 
   final AssistantConnectionState connectionState;
   final List<AssistantMessage> messages;
   final ValueChanged<String> onSendPrompt;
   final VoidCallback onRetryConnection;
+  final VoidCallback? onOpenHistory;
 
   @override
   State<SmartAssistantScreen> createState() => _SmartAssistantScreenState();
@@ -2743,13 +2814,25 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
       child: Scaffold(
         backgroundColor: c.chatBg,
         appBar: AppBar(
+          actions: [
+            if (widget.onOpenHistory != null)
+              IconButton(
+                tooltip: 'سابقهٔ پرسش‌ها',
+                onPressed: widget.onOpenHistory,
+                icon: const Icon(Icons.history_rounded),
+              ),
+          ],
           title: Row(
             children: [
-              const Soft3DIconBox(
-                style: Icon3DStyle.teal,
-                size: 40,
-                borderRadius: 14,
-                child: AssistantBubbleIcon(size: 21),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: c.mintSoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(9),
+                  child: AppIcon('sparkles', size: 21, color: c.primary),
+                ),
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -2760,11 +2843,10 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
                       children: [
                         Flexible(
                           child: Text(
-                            'دستیار هوشمند ',
+                            'دستیار هوشمند',
                             style: Theme.of(context).appBarTheme.titleTextStyle,
                           ),
                         ),
-                        Text('✦', style: TextStyle(color: c.primary)),
                       ],
                     ),
                     Text(
