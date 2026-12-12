@@ -252,7 +252,7 @@ class _DesignSystemScreenState extends State<DesignSystemScreen> {
                 AppButton(
                   label: context.t('ds.ai'),
                   variant: ButtonVariant.ai,
-                  iconStart: 'sparkles',
+                  iconStart: 'assistantChat',
                   onPressed: () {},
                 ),
                 AppButton(

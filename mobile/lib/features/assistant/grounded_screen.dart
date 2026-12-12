@@ -278,7 +278,7 @@ class _AnswerView extends StatelessWidget {
                   ? context.t('grounded.gen.$kind')
                   : context.t('grounded.gen.none'),
               tone: (gen?['external'] == true) ? Tone.info : Tone.neutral,
-              icon: 'sparkles',
+              icon: 'assistantChat',
             ),
           if (a.notice.contains('DEMO')) const DemoBadge(),
           if (a.patientContextUsed)

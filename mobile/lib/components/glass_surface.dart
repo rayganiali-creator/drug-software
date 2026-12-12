@@ -26,7 +26,7 @@ class GlassSurface extends StatelessWidget {
       borderRadius: radius,
       padding: padding,
       margin: margin,
-      blurSigma: blur ? 16 : 0,
+      blurSigma: blur ? 6 : 0,
       tintColor: color,
     );
   }

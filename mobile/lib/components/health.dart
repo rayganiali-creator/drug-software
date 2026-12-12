@@ -805,7 +805,7 @@ class AIInsightCard extends StatelessWidget {
       children: [
         _head(
           context,
-          icon: 'sparkles',
+          icon: 'assistantChat',
           tone: Tone.accent,
           title: title,
           sub: context.t('ai.draftNotice'),

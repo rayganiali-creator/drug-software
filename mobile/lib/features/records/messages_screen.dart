@@ -178,7 +178,7 @@ class _DeliveryLine extends StatelessWidget {
         runSpacing: Space.s1,
         children: [
           if (m['provenance'] == 'AutomatedAssessment')
-            AppBadge(text: context.t('rec.prov.automated'), tone: Tone.info, icon: 'sparkles'),
+            AppBadge(text: context.t('rec.prov.automated'), tone: Tone.info, icon: 'assistantChat'),
           AppBadge(
             text: reviewed ? context.t('rec.prov.reviewed') : context.t('rec.prov.notReviewed'),
             tone: reviewed ? Tone.success : Tone.neutral,

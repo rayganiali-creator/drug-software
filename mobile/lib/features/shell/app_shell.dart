@@ -17,7 +17,7 @@ class _Dest {
 const _dests = [
   _Dest('home', 'nav.home'),
   _Dest('pill', 'nav.medications'),
-  _Dest('sparkles', 'nav.assistant', ai: true),
+  _Dest('assistantChat', 'nav.assistant', ai: true),
   _Dest('checkCircle', 'nav.checkin'),
   _Dest('user', 'nav.profile'),
 ];

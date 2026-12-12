@@ -83,7 +83,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   late bool _english = widget.prefs?.getBool('local.english') ?? false;
   late bool _dark = widget.prefs?.getBool('local.dark') ?? true;
   late AppPalette _palette = paletteFromName(
-    widget.prefs?.getString('local.palette') ?? 'teal',
+    widget.prefs?.getString('local.palette') ?? AppPalette.mint.name,
   );
   late double _scale = (widget.prefs?.getDouble('local.scale') ?? 1.0)
       .clamp(0.9, 1.3)
@@ -319,7 +319,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           appBar: AppBar(title: Text(_t('Activity history', 'سابقهٔ ثبت‌ها'))),
           body: SafeArea(
             child: ListView(
-              padding: const EdgeInsets.all(22),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
                 if (dates.isEmpty)
                   _panel(
@@ -332,11 +332,15 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                   ),
                 for (final date in dates) ...[
                   const SizedBox(height: 12),
-                  Text(
-                    MaterialLocalizations.of(
-                      context,
-                    ).formatFullDate(DateTime.tryParse(date) ?? DateTime.now()),
-                    style: context.text.h3,
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.event_note_outlined),
+                    title: Text(
+                      MaterialLocalizations.of(context).formatFullDate(
+                        DateTime.tryParse(date) ?? DateTime.now(),
+                      ),
+                      style: context.text.h4,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   if (doseHistory(prefs, date) case final rows
@@ -1545,28 +1549,17 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF329B99), Color(0xFF006A6C), Color(0xFF123B4A)],
-          ),
-          border: Border.all(color: Colors.white54),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x33123B4A),
-              blurRadius: 24,
-              offset: Offset(0, 12),
-            ),
-          ],
+          color: context.colors.primaryContainer,
+          border: Border.all(color: context.colors.border),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
           child: Column(
             children: [
-              const Icon(
+              Icon(
                 Icons.monitor_heart_rounded,
                 size: 60,
-                color: Colors.white,
+                color: context.colors.textPrimary,
               ),
               const SizedBox(height: 14),
               GestureDetector(
@@ -1575,7 +1568,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 child: Text(
                   'med smarter',
                   textDirection: TextDirection.ltr,
-                  style: context.text.display.copyWith(color: Colors.white),
+                  style: context.text.display.copyWith(
+                    color: context.colors.textPrimary,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -1585,14 +1580,16 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                   'Medication reminders and care-team follow-up',
                   'یادآوری مصرف دارو و ارتباط با تیم درمان',
                 ),
-                style: context.text.bodySmall.copyWith(color: Colors.white),
+                style: context.text.bodySmall.copyWith(
+                  color: context.colors.textPrimary,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 18),
-              const Icon(
+              Icon(
                 Icons.medical_services_outlined,
                 size: 36,
-                color: Color(0xFFA9E9E4),
+                color: context.colors.primary,
               ),
             ],
           ),
@@ -2122,13 +2119,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             ChoiceChip(
               avatar: CircleAvatar(
                 radius: 7,
-                backgroundColor: paletteSwatch(palette),
+                backgroundColor: paletteColors(palette, _dark).$3,
               ),
               label: Text(switch (palette) {
-                AppPalette.teal => _t('Teal', 'فیروزه‌ای'),
-                AppPalette.blue => _t('Blue', 'آبی'),
-                AppPalette.sage => _t('Olive and coral', 'زیتونی و مرجانی'),
-                AppPalette.plum => _t('Purple', 'بنفش'),
+                AppPalette.teal => _t('Medical green', 'سبز پزشکی'),
+                AppPalette.blue => _t('Clinical blue', 'آبی بالینی'),
+                AppPalette.sage => _t('Warm olive', 'زیتونی'),
+                AppPalette.plum => _t('Soft indigo', 'نیلی'),
+                AppPalette.mint => _t('Charcoal and mint', 'زغالی و نعنایی'),
               }),
               selected: _palette == palette,
               onSelected: (_) {
@@ -2167,11 +2165,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(_t('Medications', 'داروها'), style: context.text.h1),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.medication_outlined, color: colors.primary),
+            title: Text(_t('Medications', 'داروها'), style: context.text.h1),
+            subtitle: Text(_t('Medication list', 'فهرست داروها')),
+          ),
           const SizedBox(height: 10),
-          Text(_t('Medication list', 'فهرست داروها'), style: context.text.body),
-          const SizedBox(height: 15),
-          FilledButton.tonalIcon(
+          FilledButton.icon(
             icon: const Icon(Icons.add),
             onPressed: _savingMedication ? null : () => _addMedication(context),
             label: Text(_t('Add medication', 'افزودن دارو')),
@@ -2198,7 +2199,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 child: ListTile(
                   leading: CircleAvatar(
                     backgroundColor: colors.primaryContainer,
-                    child: _pill(colors.accent, size: 29),
+                    child: _pill(colors.accent, size: 23),
                   ),
                   title: Text(medicine, style: context.text.h4),
                   subtitle: Text(

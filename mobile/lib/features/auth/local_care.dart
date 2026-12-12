@@ -320,7 +320,7 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
       title: Text(_text(context, 'Dose and reminders', 'جزئیات دوز و یادآوری')),
     ),
     body: ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         _doseCard(
           context,
@@ -349,6 +349,17 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
         ),
         const SizedBox(height: 8),
         SegmentedButton<bool>(
+          style: SegmentedButton.styleFrom(
+            selectedBackgroundColor: Theme.of(context)
+                .colorScheme
+                .primaryContainer,
+            selectedForegroundColor: Theme.of(context)
+                .colorScheme
+                .onPrimaryContainer,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
           segments: [
             ButtonSegment(
               value: false,
@@ -687,7 +698,7 @@ class _PatientDoseTimelineState extends State<PatientDoseTimeline> {
                       padding: const EdgeInsets.all(8),
                       child: Text(
                         _time(minutes).format(context),
-                        style: context.text.label,
+                        style: context.text.h3.copyWith(color: colors.primary),
                         textAlign: TextAlign.center,
                       ),
                     ),

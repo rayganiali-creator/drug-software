@@ -360,7 +360,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 FutureBuilder<List<Localized>>(
                   future: _quick,
                   builder: (context, snap) => EmptyState(
-                    icon: 'sparkles',
+                    icon: 'assistantChat',
                     title: context.t('ai.emptyTitle'),
                     body: context.t('ai.emptyBody'),
                     action: Wrap(
@@ -529,7 +529,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 borderRadius: BorderRadius.circular(Radii.md),
               ),
               child: Center(
-                child: AppIcon('sparkles', color: context.colors.accent),
+                child: AppIcon('assistantChat', color: context.colors.accent),
               ),
             ),
             const SizedBox(width: Space.s3),
@@ -675,9 +675,8 @@ class _AssistantMessageState extends State<_AssistantMessage> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 560),
                 child: StripedBox(
-                  stripe: a.kind == AnswerKind.refusal ? c.warning : c.accent,
+                  stripe: a.kind == AnswerKind.refusal ? c.warning : c.primary,
                   fill: c.surface,
-                  borderColor: c.border,
                   radius: const BorderRadiusDirectional.only(
                     topStart: Radius.circular(Radii.lg),
                     topEnd: Radius.circular(Radii.lg),

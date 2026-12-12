@@ -14,7 +14,7 @@ class MedColors {
   static const Color secondaryGreen = Color(0xFF24B99A);
   static const Color mint = Color(0xFFDDF5EC);
   static const Color paleMint = Color(0xFFEFFAF5);
-  static const Color background = Color(0xFFE8F5EF);
+  static const Color background = Color(0xFFF4F6F4);
 
   // Glass Surface & Border (Light)
   static const Color glassSurface = Color.fromRGBO(255, 255, 255, 0.72);
@@ -22,8 +22,8 @@ class MedColors {
   static const Color glassBorder = Color.fromRGBO(255, 255, 255, 0.85);
 
   // Dark Mode Medical Green Surfaces
-  static const Color darkBackground = Color(0xFF0B1C19);
-  static const Color darkBackgroundAlt = Color(0xFF102823);
+  static const Color darkBackground = Color(0xFF111B19);
+  static const Color darkBackgroundAlt = Color(0xFF1D2A26);
   static const Color darkGlassSurface = Color.fromRGBO(20, 48, 42, 0.72);
   static const Color darkGlassBorder = Color.fromRGBO(110, 220, 195, 0.22);
 
@@ -210,49 +210,6 @@ class MedScaffold extends StatelessWidget {
       bottomNavigationBar: bottomNavigationBar,
       body: Stack(
         children: [
-          // Soft Ambient Gradient Background
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: isDark
-                    ? [
-                        const Color(0xFF0E2924),
-                        MedColors.darkBackground,
-                        const Color(0xFF081613),
-                      ]
-                    : [
-                        MedColors.paleMint,
-                        MedColors.background,
-                        MedColors.mint,
-                      ],
-              ),
-            ),
-          ),
-          // Subtle Ambient Light Orbs
-          Positioned(
-            top: -80,
-            right: -60,
-            child: _AmbientOrb(
-              size: 260,
-              color:
-                  (isDark ? MedColors.primaryEmerald : MedColors.secondaryGreen)
-                      .withAlpha(isDark ? 36 : 42),
-            ),
-          ),
-          Positioned(
-            bottom: 80,
-            left: -70,
-            child: _AmbientOrb(
-              size: 240,
-              color:
-                  (isDark
-                          ? MedColors.deepMedicalGreen
-                          : MedColors.primaryEmerald)
-                      .withAlpha(isDark ? 32 : 28),
-            ),
-          ),
           SafeArea(
             bottom: !extendBody,
             child: LayoutBuilder(
@@ -276,29 +233,6 @@ class MedScaffold extends StatelessWidget {
   }
 }
 
-class _AmbientOrb extends StatelessWidget {
-  final double size;
-  final Color color;
-  const _AmbientOrb({required this.size, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(colors: [color, color.withAlpha(0)]),
-        ),
-      ),
-    );
-  }
-}
-
-/// ----------------------------------------------------------------------------
-/// 2. Glassmorphic Elevated Card (کارت شیشه‌ای سه‌بعدی نرم)
-/// ----------------------------------------------------------------------------
 class MedGlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -314,63 +248,38 @@ class MedGlassCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.margin,
     this.borderRadius = 22,
-    this.blurSigma = 16,
+    this.blurSigma = 0,
     this.onTap,
     this.tintColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface =
-        tintColor ??
-        (isDark ? MedColors.darkGlassSurface : MedColors.glassSurface);
-    final border = isDark ? MedColors.darkGlassBorder : MedColors.glassBorder;
-
-    final card = Container(
-      margin: margin,
+    final theme = Theme.of(context);
+    final radius = BorderRadius.circular(borderRadius.clamp(0.0, 20.0));
+    final surface = tintColor ?? theme.colorScheme.surface;
+    final panel = DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(borderRadius),
-        boxShadow: [
-          BoxShadow(
-            color: (isDark ? Colors.black : MedColors.deepMedicalGreen)
-                .withAlpha(isDark ? 70 : 22),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-          BoxShadow(
-            color: (isDark ? MedColors.secondaryGreen : Colors.white).withAlpha(
-              isDark ? 12 : 140,
-            ),
-            blurRadius: 2,
-            offset: const Offset(0, -1),
-          ),
-        ],
+        color: tintColor == null && blurSigma > 0
+            ? surface.withValues(alpha: .94)
+            : surface,
+        borderRadius: radius,
       ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+    final card = Padding(
+      padding: margin ?? EdgeInsets.zero,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(borderRadius),
-              border: Border.all(color: border, width: 1.2),
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [
-                  surface,
-                  surface.withAlpha(
-                    (surface.a * 255 * 0.85).round().clamp(0, 255),
-                  ),
-                ],
-              ),
-            ),
-            child: Material(type: MaterialType.transparency, child: child),
-          ),
-        ),
+        borderRadius: radius,
+        child: blurSigma > 0
+            ? BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+                child: panel,
+              )
+            : panel,
       ),
     );
 
@@ -391,6 +300,32 @@ class MedGlassCard extends StatelessWidget {
 /// ----------------------------------------------------------------------------
 /// 3. Soft 3D Tactile Buttons (دکمه اصلی سه‌بعدی برجسته و دکمه ثانویه شیشه‌ای)
 /// ----------------------------------------------------------------------------
+/// A short state transition with a stable layout slot and a static reduced-motion path.
+class MedStateSwap extends StatelessWidget {
+  const MedStateSwap({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 180),
+      switchInCurve: Curves.easeOutCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween(
+            begin: const Offset(0, .12),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
 class MedPrimaryButton extends StatefulWidget {
   final String label;
   final IconData? icon;
@@ -419,13 +354,12 @@ class _MedPrimaryButtonState extends State<MedPrimaryButton> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null && !widget.isLoading;
-    final base = widget.customColor ?? MedColors.primaryEmerald;
-    final deep = widget.customColor != null
-        ? Color.lerp(widget.customColor, Colors.black, 0.25)!
-        : MedColors.deepMedicalGreen;
-    final light = widget.customColor != null
-        ? Color.lerp(widget.customColor, Colors.white, 0.18)!
-        : MedColors.secondaryGreen;
+    final scheme = Theme.of(context).colorScheme;
+    final base = widget.customColor ?? scheme.primary;
+    final foreground = widget.customColor == null ? scheme.onPrimary : Colors.white;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 160);
 
     return GestureDetector(
       onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
@@ -433,40 +367,25 @@ class _MedPrimaryButtonState extends State<MedPrimaryButton> {
       onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
       onTap: enabled ? widget.onPressed : null,
       child: AnimatedScale(
-        scale: _pressed ? 0.97 : 1.0,
-        duration: const Duration(milliseconds: 110),
-        curve: Curves.easeOut,
+        scale: _pressed ? 0.98 : 1.0,
+        duration: duration,
+        curve: Curves.easeOutCubic,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
+          duration: duration,
           width: widget.fullWidth ? double.infinity : null,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: enabled
-                  ? [light, base, deep]
-                  : [Colors.grey.shade400, Colors.grey.shade500],
-            ),
-            border: Border.all(
-              color: Colors.white.withAlpha(enabled ? 95 : 40),
-              width: 1.1,
-            ),
-            boxShadow: enabled
+            borderRadius: BorderRadius.circular(12),
+            color: enabled ? base : Theme.of(context).disabledColor,
+            boxShadow: enabled && !_pressed
                 ? [
                     BoxShadow(
-                      color: deep.withAlpha(_pressed ? 60 : 105),
-                      blurRadius: _pressed ? 8 : 18,
-                      offset: Offset(0, _pressed ? 3 : 8),
-                    ),
-                    BoxShadow(
-                      color: Colors.white.withAlpha(70),
-                      blurRadius: 1,
-                      offset: const Offset(0, -1),
+                      color: base.withValues(alpha: .22),
+                      offset: const Offset(0, 2),
+                      blurRadius: 4,
                     ),
                   ]
-                : [],
+                : const [],
           ),
           child: Row(
             mainAxisSize: widget.fullWidth
@@ -475,29 +394,32 @@ class _MedPrimaryButtonState extends State<MedPrimaryButton> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (widget.isLoading)
-                const SizedBox(
+                SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.2,
-                    color: Colors.white,
+                    color: foreground,
                   ),
                 )
               else ...[
                 if (widget.icon != null) ...[
-                  Icon(widget.icon, color: Colors.white, size: 20),
+                  Icon(widget.icon, color: foreground, size: 20),
                   const SizedBox(width: 8),
                 ],
                 Flexible(
-                  child: Text(
-                    widget.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: MedTheme.fontFamily,
-                      color: Colors.white,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
+                  child: MedStateSwap(
+                    child: Text(
+                      widget.label,
+                      key: ValueKey(widget.label),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: MedTheme.fontFamily,
+                        color: foreground,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -530,18 +452,16 @@ class MedSecondaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final fg = isDanger
-        ? MedColors.danger
-        : (isDark ? MedColors.secondaryGreen : MedColors.deepMedicalGreen);
+        ? (isDark ? const Color(0xFFFFADB5) : const Color(0xFF923642))
+        : (Theme.of(context).colorScheme.onSurface);
 
     return MedGlassCard(
       onTap: onPressed,
       borderRadius: 16,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       tintColor: isDanger
-          ? MedColors.danger.withAlpha(24)
-          : (isDark
-                ? MedColors.darkGlassSurface
-                : MedColors.paleMint.withAlpha(220)),
+          ? (isDark ? const Color(0xFF492932) : const Color(0xFFFBE9EB))
+          : (isDark ? MedColors.darkGlassSurface : const Color(0xFFE5F2EF)),
       child: Row(
         mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -862,19 +782,18 @@ class MedStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final Color color = switch (type) {
-      MedStatusType.success => MedColors.success,
-      MedStatusType.warning => MedColors.warning,
-      MedStatusType.danger => MedColors.danger,
-      MedStatusType.info => MedColors.primaryEmerald,
+      MedStatusType.success =>
+        dark ? const Color(0xFF8DE0BD) : const Color(0xFF176747),
+      MedStatusType.warning =>
+        dark ? const Color(0xFFFFD38A) : const Color(0xFF785019),
+      MedStatusType.danger =>
+        dark ? const Color(0xFFFFABB2) : const Color(0xFF923642),
+      MedStatusType.info => Theme.of(context).colorScheme.onSurfaceVariant,
     };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withAlpha(32),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withAlpha(90)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       child: Text(
         text,
         style: TextStyle(
@@ -912,7 +831,9 @@ class MedSegmentedFilter extends StatelessWidget {
             child: GestureDetector(
               onTap: () => onChanged(i),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
@@ -1240,7 +1161,7 @@ Future<T?> showMedGlassModal<T>({
       ),
       child: MedGlassCard(
         borderRadius: 26,
-        blurSigma: 22,
+        blurSigma: 8,
         padding: const EdgeInsets.all(20),
         child: child,
       ),

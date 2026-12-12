@@ -770,7 +770,7 @@ class AlertCard extends StatelessWidget {
             : tone == Tone.success
             ? 'checkCircle'
             : tone == Tone.accent
-            ? 'sparkles'
+            ? 'assistantChat'
             : 'info');
     return Semantics(
       container: true,

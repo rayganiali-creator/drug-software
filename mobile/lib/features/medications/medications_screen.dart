@@ -162,7 +162,7 @@ class MedicationDetailScreen extends StatelessWidget {
                     AppButton(
                       label: context.t('med.askAbout'),
                       variant: ButtonVariant.ai,
-                      iconStart: 'sparkles',
+                      iconStart: 'assistantChat',
                       block: true,
                       onPressed: () => context.go('/assistant?drug=$drugId'),
                     ),

@@ -60,32 +60,7 @@ class AppBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: c.background,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: dark
-                ? const [
-                    Color(0xFF153F4C),
-                    Color(0xFF0D202F),
-                    Color(0xFF173543),
-                  ]
-                : const [
-                    Color(0xFFDDECD6),
-                    Color(0xFFF3F8F8),
-                    Color(0xFFE0EEE5),
-                  ],
-            stops: const [0, .55, 1],
-          ),
-        ),
-        child: child,
-      ),
-    );
+    return Material(color: context.colors.background, child: child);
   }
 }
 

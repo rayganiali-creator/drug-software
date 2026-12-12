@@ -212,7 +212,7 @@ class _HomeBody extends StatelessWidget {
       ai: true,
       title: context.t('home.askTitle'),
       subtitle: context.t('home.askBody'),
-      actions: AppIcon('sparkles', color: context.colors.accent),
+      actions: AppIcon('assistantChat', color: context.colors.accent),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -233,7 +233,7 @@ class _HomeBody extends StatelessWidget {
           AppButton(
             label: context.t('home.openAssistant'),
             variant: ButtonVariant.ai,
-            iconStart: 'sparkles',
+            iconStart: 'assistantChat',
             onPressed: () => context.go('/assistant'),
           ),
         ],
@@ -313,7 +313,7 @@ class _HomeBody extends StatelessWidget {
                     {
                           'dose': 'check',
                           'checkin': 'checkCircle',
-                          'ai': 'sparkles',
+                          'ai': 'assistantChat',
                           'review': 'clipboard',
                         }[a.kind] ??
                         'info',

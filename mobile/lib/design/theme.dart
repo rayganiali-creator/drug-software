@@ -69,249 +69,56 @@ class AppText {
   TextStyle get button => _s(TypeScale.button);
 }
 
-enum AppPalette { teal, blue, sage, plum }
+enum AppPalette { teal, blue, sage, plum, mint }
 
-AppPalette paletteFromName(String name) => switch (name) {
-  'blue' => AppPalette.blue,
-  'sage' => AppPalette.sage,
-  'plum' => AppPalette.plum,
-  _ => AppPalette.teal,
-};
+AppPalette paletteFromName(String name) => AppPalette.values.firstWhere(
+  (palette) => palette.name == name,
+  orElse: () => AppPalette.teal,
+);
 
-Color paletteSwatch(AppPalette palette) => switch (palette) {
-  AppPalette.teal => const Color(0xFF0F615D),
-  AppPalette.blue => const Color(0xFF2864B0),
-  AppPalette.sage => const Color(0xFF3D715A),
-  AppPalette.plum => const Color(0xFF6541A5),
-};
-
-AppColors _paletteColors(AppColors base, AppPalette palette, bool dark) {
-  if (palette == AppPalette.teal) return base;
-  final colors = switch ((palette, dark)) {
-    (AppPalette.blue, false) => (
-      const Color(0xFF2864B0),
-      const Color(0xFFFFFFFF),
-      const Color(0xFF1E4E8A),
-      const Color(0xFFE8F1FD),
-      const Color(0xFF163B68),
-      const Color(0xFF263B5B),
-      const Color(0xFFFFFFFF),
-      const Color(0xFFE9EEF5),
-      const Color(0xFF263B5B),
-      const Color(0xFF6752B8),
-      const Color(0xFFFFFFFF),
-      const Color(0xFFF0EDFC),
-      const Color(0xFF3D306F),
-    ),
-    (AppPalette.blue, true) => (
-      const Color(0xFF93B9F3),
-      const Color(0xFF0A1112),
-      const Color(0xFFB3CDF5),
-      const Color(0xFF17365F),
-      const Color(0xFFD7E6FD),
-      const Color(0xFFA6B4CD),
-      const Color(0xFF0A1112),
-      const Color(0xFF202B3E),
-      const Color(0xFFE1E8F3),
-      const Color(0xFFB5AAFF),
-      const Color(0xFF0A1112),
-      const Color(0xFF332966),
-      const Color(0xFFE5DDFF),
-    ),
-    (AppPalette.sage, false) => (
-      const Color(0xFF3D715A),
-      const Color(0xFFFFFFFF),
-      const Color(0xFF315E49),
-      const Color(0xFFE7F3EC),
-      const Color(0xFF1C4733),
-      const Color(0xFF6D5850),
-      const Color(0xFFFFFFFF),
-      const Color(0xFFF4ECE8),
-      const Color(0xFF533C34),
-      const Color(0xFFB34C37),
-      const Color(0xFFFFFFFF),
-      const Color(0xFFFBEDE8),
-      const Color(0xFF6C2C1D),
-    ),
-    (AppPalette.sage, true) => (
-      const Color(0xFFA1D0B2),
-      const Color(0xFF0A1112),
-      const Color(0xFFBEE1C9),
-      const Color(0xFF1B3D2D),
-      const Color(0xFFD8F2E0),
-      const Color(0xFFD7BDB1),
-      const Color(0xFF0A1112),
-      const Color(0xFF392925),
-      const Color(0xFFF7DDD2),
-      const Color(0xFFFFAA94),
-      const Color(0xFF0A1112),
-      const Color(0xFF51271D),
-      const Color(0xFFFFE0D7),
-    ),
-    (AppPalette.plum, false) => (
-      const Color(0xFF6541A5),
-      const Color(0xFFFFFFFF),
-      const Color(0xFF4D3180),
-      const Color(0xFFEFEAF8),
-      const Color(0xFF37235E),
-      const Color(0xFF355B72),
-      const Color(0xFFFFFFFF),
-      const Color(0xFFE7EFF4),
-      const Color(0xFF254354),
-      const Color(0xFFA8422B),
-      const Color(0xFFFFFFFF),
-      const Color(0xFFFCEDE8),
-      const Color(0xFF5D2F21),
-    ),
-    (AppPalette.plum, true) => (
-      const Color(0xFFC6A9FF),
-      const Color(0xFF0A1112),
-      const Color(0xFFDAC8FF),
-      const Color(0xFF362557),
-      const Color(0xFFEADFFF),
-      const Color(0xFFA9C5D8),
-      const Color(0xFF0A1112),
-      const Color(0xFF1F3441),
-      const Color(0xFFE1EFF8),
-      const Color(0xFFFFB49D),
-      const Color(0xFF0A1112),
-      const Color(0xFF51271D),
-      const Color(0xFFFFE0D7),
-    ),
-    _ => throw StateError('Unsupported palette'),
-  };
-  return base.copyWith(
-    primary: colors.$1,
-    onPrimary: colors.$2,
-    primaryHover: colors.$3,
-    primaryContainer: colors.$4,
-    onPrimaryContainer: colors.$5,
-    secondary: colors.$6,
-    onSecondary: colors.$7,
-    secondaryContainer: colors.$8,
-    onSecondaryContainer: colors.$9,
-    accent: colors.$10,
-    onAccent: colors.$11,
-    accentContainer: colors.$12,
-    onAccentContainer: colors.$13,
-    focusRing: colors.$10,
-    chart1: colors.$1,
-    chart2: colors.$10,
-  );
-}
-
-AppColors _androidColors(AppColors base, AppPalette palette, bool dark) {
-  final (
-    background,
-    surface,
-    card,
-    text,
-    primary,
-    selection,
-    accent,
-    iconTile,
-  ) = switch ((palette, dark)) {
+/// Canvas, supporting surfaces, action color, and high-signal detail.
+(Color, Color, Color, Color) paletteColors(AppPalette palette, bool dark) {
+  final (canvas, support, action, detail) = switch ((palette, dark)) {
     (AppPalette.teal, false) => (
-      0xFFE2EFEA,
-      0xFFF5FFFB,
-      0xFFDDECE6,
-      0xFF132B2D,
-      0xFF136758,
-      0xFFD6EBE2,
-      0xFF136758,
-      0xFFC6DFD6,
+      0xFFFFFFFF,
+      0xFFE5F3EF,
+      0xFF087969,
+      0xFFB9384A,
     ),
-    (AppPalette.teal, true) => (
-      0xFF101D26,
-      0xFF1C323C,
-      0xFF162831,
-      0xFFEEF9F5,
-      0xFFA7EED5,
-      0xFF294A49,
-      0xFFA7EED5,
-      0xFF2D4B4C,
-    ),
+    (AppPalette.teal, true) => (0xFF111B19, 0xFF213B35, 0xFF83D8C7, 0xFFFFA6AE),
     (AppPalette.blue, false) => (
-      0xFFE6ECF6,
-      0xFFF8FAFF,
-      0xFFDCE5F3,
-      0xFF102449,
-      0xFF0865DC,
-      0xFFE0EDFF,
-      0xFF0068E9,
-      0xFFC4E2FF,
+      0xFFF7FAFF,
+      0xFFE4EDF6,
+      0xFF245783,
+      0xFF9A5A08,
     ),
-    (AppPalette.blue, true) => (
-      0xFF070C18,
-      0xFF111C31,
-      0xFF0E182B,
-      0xFFF0F5FF,
-      0xFF0865DC,
-      0xFF173C77,
-      0xFF70CCFF,
-      0xFF154A9E,
-    ),
+    (AppPalette.blue, true) => (0xFF111A24, 0xFF223649, 0xFFA6CDF3, 0xFFFFC775),
     (AppPalette.sage, false) => (
-      0xFFF0EAE1,
-      0xFFFBF7F0,
-      0xFFE6E5D6,
-      0xFF173127,
-      0xFF4E6D41,
-      0xFFE9EDD9,
-      0xFFB4432E,
-      0xFFF9DED1,
+      0xFFFCFAF4,
+      0xFFEDF0E1,
+      0xFF53652F,
+      0xFFA74436,
     ),
-    (AppPalette.sage, true) => (
-      0xFF080F0B,
-      0xFF12241B,
-      0xFF0F1F17,
-      0xFFF3FAF4,
-      0xFF547446,
-      0xFF335241,
-      0xFFFF9B83,
-      0xFF793D30,
-    ),
+    (AppPalette.sage, true) => (0xFF191C14, 0xFF313927, 0xFFC6D999, 0xFFF4AF9F),
     (AppPalette.plum, false) => (
-      0xFFECE7F4,
-      0xFFFAF7FF,
-      0xFFE3D9EE,
-      0xFF302140,
-      0xFF713DA9,
-      0xFFEFE0FA,
-      0xFF713DA9,
-      0xFFEBD6FA,
+      0xFFFAF8FD,
+      0xFFECEAF7,
+      0xFF4B4F88,
+      0xFFA33E63,
     ),
-    (AppPalette.plum, true) => (
-      0xFF0B0710,
-      0xFF181022,
-      0xFF140D1D,
-      0xFFF8F1FF,
-      0xFF7846B2,
-      0xFF4A3165,
-      0xFFDCBDFF,
-      0xFF543774,
+    (AppPalette.plum, true) => (0xFF181826, 0xFF30304A, 0xFFC5C7FF, 0xFFFFADD0),
+    (AppPalette.mint, false) => (
+      0xFFF5F7F6,
+      0xFFE4E9E7,
+      0xFF176751,
+      0xFF176751,
     ),
+    (AppPalette.mint, true) => (0xFF101412, 0xFF292F2C, 0xFFA3E8D0, 0xFFA3E8D0),
   };
-  return base.copyWith(
-    background: Color(background),
-    surface: Color(surface),
-    surfaceElevated: Color(surface),
-    surfaceSunken: Color(card),
-    textPrimary: Color(text),
-    textSecondary: Color.lerp(Color(text), Color(surface), 0.25),
-    border: Color.lerp(Color(card), Color(text), 0.2),
-    borderControl: Color.lerp(Color(surface), Color(text), 0.52),
-    primary: Color(primary),
-    onPrimary: dark && palette == AppPalette.teal
-        ? const Color(0xFF112C2A)
-        : Colors.white,
-    primaryContainer: Color(selection),
-    onPrimaryContainer: Color(text),
-    accent: Color(accent),
-    accentContainer: Color(iconTile),
-    focusRing: Color(accent),
-  );
+  return (Color(canvas), Color(support), Color(action), Color(detail));
 }
+
+Color paletteSwatch(AppPalette palette) => paletteColors(palette, false).$3;
 
 /// Shared edge and elevation for Android controls in every interaction state.
 ButtonStyle tactileControlStyle(ColorScheme scheme, {double rest = 2.5}) =>
@@ -346,62 +153,31 @@ enum AppSection {
   owner,
 }
 
-AppColors _sectionColors(
-  AppColors base,
-  AppSection section,
-  bool dark,
-  AppPalette palette,
-) {
-  final (accent, tint) = switch (section) {
-    AppSection.assistant => (0xFF23677A, 0xFFE1F0F4),
-    AppSection.conversations => (0xFF35647A, 0xFFE6F1F5),
-    AppSection.account || AppSection.profile => (0xFF245A66, 0xFFE2F1EF),
-    AppSection.safety => (0xFF963D49, 0xFFFBE9EB),
-    _ => (0xFF08796F, 0xFFD9F3ED),
-  };
-  final chosenAccent = Color.lerp(
-    Color(accent),
-    base.accent,
-    palette == AppPalette.teal ? 0 : 0.18,
-  )!;
-  final background = dark
-      ? Color.alphaBlend(
-          chosenAccent.withValues(alpha: 0.14),
-          const Color(0xFF101F30),
-        )
-      : const Color(0xFFF3F8F8);
-  final surface = dark
-      ? Color.alphaBlend(
-          chosenAccent.withValues(alpha: 0.13),
-          const Color(0xFF1B3245),
-        )
-      : const Color(0xFFFFFFFF);
-  final highlight = dark
-      ? Color.lerp(Color(tint), const Color(0xFFD9F3ED), 0.35)!
-      : chosenAccent;
-  final container = dark
-      ? Color.alphaBlend(chosenAccent.withValues(alpha: 0.36), surface)
-      : Color(tint);
+AppColors _themedColors(AppColors base, AppPalette palette, bool dark) {
+  final (canvas, support, action, detail) = paletteColors(palette, dark);
+  final ink = dark ? const Color(0xFFF2F6F4) : const Color(0xFF172923);
+  final onAction = dark ? canvas : Colors.white;
+  final surface = Color.lerp(canvas, support, 0.48)!;
+  final danger = dark ? const Color(0xFFFFA6AE) : const Color(0xFFB9384A);
   return base.copyWith(
-    background: background,
+    background: canvas,
     surface: surface,
     surfaceElevated: surface,
-    surfaceSunken: Color.lerp(surface, background, 0.72),
-    primary: dark ? const Color(0xFF83D8C7) : const Color(0xFF08796F),
-    accent: highlight,
-    onPrimary: dark ? const Color(0xFF1C241F) : Colors.white,
-    primaryContainer: container,
-    onPrimaryContainer: dark
-        ? const Color(0xFFEAF7F7)
-        : const Color(0xFF123B4A),
-    accentContainer: container,
-    onAccentContainer: dark ? const Color(0xFFEAF7F7) : const Color(0xFF123B4A),
-    textPrimary: dark ? const Color(0xFFEAF7F7) : const Color(0xFF123B4A),
-    textSecondary: dark ? const Color(0xFFB9D1D5) : const Color(0xFF45616C),
-    border: Color.lerp(surface, highlight, dark ? 0.25 : 0.2),
-    borderControl: Color.lerp(surface, highlight, dark ? 0.6 : 0.5),
-    focusRing: highlight,
-    danger: dark ? const Color(0xFFFFA6AE) : const Color(0xFF963D49),
+    surfaceSunken: support,
+    primary: action,
+    onPrimary: onAction,
+    primaryContainer: support,
+    onPrimaryContainer: ink,
+    accent: action,
+    onAccent: onAction,
+    accentContainer: support,
+    onAccentContainer: ink,
+    textPrimary: ink,
+    textSecondary: Color.lerp(ink, canvas, 0.25),
+    border: Color.lerp(support, ink, 0.18),
+    borderControl: Color.lerp(surface, ink, 0.53),
+    focusRing: palette == AppPalette.teal ? action : detail,
+    danger: danger,
     dangerContainer: dark ? const Color(0xFF492932) : const Color(0xFFFBE9EB),
     onDanger: dark ? const Color(0xFF35141A) : Colors.white,
     onDangerContainer: dark ? const Color(0xFFFFD9DE) : const Color(0xFF712733),
@@ -416,13 +192,7 @@ ThemeData buildTheme(
 }) {
   final isDark = brightness == Brightness.dark;
   final base = isDark ? AppColors.dark : AppColors.light;
-  final paletteColors = _paletteColors(base, palette, isDark);
-  final androidColors = androidAppearance
-      ? _androidColors(paletteColors, palette, isDark)
-      : paletteColors;
-  final c = section == null
-      ? androidColors
-      : _sectionColors(androidColors, section, isDark, palette);
+  final c = _themedColors(base, palette, isDark);
   final e = brightness == Brightness.dark ? Elevations.dark : Elevations.light;
   TextStyle t(TypeToken k, {Color? color}) => TextStyle(
     fontFamily: MedTheme.fontFamily,
