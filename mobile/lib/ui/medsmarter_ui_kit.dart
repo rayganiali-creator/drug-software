@@ -625,7 +625,7 @@ class MedIconButton extends StatelessWidget {
 }
 
 /// ----------------------------------------------------------------------------
-/// 4. Floating Glass Bottom Navigation Bar (بخش ۰۲: شیشه‌ای، فقط آیکن فعال رنگی)
+/// 4. Compact bottom navigation
 /// ----------------------------------------------------------------------------
 class MedNavItem {
   final String label;
@@ -654,83 +654,103 @@ class MedBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-        child: MedGlassCard(
-          borderRadius: 26,
-          blurSigma: 20,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          tintColor: isDark
-              ? MedColors.darkGlassSurface
-              : MedColors.glassSurfaceStrong,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: List.generate(items.length, (i) {
-              final active = i == currentIndex;
-              final item = items[i];
-              return Expanded(
-                child: GestureDetector(
-                  key: item.touchKey,
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onTap(i),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 7,
-                      horizontal: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
-                      color: active
-                          ? MedColors.primaryEmerald.withAlpha(isDark ? 45 : 28)
-                          : Colors.transparent,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          active ? item.activeIcon : item.icon,
-                          size: 23,
-                          color: active
-                              ? (isDark
-                                    ? MedColors.secondaryGreen
-                                    : MedColors.primaryEmerald)
-                              : (isDark
-                                    ? MedColors.darkTextSecondary
-                                    : MedColors.textSecondary),
-                        ),
-                        const SizedBox(height: 3),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            item.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: MedTheme.fontFamily,
-                              fontSize: 10.5,
-                              fontWeight: active
-                                  ? FontWeight.w800
-                                  : FontWeight.w500,
-                              color: active
-                                  ? (isDark
-                                        ? MedColors.secondaryGreen
-                                        : MedColors.deepMedicalGreen)
-                                  : (isDark
-                                        ? MedColors.darkTextSecondary
-                                        : MedColors.textSecondary),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final surface = dark ? const Color(0xFF142826) : const Color(0xFFFCFEFD);
+    final divider = dark ? const Color(0xFF35514C) : const Color(0xFFD8E6E1);
+    final activeInk = dark ? const Color(0xFF9AE6CE) : const Color(0xFF086456);
+    final inactiveInk = dark
+        ? const Color(0xFFB1C6C1)
+        : const Color(0xFF4C6560);
+    final activeTile = dark ? const Color(0xFF25463F) : const Color(0xFFE1F1EA);
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 160);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: surface,
+        border: Border(top: BorderSide(color: divider)),
+      ),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.symmetric(horizontal: 4),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: List.generate(items.length, (i) {
+                final active = i == currentIndex;
+                final item = items[i];
+                final ink = active ? activeInk : inactiveInk;
+                final label = Text(
+                  item.label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: MedTheme.fontFamily,
+                    fontSize: 11,
+                    height: 1.2,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                    color: ink,
+                  ),
+                );
+                return Expanded(
+                  child: GestureDetector(
+                    key: item.touchKey,
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onTap(i),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 62),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AnimatedContainer(
+                              duration: duration,
+                              height: 2,
+                              width: active ? 20 : 0,
+                              decoration: BoxDecoration(
+                                color: activeInk,
+                                borderRadius: BorderRadius.circular(1),
+                              ),
                             ),
-                          ),
+                            const SizedBox(height: 5),
+                            AnimatedContainer(
+                              duration: duration,
+                              width: 36,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: active ? activeTile : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(
+                                active ? item.activeIcon : item.icon,
+                                size: 21,
+                                color: ink,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            if (Directionality.of(context) ==
+                                    TextDirection.ltr &&
+                                !item.label.contains(' ') &&
+                                MediaQuery.textScalerOf(context).scale(11) <=
+                                    11)
+                              FittedBox(fit: BoxFit.scaleDown, child: label)
+                            else
+                              label,
+                            const SizedBox(height: 6),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              );
-            }),
+                );
+              }),
+            ),
           ),
         ),
       ),
