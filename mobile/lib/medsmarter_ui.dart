@@ -1112,17 +1112,20 @@ class TelegramSectionBlock extends StatelessWidget {
     super.key,
     required this.children,
     this.backgroundColor,
+    this.flat = false,
   });
 
   final List<Widget> children;
   final Color? backgroundColor;
+  final bool flat;
 
   @override
   Widget build(BuildContext context) {
     final c = context.msColors;
     return GlassSurface(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      color: backgroundColor,
+      color: flat ? Colors.transparent : backgroundColor,
+      radius: flat ? 0 : 12,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: List.generate(children.length, (i) {
@@ -1168,63 +1171,15 @@ class TelegramSectionHeader extends StatelessWidget {
   }
 }
 
-/// آیکون حباب گفت‌وگو و جرقه دستیار هوشمند
+/// دستیار هوشمند
 class AssistantBubbleIcon extends StatelessWidget {
   const AssistantBubbleIcon({super.key, this.size = 20, this.color});
   final double size;
   final Color? color;
 
   @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size.square(size),
-      painter: _AssistantBubblePainter(color: color ?? Colors.white),
-    );
-  }
-}
-
-class _AssistantBubblePainter extends CustomPainter {
-  _AssistantBubblePainter({required this.color});
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width / 24.0;
-    final stroke = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.1 * s
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final fill = Paint()..color = color;
-
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(3 * s, 5 * s, 15 * s, 12 * s),
-        Radius.circular(4.5 * s),
-      ),
-      stroke,
-    );
-    final tail = Path()
-      ..moveTo(7 * s, 17 * s)
-      ..lineTo(5 * s, 21 * s)
-      ..lineTo(9.5 * s, 17 * s);
-    canvas.drawPath(tail, stroke);
-
-    canvas.drawCircle(Offset(8.5 * s, 11 * s), 1.2 * s, fill);
-    canvas.drawCircle(Offset(13 * s, 11 * s), 1.2 * s, fill);
-
-    canvas.drawLine(
-      Offset(19.5 * s, 1.5 * s),
-      Offset(19.5 * s, 6.5 * s),
-      stroke,
-    );
-    canvas.drawLine(Offset(17 * s, 4 * s), Offset(22 * s, 4 * s), stroke);
-  }
-
-  @override
-  bool shouldRepaint(covariant _AssistantBubblePainter oldDelegate) =>
-      oldDelegate.color != color;
+  Widget build(BuildContext context) =>
+      AppIcon('assistantChat', size: size, color: color);
 }
 
 /// نوار ناوبری پایین ۵تایی با کپسول برجسته
@@ -1673,7 +1628,8 @@ class PatientHomeScreen extends StatelessWidget {
                 ),
               ),
               GlassSurface(
-                radius: 16,
+                radius: 0,
+                color: Colors.transparent,
                 margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                 padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
                 child: Column(
@@ -1994,105 +1950,83 @@ class _GlassDoseCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final text = theme.textTheme;
-    final artColor = colors.primary;
     return GlassSurface(
-      margin: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-      padding: const EdgeInsets.all(20),
-      color: colors.primaryContainer,
-      radius: 28,
-      blur: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      padding: const EdgeInsets.all(16),
+      color: theme.brightness == Brightness.dark
+          ? colors.surfaceContainerHighest
+          : const Color(0xFF25302B),
+      radius: 14,
+      child: Builder(
+        builder: (context) {
+          final ink = theme.brightness == Brightness.dark
+              ? colors.onSurface
+              : const Color(0xFFF3F9F5);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'نوبت بعدی دارو',
-                      style: text.labelMedium?.copyWith(color: artColor),
-                    ),
-                    const SizedBox(height: 5),
-                    DirectionalText(
-                      dose.medicationName,
-                      style: text.titleLarge?.copyWith(
-                        color: colors.onPrimaryContainer,
-                      ),
-                    ),
-                    Text(
-                      'ساعت ${dose.scheduledTime}',
-                      style: text.headlineMedium?.copyWith(
-                        fontSize: 23,
-                        fontWeight: FontWeight.w700,
-                        color: artColor,
-                      ),
-                    ),
-                    Text(
-                      dose.doseLabel,
-                      style: text.bodyMedium?.copyWith(color: artColor),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              CustomPaint(
-                painter: _DoseHaloPainter(artColor.withValues(alpha: .45)),
-                child: SizedBox(
-                  width: 85,
-                  height: 85,
-                  child: Center(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        color: colors.surface.withValues(alpha: 0.52),
-                        border: Border.all(
-                          color: artColor.withValues(alpha: 0.42),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'نوبت بعدی دارو',
+                          style: text.labelMedium?.copyWith(color: ink),
                         ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(7),
-                        child: MedicationForm3DBadge(form: dose.form, size: 39),
-                      ),
+                        const SizedBox(height: 5),
+                        Text(
+                          dose.scheduledTime,
+                          textDirection: TextDirection.ltr,
+                          style: text.headlineLarge?.copyWith(color: ink),
+                        ),
+                      ],
                     ),
                   ),
+                  Container(
+                    width: 1,
+                    height: 42,
+                    color: ink.withValues(alpha: .24),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        DirectionalText(
+                          dose.medicationName,
+                          style: text.titleMedium?.copyWith(color: ink),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          dose.doseLabel,
+                          style: text.bodyMedium?.copyWith(color: ink),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: MedPrimaryButton(
+                  fullWidth: false,
+                  onPressed: dose.status == DoseLogStatus.loggedOnTime
+                      ? null
+                      : onLog,
+                  label: dose.status == DoseLogStatus.loggedOnTime
+                      ? 'ثبت شد'
+                      : 'ثبت مصرف',
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 6),
-          MedPrimaryButton(
-            onPressed: dose.status == DoseLogStatus.loggedOnTime ? null : onLog,
-            label: dose.status == DoseLogStatus.loggedOnTime
-                ? 'ثبت شد'
-                : 'ثبت مصرف',
-          ),
-        ],
+          );
+        },
       ),
     );
   }
-}
-
-class _DoseHaloPainter extends CustomPainter {
-  const _DoseHaloPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final stroke = Paint()
-      ..color = color.withValues(alpha: 0.25)
-      ..style = PaintingStyle.stroke;
-    canvas.drawCircle(center, size.shortestSide * 0.44, stroke);
-    canvas.drawCircle(center, size.shortestSide * 0.48, stroke);
-  }
-
-  @override
-  bool shouldRepaint(_DoseHaloPainter oldDelegate) =>
-      color != oldDelegate.color;
 }
 
 class MedicationsListScreen extends StatefulWidget {
@@ -2213,6 +2147,7 @@ class _MedicationsListScreenState extends State<MedicationsListScreen> {
                   )
                 else
                   TelegramSectionBlock(
+                    flat: true,
                     children: visible.map((m) {
                       return InkWell(
                         onTap: () => widget.onSelectMedication(m),
@@ -2223,8 +2158,7 @@ class _MedicationsListScreenState extends State<MedicationsListScreen> {
                           ),
                           child: Row(
                             children: [
-                              // آیکون اختصاصی شکل دارو (قرص، کپسول، شربت، آمپول و...)
-                              MedicationForm3DBadge(form: m.form, size: 34),
+                              MedicationForm3DBadge(form: m.form, size: 28),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
@@ -2241,28 +2175,9 @@ class _MedicationsListScreenState extends State<MedicationsListScreen> {
                                   ],
                                 ),
                               ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: m.reminderEnabled
-                                      ? c.mintSoft
-                                      : c.coralSoft,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  m.reminderEnabled ? 'فعال' : 'خاموش',
-                                  style: TextStyle(
-                                    fontFamily: MedSmarterTheme.fontFamily,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: m.reminderEnabled
-                                        ? c.primary
-                                        : c.coral,
-                                  ),
-                                ),
+                              Text(
+                                m.reminderEnabled ? 'فعال' : 'خاموش',
+                                style: t.labelSmall?.copyWith(color: c.muted),
                               ),
                             ],
                           ),
@@ -2876,7 +2791,7 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(9),
-                  child: AppIcon('assistantChat', size: 21, color: c.primary),
+                  child: AppIcon('assistantChat', size: 25, color: c.primary),
                 ),
               ),
               const SizedBox(width: 11),
@@ -2924,14 +2839,13 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Soft3DIconBox(
-                          style: Icon3DStyle.coral,
-                          size: 52,
-                          borderRadius: 18,
-                          child: Icon(
-                            Icons.cloud_off_outlined,
-                            color: Colors.white,
-                            size: 24,
+                        CircleAvatar(
+                          radius: 29,
+                          backgroundColor: c.mintSoft,
+                          child: AppIcon(
+                            'assistantChat',
+                            size: 38,
+                            color: c.primary,
                           ),
                         ),
                         const SizedBox(height: 12),

@@ -106,7 +106,14 @@ class _GroundedAssistantScreenState extends State<GroundedAssistantScreen> {
     return ScreenScaffold(
       title: widget.title ?? context.t('grounded.title'),
       subtitle: context.t('grounded.sub'),
-      screenIcon: Icons.chat_bubble_outline_rounded,
+      leading: Padding(
+        padding: const EdgeInsetsDirectional.only(end: 12),
+        child: CircleAvatar(
+          radius: 20,
+          backgroundColor: context.colors.primaryContainer,
+          child: SmartAssistantIcon(size: 25, color: context.colors.primary),
+        ),
+      ),
       children: [
         if (!widget.available) ...[
           const SizedBox(height: 24),

@@ -847,7 +847,7 @@ class EvidenceCard extends StatelessWidget {
           const SizedBox(height: Space.s3),
           StripedBox(
             stripe: c.accent,
-            fill: c.accentContainer,
+            fill: c.surfaceSunken,
             radius: BorderRadius.circular(Radii.sm),
             padding: const EdgeInsetsDirectional.symmetric(
               horizontal: Space.s3,
@@ -855,9 +855,7 @@ class EvidenceCard extends StatelessWidget {
             ),
             child: Text(
               context.loc(evidence.excerpt),
-              style: context.text.bodySmall.copyWith(
-                color: c.onAccentContainer,
-              ),
+              style: context.text.bodySmall.copyWith(color: c.textPrimary),
             ),
           ),
           const SizedBox(height: Space.s2),

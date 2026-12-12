@@ -4,7 +4,7 @@ const Map<String, String> appIconPaths = {
   'home': '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1H10v-5h4v5h3.5a1 1 0 0 0 1-1v-9"/>',
   'pill': '<rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="m9.5 9.5 5 5"/>',
   'sparkles': '<path d="M11 3.5 12.9 9l5.6 1.9-5.6 1.9L11 18.3l-1.9-5.5L3.5 10.900 9.100 9z"/><path d="m19 15 .7 1.900 1.900.700-1.900.700L19 20.200l-.7-1.900-1.900-.700 1.900-.700z"/>',
-  'assistantChat': '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M8 9h8M8 13h5"/>',
+  'assistantChat': '<path d="M12 5.8V4M2.6 11v4m18.8-4v4"/><circle cx="12" cy="2.6" r="1.25" fill="currentColor" stroke="none"/><rect x="5" y="6.5" width="14" height="14" rx="4.5"/><circle cx="9.25" cy="12" r="1.15" fill="currentColor" stroke="none"/><circle cx="14.75" cy="12" r="1.15" fill="currentColor" stroke="none"/><path d="M9.8 15.3q2.2 2.5 4.4 0"/>',
   'checkCircle': '<circle cx="12" cy="12" r="9"/><path d="m8 12.500 2.800 2.800 5.700-5.800"/>',
   'user': '<circle cx="12" cy="8" r="3.500"/><path d="M5 20c.8-3.600 3.600-5.500 7-5.500s6.200 1.900 7 5.500"/>',
   'users': '<circle cx="9" cy="8.500" r="3.200"/><path d="M3 19.500c.7-3.200 3-5 6-5s5.300 1.800 6 5"/><path d="M15.500 5.500a3 3 0 0 1 0 6M17.500 14.800c1.800.6 3 2.200 3.500 4.700"/>',

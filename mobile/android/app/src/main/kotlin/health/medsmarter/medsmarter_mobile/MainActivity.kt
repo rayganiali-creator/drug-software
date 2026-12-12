@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.OpenableColumns
+import java.io.ByteArrayOutputStream
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -11,9 +12,41 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var documentResult: MethodChannel.Result? = null
     private val documentRequest = 4201
+    private var photoResult: MethodChannel.Result? = null
+    private val photoRequest = 4202
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == photoRequest) {
+            val result = photoResult ?: return
+            photoResult = null
+            val uri = data?.data
+            if (resultCode != Activity.RESULT_OK || uri == null) {
+                result.success(null)
+                return
+            }
+            Thread {
+                try {
+                    val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var count = input.read(buffer)
+                        while (count != -1) {
+                            if (output.size() + count > 16 * 1024 * 1024) {
+                                throw IllegalArgumentException("Image exceeds 16 MB")
+                            }
+                            output.write(buffer, 0, count)
+                            count = input.read(buffer)
+                        }
+                        output.toByteArray()
+                    } ?: throw IllegalArgumentException("Image is unavailable")
+                    result.success(bytes)
+                } catch (_: Exception) {
+                    result.error("unavailable", "Cannot read the selected image", null)
+                }
+            }.start()
+            return
+        }
         if (requestCode != documentRequest) return
 
         val result = documentResult ?: return
@@ -52,6 +85,26 @@ class MainActivity : FlutterActivity() {
                         } catch (_: ActivityNotFoundException) {
                             documentResult = null
                             result.error("unavailable", "Document picker is unavailable", null)
+                        }
+                    }
+                }
+            }
+
+        MethodChannel(engine.dartExecutor.binaryMessenger, "medsmarter/profile_photos")
+            .setMethodCallHandler { call, result ->
+                when {
+                    call.method != "pick" -> result.notImplemented()
+                    photoResult != null -> result.error("busy", "Photo picker is open", null)
+                    else -> {
+                        val picker = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("image/*")
+                        photoResult = result
+                        try {
+                            startActivityForResult(picker, photoRequest)
+                        } catch (_: ActivityNotFoundException) {
+                            photoResult = null
+                            result.error("unavailable", "Photo picker is unavailable", null)
                         }
                     }
                 }

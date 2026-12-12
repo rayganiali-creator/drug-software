@@ -1,11 +1,10 @@
 import '../../ui/medsmarter_ui_kit.dart';
 
-import 'dart:ui' as ui;
-
 import '../../components/glass_surface.dart';
 import '../../medsmarter_ui.dart' as supplied;
 
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -80,6 +79,86 @@ class LocalAccountApp extends StatefulWidget {
 }
 
 class _LocalAccountAppState extends State<LocalAccountApp> {
+  static const _profilePhotoKey = 'local.profilePhoto';
+  static const _profilePhotos = MethodChannel('medsmarter/profile_photos');
+  late MemoryImage? _profilePhoto = _readProfilePhoto();
+  bool _pickingProfilePhoto = false;
+
+  MemoryImage? _readProfilePhoto() {
+    final encoded = widget.prefs?.getString(_profilePhotoKey);
+    if (encoded == null) return null;
+    try {
+      return MemoryImage(base64Decode(encoded));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> _pickProfilePhoto(BuildContext context) async {
+    if (_pickingProfilePhoto || _saving || _name == null) return;
+    _pickingProfilePhoto = true;
+    try {
+      final bytes = await _profilePhotos.invokeMethod<Uint8List>('pick');
+      if (bytes == null || !mounted || !context.mounted || _name == null)
+        return;
+      final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+      try {
+        final descriptor = await ui.ImageDescriptor.encoded(buffer);
+        try {
+          final codec = await descriptor.instantiateCodec(
+            targetWidth:
+                descriptor.width >= descriptor.height && descriptor.width > 256
+                ? 256
+                : null,
+            targetHeight:
+                descriptor.height > descriptor.width && descriptor.height > 256
+                ? 256
+                : null,
+          );
+          try {
+            final frame = await codec.getNextFrame();
+            try {
+              final data = await frame.image.toByteData(
+                format: ui.ImageByteFormat.png,
+              );
+              if (!mounted || !context.mounted || _name == null || _saving)
+                return;
+              if (data == null) throw StateError('Photo encoding failed');
+              final photo = data.buffer.asUint8List(
+                data.offsetInBytes,
+                data.lengthInBytes,
+              );
+              final stored = await widget.prefs?.setString(
+                _profilePhotoKey,
+                base64Encode(photo),
+              );
+              if (stored != true) throw StateError('Photo storage failed');
+              if (mounted && _name != null)
+                setState(() => _profilePhoto = MemoryImage(photo));
+            } finally {
+              frame.image.dispose();
+            }
+          } finally {
+            codec.dispose();
+          }
+        } finally {
+          descriptor.dispose();
+        }
+      } finally {
+        buffer.dispose();
+      }
+    } catch (_) {
+      if (context.mounted) {
+        _noticeUnavailable(
+          context,
+          _t('Could not save profile photo.', 'ذخیرهٔ عکس پروفایل انجام نشد.'),
+        );
+      }
+    } finally {
+      _pickingProfilePhoto = false;
+    }
+  }
+
   late bool _english = widget.prefs?.getBool('local.english') ?? false;
   late bool _dark = widget.prefs?.getBool('local.dark') ?? true;
   late AppPalette _palette = paletteFromName(
@@ -172,26 +251,29 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   Future<void> _resetLocalProfile(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => _glassDialog(
-        AlertDialog(
-          title: Text(_t('Remove local profile?', 'پروفایل این گوشی حذف شود؟')),
-          content: Text(
-            _t(
-              'This removes the profile, medication list and check-ins from this device.',
-              'پروفایل، فهرست داروها و وضعیت‌های ثبت‌شده از این گوشی پاک می‌شوند.',
-            ),
+      builder: (context) => AlertDialog(
+        icon: Icon(Icons.person_remove_outlined, color: context.colors.danger),
+        title: Text(_t('Remove local profile?', 'پروفایل این گوشی حذف شود؟')),
+        content: Text(
+          _t(
+            'This removes the profile, medication list and check-ins from this device.',
+            'پروفایل، فهرست داروها و وضعیت‌های ثبت‌شده از این گوشی پاک می‌شوند.',
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(_t('Cancel', 'انصراف')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(_t('Remove', 'حذف')),
-            ),
-          ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(_t('Cancel', 'انصراف')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: context.colors.danger,
+              foregroundColor: context.colors.onDanger,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(_t('Remove', 'حذف')),
+          ),
+        ],
       ),
     );
     if (!mounted || confirmed != true) return;
@@ -203,6 +285,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           (key) =>
               const {
                 'local.profile',
+                _profilePhotoKey,
                 'local.name',
                 'local.role',
                 'local.isAdmin',
@@ -242,6 +325,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       _checkIn.clear();
       setState(() {
         _name = null;
+        _profilePhoto = null;
         _showRoles = false;
         _selectedRegistrationRole = null;
         _reportDrafts.clear();
@@ -266,29 +350,96 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     var draft = _name!;
     final name = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => _glassDialog(
-        AlertDialog(
-          title: Text(_t('Edit display name', 'ویرایش نام نمایشی')),
-          content: TextFormField(
-            initialValue: draft,
-            autofocus: true,
-            maxLength: 80,
-            onChanged: (value) => draft = value.trim(),
+      builder: (dialogContext) {
+        final colors = dialogContext.colors;
+        final narrow = MediaQuery.sizeOf(dialogContext).width < 600;
+        final pressStyle =
+            tactileControlStyle(Theme.of(dialogContext).colorScheme).copyWith(
+              padding: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.pressed)
+                    ? const EdgeInsets.fromLTRB(14, 3, 14, 0)
+                    : const EdgeInsets.symmetric(horizontal: 14),
+              ),
+            );
+        return Dialog(
+          alignment: narrow ? Alignment.bottomCenter : Alignment.center,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 16,
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(_t('Cancel', 'انصراف')),
+          constraints: const BoxConstraints(maxWidth: 360),
+          backgroundColor: colors.surfaceElevated,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 20,
+                      backgroundColor: colors.primaryContainer,
+                      foregroundColor: colors.primary,
+                      child: const Icon(Icons.badge_outlined, size: 21),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          _t('Edit name', 'ویرایش نام'),
+                          style: dialogContext.text.h3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(_t('Name', 'نام'), style: dialogContext.text.label),
+                const SizedBox(height: 7),
+                Semantics(
+                  label: _t('Name', 'نام'),
+                  child: TextFormField(
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: colors.surfaceSunken,
+                    ),
+                    initialValue: draft,
+                    autofocus: true,
+                    buildCounter: (
+                      _, {
+                      required currentLength,
+                      required isFocused,
+                      maxLength,
+                    }) => null,
+                    maxLength: 80,
+                    onChanged: (value) => draft = value.trim(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  style: pressStyle,
+                  onPressed: () {
+                    if (draft.isNotEmpty)
+                      Navigator.of(dialogContext).pop(draft);
+                  },
+                  child: Text(_t('Save', 'ذخیره')),
+                ),
+                const SizedBox(height: 2),
+                FilledButton.tonal(
+                  style: pressStyle,
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: Text(_t('Cancel', 'انصراف')),
+                ),
+              ],
             ),
-            FilledButton(
-              onPressed: () {
-                if (draft.isNotEmpty) Navigator.of(dialogContext).pop(draft);
-              },
-              child: Text(_t('Save', 'ذخیره')),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
     if (!mounted || name == null) return;
     if (await _saveProfile(name, _role!) && mounted) {
@@ -333,8 +484,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 for (final date in dates) ...[
                   const SizedBox(height: 12),
                   ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.event_note_outlined),
+                    tileColor: context.colors.primaryContainer,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    leading: Icon(
+                      Icons.event_note_outlined,
+                      color: context.colors.primary,
+                    ),
                     title: Text(
                       MaterialLocalizations.of(context).formatFullDate(
                         DateTime.tryParse(date) ?? DateTime.now(),
@@ -343,29 +500,41 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  if (doseHistory(prefs, date) case final rows
-                      when rows.isNotEmpty)
-                    _panel(
-                      context,
-                      _t('Scheduled doses', 'نوبت‌های زمان‌بندی‌شده'),
-                      rows.join('\n'),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (doseHistory(prefs, date) case final rows
+                            when rows.isNotEmpty)
+                          _panel(
+                            context,
+                            _t('Scheduled doses', 'نوبت‌های زمان‌بندی‌شده'),
+                            rows.join('\n'),
+                          ),
+                        if (prefs?.getString('local.checkin.$date')
+                            case final String note)
+                          _panel(
+                            context,
+                            _t('Daily check-in', 'وضعیت روزانه'),
+                            note,
+                          ),
+                        if (prefs?.getStringList('local.taken.$date')
+                            case final List<String> taken)
+                          if (taken.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            _panel(
+                              context,
+                              _t(
+                                'Recorded as taken',
+                                'داروهای ثبت‌شده به‌عنوان مصرف‌شده',
+                              ),
+                              taken.join('\n'),
+                            ),
+                          ],
+                      ],
                     ),
-                  if (prefs?.getString('local.checkin.$date')
-                      case final String note)
-                    _panel(context, _t('Daily check-in', 'وضعیت روزانه'), note),
-                  if (prefs?.getStringList('local.taken.$date')
-                      case final List<String> taken)
-                    if (taken.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      _panel(
-                        context,
-                        _t(
-                          'Recorded as taken',
-                          'داروهای ثبت‌شده به‌عنوان مصرف‌شده',
-                        ),
-                        taken.join('\n'),
-                      ),
-                    ],
+                  ),
                 ],
               ],
             ),
@@ -384,12 +553,21 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _panel(
+          context,
+          _t('Today', 'امروز'),
+          MaterialLocalizations.of(context).formatFullDate(DateTime.now()),
+        ),
+        const SizedBox(height: 18),
         TextField(
           controller: _checkIn,
           maxLength: 500,
-          minLines: 3,
+          minLines: 4,
           maxLines: 5,
           decoration: InputDecoration(
+            alignLabelWithHint: true,
+            filled: true,
+            fillColor: context.colors.surface,
             labelText: _t('How are you feeling today?', 'امروز حالت چطور است؟'),
           ),
         ),
@@ -428,7 +606,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 },
           child: Text(_t('Save check-in', 'ذخیرهٔ وضعیت')),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
+        _accountSection(context, _t('Previous entries', 'نوشته‌های قبلی')),
         OutlinedButton.icon(
           onPressed: () => _openHistory(context),
           icon: const Icon(Icons.history),
@@ -1392,11 +1571,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         ),
         (2, Icons.forum_outlined, _t('Conversations', 'گفت‌وگو')),
       ],
-      (
-        3,
-        Icons.chat_bubble_outline_rounded,
-        _t('AI assistant', 'دستیار هوشمند'),
-      ),
+      (3, Icons.smart_toy_outlined, _t('AI assistant', 'دستیار هوشمند')),
       if (_role == _Role.patient)
         (5, Icons.forum_outlined, _t('Conversations', 'گفت‌وگو')),
       (4, Icons.person_outline, _t('Account', 'حساب')),
@@ -1410,6 +1585,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             label: label,
             icon: icon,
             activeIcon: icon,
+            artwork: index == 3 ? 'assistantChat' : null,
             touchKey: ValueKey('local-tab-$index'),
           ),
       ],
@@ -1454,70 +1630,78 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     );
   }
 
-  Widget _workspace(BuildContext context, {required bool patient}) =>
-      LayoutBuilder(
-        builder: (context, constraints) => Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _workspaceTile(
+  Widget _workspace(
+    BuildContext context, {
+    required bool patient,
+    bool account = false,
+  }) => LayoutBuilder(
+    builder: (context, constraints) {
+      Widget destination(IconData icon, String label, VoidCallback open) =>
+          account
+          ? _workspaceLink(context, icon, label, open)
+          : _workspaceTile(
               context,
               (constraints.maxWidth - 8) / 2,
-              Icons.person_outline,
-              _t('Profile', 'پروفایل'),
-              () => _openPage(
-                context,
-                _t('Profile', 'پروفایل'),
-                _profilePage,
-                section: AppSection.profile,
-              ),
-            ),
-            _workspaceTile(
-              context,
-              (constraints.maxWidth - 8) / 2,
-              Icons.settings_outlined,
-              _t('Settings', 'تنظیمات'),
-              () => _openPage(
-                context,
-                _t('Settings', 'تنظیمات'),
-                (context) => StatefulBuilder(
-                  builder: (context, refresh) =>
-                      _settingsPage(context, refresh),
-                ),
-                localizedTitle: () => _t('Settings', 'تنظیمات'),
-                section: AppSection.settings,
-              ),
-            ),
-            if (patient) ...[
-              _workspaceTile(
-                context,
-                (constraints.maxWidth - 8) / 2,
-                Icons.notifications_none_rounded,
-                _t('Reminders', 'یادآوری‌ها'),
-                () => setState(() => _tab = 2),
-              ),
-              _workspaceTile(
-                context,
-                (constraints.maxWidth - 8) / 2,
-                Icons.edit_note_outlined,
-                _t('Daily check-in', 'وضعیت روزانه'),
-                () => _openPage(
-                  context,
-                  _t('Daily check-in', 'وضعیت روزانه'),
-                  (context) => StatefulBuilder(builder: _checkInPage),
-                ),
-              ),
-              _workspaceTile(
-                context,
-                (constraints.maxWidth - 8) / 2,
-                Icons.history,
-                _t('Activity history', 'سابقهٔ ثبت‌ها'),
-                () => _openHistory(context),
-              ),
-            ],
-          ],
+              icon,
+              label,
+              open,
+            );
+      final destinations = <Widget>[
+        destination(
+          Icons.person_outline,
+          _t('Profile', 'پروفایل'),
+          () => _openPage(
+            context,
+            _t('Profile', 'پروفایل'),
+            _profilePage,
+            section: AppSection.profile,
+          ),
         ),
-      );
+        destination(
+          Icons.settings_outlined,
+          _t('Settings', 'تنظیمات'),
+          () => _openPage(
+            context,
+            _t('Settings', 'تنظیمات'),
+            (context) => StatefulBuilder(
+              builder: (context, refresh) => _settingsPage(context, refresh),
+            ),
+            localizedTitle: () => _t('Settings', 'تنظیمات'),
+            section: AppSection.settings,
+          ),
+        ),
+        if (patient) ...[
+          if (account)
+            _accountSection(context, _t('Daily care', 'مراقبت روزانه')),
+          destination(
+            Icons.notifications_none_rounded,
+            _t('Reminders', 'یادآوری‌ها'),
+            () => setState(() => _tab = 2),
+          ),
+          destination(
+            Icons.edit_note_outlined,
+            _t('Daily check-in', 'وضعیت روزانه'),
+            () => _openPage(
+              context,
+              _t('Daily check-in', 'وضعیت روزانه'),
+              (context) => StatefulBuilder(builder: _checkInPage),
+            ),
+          ),
+          destination(
+            Icons.history,
+            _t('Activity history', 'سابقهٔ ثبت‌ها'),
+            () => _openHistory(context),
+          ),
+        ],
+      ];
+      return account
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: destinations,
+            )
+          : Wrap(spacing: 8, runSpacing: 8, children: destinations);
+    },
+  );
 
   Widget _workspaceTile(
     BuildContext context,
@@ -1672,6 +1856,20 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     }
     return _pageList(
       children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 8),
+          child: Center(
+            child: CircleAvatar(
+              radius: 28,
+              backgroundColor: context.colors.primaryContainer,
+              child: AppIcon(
+                'assistantChat',
+                size: 36,
+                color: context.colors.primary,
+              ),
+            ),
+          ),
+        ),
         _panel(
           context,
           _t('AI assistant', 'دستیار هوشمند'),
@@ -1800,39 +1998,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           ),
         ),
         const SizedBox(height: 12),
-        GlassSurface(
-          radius: 30,
-          blur: true,
-          color: context.colors.primaryContainer,
-          padding: const EdgeInsets.all(22),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: context.colors.surface,
-                foregroundColor: context.colors.primary,
-                child: const Icon(Icons.person_outline_rounded, size: 28),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _t('My account', 'حساب کاربری من'),
-                      style: context.text.label,
-                    ),
-                    Text(
-                      '$_name · ${_t(_role!.en, _role!.fa)}',
-                      style: context.text.h2,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
+        _profileIdentity(context),
         _workspaceLink(
           context,
           Icons.support_agent_rounded,
@@ -1843,7 +2009,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           context,
           _t('Profile and preferences', 'پروفایل و تنظیمات'),
         ),
-        _workspace(context, patient: patient),
+        _workspace(context, patient: patient, account: true),
         if (_useSupplied && patient && _medications.isNotEmpty)
           _workspaceLink(
             context,
@@ -2001,21 +2167,67 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     IconData icon,
     String label,
     VoidCallback open,
-  ) => DecoratedBox(
-    decoration: BoxDecoration(
-      border: Border(bottom: BorderSide(color: context.colors.border)),
+  ) => ListTile(
+    contentPadding: const EdgeInsetsDirectional.only(start: 8, end: 10),
+    minTileHeight: 54,
+    leading: Icon(icon, size: 22, color: context.colors.primary),
+    title: Text(label, style: context.text.body),
+    trailing: Icon(
+      Icons.navigate_next,
+      size: 20,
+      color: context.colors.textSecondary,
     ),
-    child: ListTile(
-      leading: supplied.Soft3DIconBox(
-        size: 38,
-        borderRadius: 11,
-        child: Icon(icon, size: 20),
-      ),
-      title: Text(label),
-      trailing: const Icon(Icons.navigate_next),
-      onTap: open,
-    ),
+    onTap: open,
   );
+
+  Widget _profileIdentity(BuildContext context, {VoidCallback? onPhotoTap}) {
+    final colors = context.colors;
+    final photo = _profilePhoto;
+    final avatar = CircleAvatar(
+      radius: 24,
+      backgroundColor: colors.primaryContainer,
+      foregroundColor: colors.primary,
+      foregroundImage: photo,
+      child: photo == null ? const Icon(Icons.person_outline_rounded) : null,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 12),
+      child: Row(
+        children: [
+          if (onPhotoTap == null)
+            avatar
+          else
+            IconButton(
+              tooltip: _t('Choose profile photo', 'انتخاب عکس پروفایل'),
+              onPressed: onPhotoTap,
+              padding: EdgeInsets.zero,
+              icon: Stack(
+                alignment: AlignmentDirectional.bottomEnd,
+                children: [
+                  avatar,
+                  CircleAvatar(
+                    radius: 9,
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
+                    child: const Icon(Icons.photo_camera_outlined, size: 12),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_name!, style: context.text.h2),
+                Text(_t(_role!.en, _role!.fa), style: context.text.caption),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _editAffiliation(BuildContext context) async {
     final role = _role;
@@ -2024,25 +2236,24 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     var draft = _affiliation;
     final value = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => _glassDialog(
-        AlertDialog(
-          title: Text(_affiliationLabel),
-          content: TextFormField(
-            initialValue: draft,
-            onChanged: (value) => draft = value,
-            maxLength: 80,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(_t('Cancel', 'انصراف')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(draft.trim()),
-              child: Text(_t('Save', 'ذخیره')),
-            ),
-          ],
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_affiliationLabel),
+        content: TextFormField(
+          decoration: InputDecoration(labelText: _affiliationLabel),
+          initialValue: draft,
+          onChanged: (value) => draft = value,
+          maxLength: 80,
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(_t('Cancel', 'انصراف')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(draft.trim()),
+            child: Text(_t('Save', 'ذخیره')),
+          ),
+        ],
       ),
     );
     if (value == null || !mounted) return;
@@ -2066,21 +2277,37 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       builder: (context, refresh) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _panel(context, _name!, _t(_role!.en, _role!.fa)),
-          if (_affiliation.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            _panel(context, _affiliationLabel, _affiliation),
-          ],
-          TextButton.icon(
-            onPressed: () async {
-              await _editName(context);
+          _profileIdentity(
+            context,
+            onPhotoTap: () async {
+              await _pickProfilePhoto(context);
               if (context.mounted) refresh(() {});
             },
-            icon: const Icon(Icons.edit_outlined),
-            label: Text(_t('Edit display name', 'ویرایش نام نمایشی')),
           ),
+          _accountSection(context, _t('Personal information', 'اطلاعات شخصی')),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+              ),
+              onPressed: () async {
+                await _editName(context);
+                if (context.mounted) refresh(() {});
+              },
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(_t('Edit name', 'ویرایش نام')),
+            ),
+          ),
+          if (_affiliation.isNotEmpty || _hasPatientWorkspace)
+            _accountSection(
+              context,
+              _t('Professional information', 'اطلاعات حرفه‌ای'),
+            ),
+          if (_affiliation.isNotEmpty)
+            _panel(context, _affiliationLabel, _affiliation),
           if (_hasPatientWorkspace)
-            TextButton.icon(
+            OutlinedButton.icon(
               onPressed: () async {
                 await _editAffiliation(context);
                 if (context.mounted) refresh(() {});
@@ -2093,7 +2320,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           const SizedBox(height: 16),
           _verificationPanel(context, _role!),
           const SizedBox(height: 20),
+          _accountSection(
+            context,
+            _t('Profile on this device', 'پروفایل در این دستگاه'),
+          ),
           OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: context.colors.danger,
+            ),
             onPressed: () async {
               if (_saving) return;
               await _resetLocalProfile(context);
@@ -2109,7 +2343,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   Widget _settingsPage(BuildContext context, StateSetter refresh) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _appearanceToolbar(context, onChanged: () => refresh(() {})),
+      _appearanceToolbar(
+        context,
+        onChanged: () => refresh(() {}),
+        labeled: true,
+      ),
       const SizedBox(height: 24),
       Text(_t('Color theme', 'رنگ‌بندی'), style: context.text.h3),
       Wrap(
@@ -2117,17 +2355,40 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         children: [
           for (final palette in AppPalette.values)
             ChoiceChip(
-              avatar: CircleAvatar(
-                radius: 7,
-                backgroundColor: paletteColors(palette, _dark).$3,
+              label: Wrap(
+                spacing: 7,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final color in [
+                        paletteColors(palette, _dark).$1,
+                        paletteColors(palette, _dark).$2,
+                        paletteColors(palette, _dark).$3,
+                      ])
+                        Container(
+                          width: 9,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: color,
+                            border: Border.all(color: context.colors.border),
+                          ),
+                        ),
+                    ],
+                  ),
+                  Text(switch (palette) {
+                    AppPalette.teal => _t('Medical green', 'سبز پزشکی'),
+                    AppPalette.blue => _t('Clinical blue', 'آبی بالینی'),
+                    AppPalette.sage => _t('Warm olive', 'زیتونی'),
+                    AppPalette.plum => _t('Soft indigo', 'نیلی'),
+                    AppPalette.mint => _t(
+                      'Charcoal and mint',
+                      'زغالی و نعنایی',
+                    ),
+                  }),
+                ],
               ),
-              label: Text(switch (palette) {
-                AppPalette.teal => _t('Medical green', 'سبز پزشکی'),
-                AppPalette.blue => _t('Clinical blue', 'آبی بالینی'),
-                AppPalette.sage => _t('Warm olive', 'زیتونی'),
-                AppPalette.plum => _t('Soft indigo', 'نیلی'),
-                AppPalette.mint => _t('Charcoal and mint', 'زغالی و نعنایی'),
-              }),
               selected: _palette == palette,
               onSelected: (_) {
                 setState(() => _palette = palette);
@@ -2139,6 +2400,13 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       ),
       const SizedBox(height: 16),
       Text(_t('Text size', 'اندازهٔ نوشته'), style: context.text.h3),
+      const SizedBox(height: 10),
+      _panel(
+        context,
+        '${(_scale * 100).round()}%',
+        _t('Medication schedule', 'برنامهٔ مصرف دارو'),
+      ),
+
       Slider(
         value: _scale,
         min: 0.9,
@@ -2399,21 +2667,19 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   ) async {
     final remove = await showDialog<bool>(
       context: context,
-      builder: (context) => _glassDialog(
-        AlertDialog(
-          title: Text(_t('Remove from list?', 'از فهرست حذف شود؟')),
-          content: Text(medication),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(_t('Cancel', 'انصراف')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(_t('Remove', 'حذف')),
-            ),
-          ],
-        ),
+      builder: (context) => AlertDialog(
+        title: Text(_t('Remove from list?', 'از فهرست حذف شود؟')),
+        content: Text(medication),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(_t('Cancel', 'انصراف')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(_t('Remove', 'حذف')),
+          ),
+        ],
       ),
     );
     if (!context.mounted || remove != true) return;
@@ -2442,30 +2708,28 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     var name = '';
     final medication = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => _glassDialog(
-        AlertDialog(
-          title: Text(_t('Add medication', 'افزودن دارو')),
-          content: TextField(
-            autofocus: true,
-            maxLength: 100,
-            decoration: InputDecoration(
-              labelText: _t('Medication name', 'نام دارو'),
-            ),
-            onChanged: (value) => name = value.trim(),
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_t('Add medication', 'افزودن دارو')),
+        content: TextField(
+          autofocus: true,
+          maxLength: 100,
+          decoration: InputDecoration(
+            labelText: _t('Medication name', 'نام دارو'),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(_t('Cancel', 'انصراف')),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (name.isNotEmpty) Navigator.of(dialogContext).pop(name);
-              },
-              child: Text(_t('Save', 'ذخیره')),
-            ),
-          ],
+          onChanged: (value) => name = value.trim(),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(_t('Cancel', 'انصراف')),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (name.isNotEmpty) Navigator.of(dialogContext).pop(name);
+            },
+            child: Text(_t('Save', 'ذخیره')),
+          ),
+        ],
       ),
     );
     if (!mounted || medication == null || _medications.contains(medication))
@@ -2474,7 +2738,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     await widget.prefs?.setStringList('local.medications', _medications);
   }
 
-  Widget _appearanceToolbar(BuildContext context, {VoidCallback? onChanged}) {
+  Widget _appearanceToolbar(
+    BuildContext context, {
+    VoidCallback? onChanged,
+    bool labeled = false,
+  }) {
     final colors = context.colors;
     Widget group(List<Widget> children) => DecoratedBox(
       decoration: BoxDecoration(
@@ -2524,6 +2792,20 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         onChanged?.call();
       },
     );
+    if (labeled) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _accountSection(context, _t('Language', 'زبان برنامه')),
+          group([language(false, 'فارسی'), language(true, 'EN')]),
+          _accountSection(context, _t('Display mode', 'حالت نمایش')),
+          group([
+            brightness(false, Icons.light_mode_outlined, _t('Light', 'روشن')),
+            brightness(true, Icons.dark_mode_outlined, _t('Dark', 'تیره')),
+          ]),
+        ],
+      );
+    }
     return Wrap(
       textDirection: TextDirection.ltr,
       alignment: WrapAlignment.spaceBetween,
@@ -2599,35 +2881,45 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         ),
     ];
     final colors = context.colors;
-    return GlassCard(
-      margin: EdgeInsets.zero,
-      color: colors.primaryContainer,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(11),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               _t('Verification steps', 'مراحل تأیید'),
-              style: context.text.h3.copyWith(color: colors.onPrimaryContainer),
+              style: context.text.label,
             ),
-            const SizedBox(height: 10),
             for (final (title, authority) in steps)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.schedule, color: colors.onPrimaryContainer),
-                title: Text(
-                  title,
-                  style: context.text.label.copyWith(
-                    color: colors.onPrimaryContainer,
-                  ),
-                ),
-                subtitle: Text(
-                  '$authority · ${_t('Pending', 'در انتظار تأیید')}',
-                  style: context.text.bodySmall.copyWith(
-                    color: colors.onPrimaryContainer,
-                  ),
+              Padding(
+                padding: const EdgeInsets.only(top: 7),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.schedule_outlined,
+                      size: 16,
+                      color: colors.textSecondary,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: context.text.label),
+                          Text(
+                            '$authority · ${_t('Pending', 'در انتظار تأیید')}',
+                            style: context.text.caption,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
           ],
@@ -2637,18 +2929,16 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   }
 
   Widget _panel(BuildContext context, String title, String body) =>
-      GlassSurface(
-        color: Color.lerp(
-          context.colors.surface,
-          context.colors.primaryContainer,
-          .25,
+      DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: context.colors.border)),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(title, style: context.text.h3),
+              Text(title, style: context.text.h4),
               const SizedBox(height: 8),
               Text(body, style: context.text.body),
             ],
@@ -2820,8 +3110,3 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       ),
   ];
 }
-
-Widget _glassDialog(Widget child) => BackdropFilter(
-  filter: ui.ImageFilter.blur(sigmaX: 2, sigmaY: 2),
-  child: child,
-);

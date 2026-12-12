@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../components/app_icon.dart';
+
 /// ============================================================================
 /// MedSmarter Unified UI Kit (Glassmorphism + Soft 3D Medical Green)
 /// Pure Flutter — Zero external dependencies — RTL & Light/Dark Ready
@@ -256,7 +258,7 @@ class MedGlassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final radius = BorderRadius.circular(borderRadius.clamp(0.0, 20.0));
+    final radius = BorderRadius.circular(borderRadius.clamp(0.0, 14.0));
     final surface = tintColor ?? theme.colorScheme.surface;
     final panel = DecoratedBox(
       decoration: BoxDecoration(
@@ -356,7 +358,9 @@ class _MedPrimaryButtonState extends State<MedPrimaryButton> {
     final enabled = widget.onPressed != null && !widget.isLoading;
     final scheme = Theme.of(context).colorScheme;
     final base = widget.customColor ?? scheme.primary;
-    final foreground = widget.customColor == null ? scheme.onPrimary : Colors.white;
+    final foreground = widget.customColor == null
+        ? scheme.onPrimary
+        : Colors.white;
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 160);
@@ -552,11 +556,13 @@ class MedNavItem {
   final IconData icon;
   final IconData activeIcon;
   final Key? touchKey;
+  final String? artwork;
   const MedNavItem({
     required this.label,
     required this.icon,
     required this.activeIcon,
     this.touchKey,
+    this.artwork,
   });
 }
 
@@ -647,10 +653,18 @@ class MedBottomNavBar extends StatelessWidget {
                                 color: active ? activeTile : Colors.transparent,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: Icon(
-                                active ? item.activeIcon : item.icon,
-                                size: 21,
-                                color: ink,
+                              child: Center(
+                                child: item.artwork != null
+                                    ? AppIcon(
+                                        item.artwork!,
+                                        size: 23,
+                                        color: ink,
+                                      )
+                                    : Icon(
+                                        active ? item.activeIcon : item.icon,
+                                        size: 21,
+                                        color: ink,
+                                      ),
                               ),
                             ),
                             const SizedBox(height: 3),

@@ -560,9 +560,9 @@ class _DirectoryListState extends State<LocalCareChat> {
                                         color: bubble,
                                         borderRadius:
                                             const BorderRadiusDirectional.only(
-                                              topStart: Radius.circular(18),
-                                              topEnd: Radius.circular(18),
-                                              bottomStart: Radius.circular(18),
+                                              topStart: Radius.circular(12),
+                                              topEnd: Radius.circular(12),
+                                              bottomStart: Radius.circular(12),
                                               bottomEnd: Radius.circular(5),
                                             ),
                                       ),
@@ -651,7 +651,7 @@ class _DirectoryListState extends State<LocalCareChat> {
                       Expanded(
                         child: Material(
                           color: colors.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius: BorderRadius.circular(12),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [

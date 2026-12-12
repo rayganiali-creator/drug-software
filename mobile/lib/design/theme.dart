@@ -272,31 +272,20 @@ ThemeData buildTheme(
       indicatorColor: c.primaryContainer,
     ),
     cardTheme: CardThemeData(
-      color: androidAppearance ? c.surface.withValues(alpha: 0.86) : c.surface,
-      elevation: 1,
-      shadowColor: scheme.shadow.withValues(alpha: isDark ? 0.38 : 0.13),
+      color: c.surface,
+      elevation: 0,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: c.border.withValues(alpha: 0.65)),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: androidAppearance
-          ? c.surfaceElevated.withValues(alpha: 0.90)
-          : c.surfaceElevated,
-      constraints: const BoxConstraints(minWidth: 300, maxWidth: 520),
-      elevation: 6,
-      shadowColor: scheme.shadow.withValues(alpha: 0.26),
+      backgroundColor: c.surfaceElevated,
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 440),
+      elevation: 4,
+      shadowColor: scheme.shadow.withValues(alpha: 0.20),
       surfaceTintColor: Colors.transparent,
       titleTextStyle: t(TypeScale.h3),
       contentTextStyle: t(TypeScale.bodySmall),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(26),
-        side: BorderSide(
-          color: Colors.white.withValues(alpha: isDark ? .18 : .70),
-        ),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: androidAppearance
@@ -372,14 +361,14 @@ ThemeData buildTheme(
     inputDecorationTheme: InputDecorationThemeData(
       contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 16),
       filled: true,
-      fillColor: c.surface,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+      fillColor: c.surfaceSunken,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(9)),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(9),
         borderSide: BorderSide(color: c.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(9),
         borderSide: BorderSide(color: c.focusRing, width: 1.5),
       ),
     ),

@@ -24,10 +24,10 @@ class ChatBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final radius = BorderRadiusDirectional.only(
-      topStart: const Radius.circular(Radii.lg),
-      topEnd: const Radius.circular(Radii.lg),
-      bottomStart: Radius.circular(isUser ? Radii.lg : Radii.xs),
-      bottomEnd: Radius.circular(isUser ? Radii.xs : Radii.lg),
+      topStart: const Radius.circular(12),
+      topEnd: const Radius.circular(12),
+      bottomStart: Radius.circular(isUser ? 12 : Radii.xs),
+      bottomEnd: Radius.circular(isUser ? Radii.xs : 12),
     );
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -246,7 +246,7 @@ class MessageComposer extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: c.surface,
-            borderRadius: BorderRadius.circular(Radii.xl),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: c.borderControl),
           ),
           child: Row(
