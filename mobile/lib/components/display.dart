@@ -626,15 +626,10 @@ class AppTimeline extends StatelessWidget {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: e.current ? c.primary : tc.bg,
-                              border: Border.all(color: c.surface, width: 2),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: e.current
-                                      ? c.primary.withValues(alpha: 0.25)
-                                      : c.border,
-                                  spreadRadius: e.current ? 4 : 1,
-                                ),
-                              ],
+                              border: Border.all(
+                                color: e.current ? c.primary : c.border,
+                                width: 2,
+                              ),
                             ),
                             child: e.icon == null
                                 ? null
@@ -779,8 +774,7 @@ class AlertCard extends StatelessWidget {
         padding: const EdgeInsets.all(Space.s4),
         decoration: BoxDecoration(
           color: tc.bg,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          border: Border.all(color: tc.solid.withValues(alpha: 0.3)),
+          borderRadius: BorderRadius.circular(Radii.md),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

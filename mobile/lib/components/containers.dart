@@ -27,7 +27,7 @@ class AppCard extends StatelessWidget {
   final Widget? actions;
   final VoidCallback? onTap;
   final Tone? tone; // tonal card when set
-  final bool ai; // gradient card (AI surfaces)
+  final bool ai; // accent-tinted card (AI surfaces)
   final bool flush;
   final EdgeInsetsGeometry? padding;
   final String? semanticLabel;
@@ -99,7 +99,7 @@ class AppCard extends StatelessWidget {
             : tc != null
             ? tc.fg
             : null,
-        neonStrength: ai ? 0.24 : 0.10,
+        neonStrength: ai ? 0.45 : 0.3,
         child: padded,
       ),
     );

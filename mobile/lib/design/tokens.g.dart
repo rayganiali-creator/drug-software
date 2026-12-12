@@ -388,16 +388,96 @@ abstract final class TypeScaleCompact {
 abstract final class Elevations {
   static const light = <int, List<BoxShadow>>{
     0: [],
-    1: [BoxShadow(color: Color.fromRGBO(21, 15, 53, 0.08), offset: Offset(0, 1), blurRadius: 3, spreadRadius: 0)],
-    2: [BoxShadow(color: Color.fromRGBO(21, 15, 53, 0.1), offset: Offset(0, 2), blurRadius: 10, spreadRadius: -2), BoxShadow(color: Color.fromRGBO(21, 15, 53, 0.06), offset: Offset(0, 1), blurRadius: 3, spreadRadius: 0)],
-    3: [BoxShadow(color: Color.fromRGBO(21, 15, 53, 0.16), offset: Offset(0, 8), blurRadius: 28, spreadRadius: -6), BoxShadow(color: Color.fromRGBO(21, 15, 53, 0.08), offset: Offset(0, 3), blurRadius: 10, spreadRadius: -2)],
-    4: [BoxShadow(color: Color.fromRGBO(21, 15, 53, 0.24), offset: Offset(0, 20), blurRadius: 56, spreadRadius: -12), BoxShadow(color: Color.fromRGBO(21, 15, 53, 0.12), offset: Offset(0, 8), blurRadius: 24, spreadRadius: -6)],
+    1: [
+      BoxShadow(
+        color: Color.fromRGBO(21, 15, 53, 0.08),
+        offset: Offset(0, 1),
+        blurRadius: 3,
+        spreadRadius: 0,
+      ),
+    ],
+    2: [
+      BoxShadow(
+        color: Color.fromRGBO(21, 15, 53, 0.1),
+        offset: Offset(0, 2),
+        blurRadius: 10,
+        spreadRadius: -2,
+      ),
+      BoxShadow(
+        color: Color.fromRGBO(21, 15, 53, 0.06),
+        offset: Offset(0, 1),
+        blurRadius: 3,
+        spreadRadius: 0,
+      ),
+    ],
+    3: [
+      BoxShadow(
+        color: Color.fromRGBO(21, 15, 53, 0.16),
+        offset: Offset(0, 8),
+        blurRadius: 28,
+        spreadRadius: -6,
+      ),
+      BoxShadow(
+        color: Color.fromRGBO(21, 15, 53, 0.08),
+        offset: Offset(0, 3),
+        blurRadius: 10,
+        spreadRadius: -2,
+      ),
+    ],
+    4: [
+      BoxShadow(
+        color: Color.fromRGBO(21, 15, 53, 0.24),
+        offset: Offset(0, 20),
+        blurRadius: 56,
+        spreadRadius: -12,
+      ),
+      BoxShadow(
+        color: Color.fromRGBO(21, 15, 53, 0.12),
+        offset: Offset(0, 8),
+        blurRadius: 24,
+        spreadRadius: -6,
+      ),
+    ],
   };
   static const dark = <int, List<BoxShadow>>{
     0: [],
-    1: [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.45), offset: Offset(0, 1), blurRadius: 3, spreadRadius: 0)],
-    2: [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.55), offset: Offset(0, 2), blurRadius: 10, spreadRadius: -2), BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.35), offset: Offset(0, 1), blurRadius: 3, spreadRadius: 0)],
-    3: [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.62), offset: Offset(0, 10), blurRadius: 28, spreadRadius: -6)],
-    4: [BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.72), offset: Offset(0, 20), blurRadius: 56, spreadRadius: -12)],
+    1: [
+      BoxShadow(
+        color: Color.fromRGBO(0, 0, 0, 0.45),
+        offset: Offset(0, 1),
+        blurRadius: 3,
+        spreadRadius: 0,
+      ),
+    ],
+    2: [
+      BoxShadow(
+        color: Color.fromRGBO(0, 0, 0, 0.55),
+        offset: Offset(0, 2),
+        blurRadius: 10,
+        spreadRadius: -2,
+      ),
+      BoxShadow(
+        color: Color.fromRGBO(0, 0, 0, 0.35),
+        offset: Offset(0, 1),
+        blurRadius: 3,
+        spreadRadius: 0,
+      ),
+    ],
+    3: [
+      BoxShadow(
+        color: Color.fromRGBO(0, 0, 0, 0.62),
+        offset: Offset(0, 10),
+        blurRadius: 28,
+        spreadRadius: -6,
+      ),
+    ],
+    4: [
+      BoxShadow(
+        color: Color.fromRGBO(0, 0, 0, 0.72),
+        offset: Offset(0, 20),
+        blurRadius: 56,
+        spreadRadius: -12,
+      ),
+    ],
   };
 }

@@ -51,38 +51,16 @@ class DemoBanner extends StatelessWidget {
   }
 }
 
-/// Dim, modern page canvas: a soft vertical gradient with two faint light
-/// blooms so every screen sits on the same muted backdrop.
+/// Page canvas: one flat, restful background colour. Content carries the
+/// hierarchy, not a gradient wash behind it.
 class AppBackdrop extends StatelessWidget {
   const AppBackdrop({super.key, required this.child});
   final Widget child;
 
+  // Material (not ColoredBox) so ListTile ink and selection stay visible.
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: AlignmentDirectional.topCenter,
-          end: AlignmentDirectional.bottomCenter,
-          colors: [
-            Color.alphaBlend(
-              c.primary.withValues(alpha: dark ? 0.10 : 0.05),
-              c.background,
-            ),
-            c.background,
-            Color.alphaBlend(
-              c.accent.withValues(alpha: dark ? 0.07 : 0.03),
-              c.background,
-            ),
-          ],
-          stops: const [0.0, 0.55, 1.0],
-        ),
-      ),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) =>
+      Material(color: context.colors.background, child: child);
 }
 
 /// Page frame: title (a semantic header), optional actions, responsive gutters and max width.

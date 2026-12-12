@@ -1349,13 +1349,13 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border.all(color: colors.border.withValues(alpha: 0.55)),
+        border: Border.all(color: colors.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.45),
-            blurRadius: 26,
-            spreadRadius: -8,
-            offset: const Offset(0, -8),
+            color: Colors.black.withValues(alpha: 0.16),
+            blurRadius: 10,
+            spreadRadius: -4,
+            offset: const Offset(0, -2),
           ),
         ],
       ),
@@ -1422,21 +1422,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                               border: _tab == index
                                   ? Border.all(
                                       color: colors.primary.withValues(
-                                        alpha: 0.25,
+                                        alpha: 0.65,
                                       ),
                                     )
-                                  : null,
-                              boxShadow: _tab == index
-                                  ? [
-                                      BoxShadow(
-                                        color: colors.primary.withValues(
-                                          alpha: 0.30,
-                                        ),
-                                        blurRadius: 18,
-                                        spreadRadius: -4,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ]
                                   : null,
                             ),
                             child: Column(

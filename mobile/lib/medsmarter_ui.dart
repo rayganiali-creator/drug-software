@@ -708,7 +708,7 @@ class Raised3D extends StatefulWidget {
   final Widget child;
   final Color? baseColor;
 
-  /// هالهٔ رنگی ملایم دور کارت (برای گزینه‌های انتخاب‌شده و کارت اصلی).
+  /// رنگ خط دور کارت برای حالت انتخاب‌شده (بدون هالهٔ محو).
   final Color? neon;
   final double borderRadius;
   final EdgeInsetsGeometry padding;
@@ -728,52 +728,33 @@ class _Raised3DState extends State<Raised3D> {
     final c = context.msColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final base = widget.baseColor ?? c.surface;
-    final top = Color.lerp(base, Colors.white, isDark ? 0.10 : 0.62)!;
-    final bottom = Color.lerp(base, Colors.black, isDark ? 0.18 : 0.03)!;
-    final lip = Color.lerp(base, Colors.black, isDark ? 0.45 : 0.15)!;
     final ambient = isDark
-        ? Colors.black.withOpacity(0.55)
-        : c.navy.withOpacity(0.18);
-    final depth = widget.depth;
+        ? Colors.black.withOpacity(0.32)
+        : c.navy.withOpacity(0.10);
+    final depth = widget.depth.clamp(0, 4).toDouble();
+    final edge = widget.neon == null
+        ? (isDark ? Colors.white.withOpacity(0.12) : c.navy.withOpacity(0.14))
+        : widget.neon!;
 
     final surface = AnimatedContainer(
-      duration: const Duration(milliseconds: 110),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 140),
       curve: Curves.easeOutCubic,
       padding: widget.padding,
       transform: Matrix4.identity()
-        ..translate(0.0, _pressed ? depth : 0.0)
+        ..translate(0.0, _pressed ? depth * 0.5 : 0.0)
         ..scale(_pressed ? 0.992 : 1.0),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [top, base, bottom],
-          stops: const [0.0, 0.58, 1.0],
-        ),
+        color: base,
         borderRadius: BorderRadius.circular(widget.borderRadius),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withOpacity(0.10)
-              : Colors.white.withOpacity(0.85),
-        ),
+        border: Border.all(color: edge),
         boxShadow: [
           BoxShadow(
-            color: lip,
-            offset: Offset(0, _pressed ? 1 : depth),
-            blurRadius: 0,
-          ),
-          BoxShadow(
             color: ambient,
-            offset: Offset(0, _pressed ? depth + 2 : depth + 8),
-            blurRadius: _pressed ? 8 : 20,
+            offset: Offset(0, _pressed ? 1 : 4),
+            blurRadius: _pressed ? 3 : 9,
             spreadRadius: -2,
-          ),
-          // هالهٔ نئونی بسیار ملایم تا سطح روی پس‌زمینهٔ dim جدا دیده شود
-          BoxShadow(
-            color: (widget.neon ?? bottom).withOpacity(_pressed ? 0.18 : 0.26),
-            offset: const Offset(0, 2),
-            blurRadius: 18,
-            spreadRadius: -4,
           ),
         ],
       ),
@@ -798,7 +779,7 @@ class _Raised3DState extends State<Raised3D> {
         left: widget.margin.horizontal / 2,
         right: widget.margin.horizontal / 2,
         top: widget.margin.vertical / 2,
-        bottom: widget.margin.vertical / 2 + depth + 2,
+        bottom: widget.margin.vertical / 2 + depth * 0.5 + 2,
       ),
       child: body,
     );

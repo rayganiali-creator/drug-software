@@ -44,7 +44,7 @@ class AppButton extends StatelessWidget {
       ButtonVariant.ghost => (c.surface, c.primary),
       ButtonVariant.danger => (c.danger, c.onDanger),
     };
-    final neon = switch (variant) {
+    final edge = switch (variant) {
       ButtonVariant.primary => c.primary,
       ButtonVariant.ai => c.accent,
       ButtonVariant.danger => c.danger,
@@ -89,8 +89,8 @@ class AppButton extends StatelessWidget {
         baseColor: bg,
         radius: size == ButtonSize.sm ? Radii.md : Radii.pill,
         depth: variant == ButtonVariant.ghost ? 2 : 4,
-        neon: neon,
-        neonStrength: 0.26,
+        neon: edge,
+        neonStrength: 0.55,
         flat: variant == ButtonVariant.ghost,
         haptic: haptic,
         semanticLabel: label,
@@ -168,7 +168,7 @@ class AppIconButton extends StatelessWidget {
           radius: Radii.md,
           depth: active ? 4 : 3,
           neon: active ? c.primary : null,
-          neonStrength: 0.20,
+          neonStrength: 0.55,
           semanticLabel: label,
           child: SizedBox(
             width: ControlHeights.md,

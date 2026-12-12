@@ -509,11 +509,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           Space.s3,
         ),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: AlignmentDirectional.centerStart,
-            end: AlignmentDirectional.centerEnd,
-            colors: [context.colors.accentContainer, context.colors.surface],
-          ),
+          color: context.colors.surface,
           border: Border(bottom: BorderSide(color: context.colors.border)),
         ),
         child: Row(

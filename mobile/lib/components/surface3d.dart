@@ -4,9 +4,12 @@ import 'package:flutter/services.dart';
 import '../design/theme.dart';
 import '../design/tokens.g.dart';
 
-/// A raised 3D surface: lit top edge, thick bottom lip, ambient shadow and a
-/// soft neon halo. It sinks under the finger when tapped, which is the press
-/// feedback used by every card, button and option in the app.
+/// The one interactive surface used across the app.
+///
+/// It stays crisp and quiet: a solid fill, a hairline edge and a tight shadow.
+/// On touch it moves down a couple of pixels, which gives the tactile feedback
+/// without any glow or heavy depth. [neon] is not a glow; it only picks the
+/// accent colour for the hairline edge of the active element.
 class Press3D extends StatefulWidget {
   const Press3D({
     super.key,
@@ -51,12 +54,17 @@ class _Press3DState extends State<Press3D> {
     final c = context.colors;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final base = widget.baseColor ?? c.surface;
-    final top = Color.lerp(base, Colors.white, dark ? 0.11 : 0.55)!;
-    final bottom = Color.lerp(base, Colors.black, dark ? 0.22 : 0.03)!;
-    final lip = Color.lerp(base, Colors.black, dark ? 0.48 : 0.18)!;
-    final depth = widget.depth;
-    final flat = widget.flat;
-    final neon = widget.neon;
+    final pressed = _pressed && _active;
+    final travel = widget.depth.clamp(0, 4) * 0.55;
+
+    final edge = widget.neon == null
+        ? c.border
+        : Color.alphaBlend(
+            widget.neon!.withValues(
+              alpha: widget.neonStrength.clamp(0.25, 0.9),
+            ),
+            c.border,
+          );
 
     return Semantics(
       container: true,
@@ -78,62 +86,36 @@ class _Press3DState extends State<Press3D> {
         child: AnimatedContainer(
           duration: context.reducedMotion
               ? Duration.zero
-              : const Duration(milliseconds: 120),
+              : const Duration(milliseconds: 140),
           curve: Curves.easeOutCubic,
           padding: widget.padding,
           transform: Matrix4.identity()
-            ..translate(0.0, _pressed ? depth * 0.8 : 0.0)
-            ..scale(_pressed ? 0.985 : 1.0),
-          decoration: flat
-              ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(widget.radius),
-                )
-              : BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: AlignmentDirectional.topStart,
-                    end: AlignmentDirectional.bottomEnd,
-                    colors: [top, base, bottom],
-                    stops: const [0.0, 0.55, 1.0],
-                  ),
-                  borderRadius: BorderRadius.circular(widget.radius),
-                  boxShadow: [
-                    // the thick bottom lip that makes the surface feel solid
-                    BoxShadow(
-                      color: lip,
-                      offset: Offset(0, _pressed ? 1 : depth),
-                      blurRadius: 0,
-                    ),
-                    // ambient shadow on the page
+            ..translate(0.0, pressed ? travel : 0.0)
+            ..scale(pressed ? 0.992 : 1.0),
+          decoration: BoxDecoration(
+            color: base,
+            borderRadius: BorderRadius.circular(widget.radius),
+            boxShadow: widget.flat
+                ? null
+                : [
                     BoxShadow(
                       color: dark
-                          ? Colors.black.withValues(alpha: 0.55)
-                          : c.textPrimary.withValues(alpha: 0.16),
-                      offset: Offset(0, _pressed ? depth + 2 : depth + 9),
-                      blurRadius: _pressed ? 8 : 22,
+                          ? Colors.black.withValues(alpha: 0.34)
+                          : c.textPrimary.withValues(alpha: 0.10),
+                      offset: Offset(0, pressed ? 1 : 4),
+                      blurRadius: pressed ? 3 : 9,
                       spreadRadius: -2,
                     ),
-                    if (neon != null)
-                      BoxShadow(
-                        color: neon.withValues(
-                          alpha: widget.neonStrength * (_pressed ? 0.7 : 1.0),
-                        ),
-                        offset: const Offset(0, 2),
-                        blurRadius: _pressed ? 10 : 18,
-                        spreadRadius: -3,
-                      ),
                   ],
-                ),
-          // Painted above the child so the lit rim costs no layout space.
-          foregroundDecoration: flat
-              ? null
-              : BoxDecoration(
-                  borderRadius: BorderRadius.circular(widget.radius),
-                  border: Border.all(
-                    color: dark
-                        ? Colors.white.withValues(alpha: 0.10)
-                        : Colors.white.withValues(alpha: 0.85),
-                  ),
-                ),
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.radius),
+            border: Border.all(
+              color: widget.flat && widget.neon == null
+                  ? Colors.transparent
+                  : edge,
+            ),
+          ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(widget.radius),
             child: widget.child,

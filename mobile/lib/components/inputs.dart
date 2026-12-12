@@ -114,7 +114,7 @@ class _AppTextFieldState extends State<AppTextField> {
       depth: 2,
       baseColor: c.surface,
       neon: _focused ? c.focusRing : (widget.error == null ? null : c.danger),
-      neonStrength: 0.22,
+      neonStrength: 0.75,
       child: field,
     );
   }
@@ -168,8 +168,8 @@ class AppSelect<T> extends StatelessWidget {
       radius: Radii.md,
       depth: 3,
       baseColor: c.surface,
-      neon: c.focusRing,
-      neonStrength: 0.10,
+      neon: null,
+      neonStrength: 0.0,
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: label,
@@ -347,14 +347,6 @@ class AppSegmented<T> extends StatelessWidget {
         decoration: BoxDecoration(
           color: c.surfaceSunken,
           borderRadius: BorderRadius.circular(Radii.md),
-          boxShadow: [
-            BoxShadow(
-              color: c.textPrimary.withValues(alpha: 0.06),
-              blurRadius: 10,
-              spreadRadius: -4,
-              offset: const Offset(0, 3),
-            ),
-          ],
         ),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -371,7 +363,7 @@ class AppSegmented<T> extends StatelessWidget {
                     radius: Radii.sm,
                     depth: 3,
                     neon: e.key == value ? c.primary : null,
-                    neonStrength: 0.16,
+                    neonStrength: 0.75,
                     semanticLabel: e.value,
                     onTap: () => onChanged(e.key),
                     child: ConstrainedBox(

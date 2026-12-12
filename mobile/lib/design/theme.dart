@@ -364,39 +364,38 @@ ThemeData buildTheme(
             foregroundColor: c.textPrimary,
           )
         : null,
-    scaffoldBackgroundColor: androidAppearance
-        ? c.background
-        : Color.alphaBlend(
-            c.primary.withValues(alpha: isDark ? 0.08 : 0.04),
-            c.background,
-          ),
+    scaffoldBackgroundColor: c.background,
     navigationBarTheme: NavigationBarThemeData(
-      elevation: 3,
+      elevation: 0,
       backgroundColor: c.surface,
-      shadowColor: Colors.black.withValues(alpha: 0.45),
+      shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       indicatorColor: c.primaryContainer,
     ),
     cardTheme: CardThemeData(
       color: c.surface,
-      elevation: 3,
-      shadowColor: isDark
-          ? Colors.black.withValues(alpha: 0.6)
-          : c.primary.withValues(alpha: 0.20),
+      elevation: 0,
+      shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: c.border),
+      ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: c.surfaceElevated,
-      elevation: 8,
-      shadowColor: Colors.black.withValues(alpha: 0.45),
+      elevation: 0,
+      shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: c.border),
+      ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.surfaceElevated,
-      elevation: 8,
-      shadowColor: Colors.black.withValues(alpha: 0.45),
+      elevation: 0,
+      shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       modalBarrierColor: Colors.black.withValues(alpha: 0.45),
     ),
@@ -406,15 +405,15 @@ ThemeData buildTheme(
         backgroundColor: androidAppearance && palette == AppPalette.sage
             ? const Color(0xFFB4432E)
             : null,
-        elevation: 2.5,
-        shadowColor: c.primary.withValues(alpha: 0.45),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: c.surface,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
     ),
     fontFamily: TypeScale.fontFamily,
     textTheme: TextTheme(

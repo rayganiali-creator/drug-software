@@ -79,10 +79,10 @@ class _BottomBar extends StatelessWidget {
           border: Border.all(color: c.border),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.45),
-              blurRadius: 26,
-              spreadRadius: -8,
-              offset: const Offset(0, -8),
+              color: Colors.black.withValues(alpha: 0.16),
+              blurRadius: 10,
+              spreadRadius: -4,
+              offset: const Offset(0, -2),
             ),
           ],
         ),
@@ -118,21 +118,9 @@ class _BottomBar extends StatelessWidget {
                                         decoration: BoxDecoration(
                                           color: c.accent,
                                           shape: BoxShape.circle,
-                                          boxShadow: [
-                                            ...context.elevation(3),
-                                            BoxShadow(
-                                              color: c.accent.withValues(
-                                                alpha: 0.35,
-                                              ),
-                                              blurRadius: 18,
-                                              spreadRadius: -2,
-                                            ),
-                                          ],
                                           border: i == index
                                               ? Border.all(
-                                                  color: c.accent.withValues(
-                                                    alpha: 0.35,
-                                                  ),
+                                                  color: c.background,
                                                   width: 3,
                                                 )
                                               : null,
