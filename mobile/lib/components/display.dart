@@ -68,6 +68,15 @@ class AppBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final tc = context.tone(tone);
     final fg = solid ? tc.onSolid : tc.fg;
+    // Neutral labels are plain text. Only real status changes get a tinted box.
+    if (tone == Tone.neutral && !solid) {
+      return Text(
+        text,
+        style: context.text.caption.copyWith(
+          color: context.colors.textSecondary,
+        ),
+      );
+    }
     return Container(
       padding: const EdgeInsetsDirectional.symmetric(
         horizontal: Space.s2,
@@ -75,7 +84,7 @@ class AppBadge extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: solid ? tc.solid : tc.bg,
-        borderRadius: BorderRadius.circular(Radii.pill),
+        borderRadius: BorderRadius.circular(Radii.sm),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

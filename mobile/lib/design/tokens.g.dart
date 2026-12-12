@@ -366,9 +366,9 @@ class TypeToken {
 
 abstract final class TypeScale {
   static const String fontFamily = 'Vazirmatn';
-  static const display = TypeToken(40, 52, FontWeight.w800);
-  static const h1 = TypeToken(32, 44, FontWeight.w800);
-  static const h2 = TypeToken(26, 38, FontWeight.w800);
+  static const display = TypeToken(36, 48, FontWeight.w700);
+  static const h1 = TypeToken(30, 42, FontWeight.w700);
+  static const h2 = TypeToken(24, 36, FontWeight.w700);
   static const h3 = TypeToken(21, 32, FontWeight.w700);
   static const h4 = TypeToken(17, 28, FontWeight.w700);
   static const body = TypeToken(16, 28, FontWeight.w400);
@@ -379,9 +379,9 @@ abstract final class TypeScale {
 }
 
 abstract final class TypeScaleCompact {
-  static const display = TypeToken(32, 44, FontWeight.w800);
-  static const h1 = TypeToken(26, 38, FontWeight.w800);
-  static const h2 = TypeToken(22, 34, FontWeight.w800);
+  static const display = TypeToken(30, 42, FontWeight.w700);
+  static const h1 = TypeToken(25, 36, FontWeight.w700);
+  static const h2 = TypeToken(21, 32, FontWeight.w700);
   static const h3 = TypeToken(19, 30, FontWeight.w700);
 }
 

@@ -210,49 +210,6 @@ class MedScaffold extends StatelessWidget {
       bottomNavigationBar: bottomNavigationBar,
       body: Stack(
         children: [
-          // Soft Ambient Gradient Background
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: isDark
-                    ? [
-                        const Color(0xFF0E2924),
-                        MedColors.darkBackground,
-                        const Color(0xFF081613),
-                      ]
-                    : [
-                        MedColors.paleMint,
-                        MedColors.background,
-                        MedColors.mint,
-                      ],
-              ),
-            ),
-          ),
-          // Subtle Ambient Light Orbs
-          Positioned(
-            top: -80,
-            right: -60,
-            child: _AmbientOrb(
-              size: 260,
-              color:
-                  (isDark ? MedColors.primaryEmerald : MedColors.secondaryGreen)
-                      .withAlpha(isDark ? 36 : 42),
-            ),
-          ),
-          Positioned(
-            bottom: 80,
-            left: -70,
-            child: _AmbientOrb(
-              size: 240,
-              color:
-                  (isDark
-                          ? MedColors.deepMedicalGreen
-                          : MedColors.primaryEmerald)
-                      .withAlpha(isDark ? 32 : 28),
-            ),
-          ),
           SafeArea(
             bottom: !extendBody,
             child: LayoutBuilder(
@@ -271,26 +228,6 @@ class MedScaffold extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _AmbientOrb extends StatelessWidget {
-  final double size;
-  final Color color;
-  const _AmbientOrb({required this.size, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(colors: [color, color.withAlpha(0)]),
-        ),
       ),
     );
   }
@@ -405,9 +342,6 @@ class _MedPrimaryButtonState extends State<MedPrimaryButton> {
     final deep = widget.customColor != null
         ? Color.lerp(widget.customColor, Colors.black, 0.25)!
         : MedColors.deepMedicalGreen;
-    final light = widget.customColor != null
-        ? Color.lerp(widget.customColor, Colors.white, 0.18)!
-        : MedColors.secondaryGreen;
 
     return GestureDetector(
       onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
@@ -423,32 +357,18 @@ class _MedPrimaryButtonState extends State<MedPrimaryButton> {
           width: widget.fullWidth ? double.infinity : null,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: enabled
-                  ? [light, base, deep]
-                  : [Colors.grey.shade400, Colors.grey.shade500],
-            ),
-            border: Border.all(
-              color: Colors.white.withAlpha(enabled ? 95 : 40),
-              width: 1.1,
-            ),
+            color: enabled ? base : Colors.grey.shade500,
+            borderRadius: BorderRadius.circular(14),
             boxShadow: enabled
                 ? [
                     BoxShadow(
-                      color: deep.withAlpha(_pressed ? 60 : 105),
-                      blurRadius: _pressed ? 8 : 18,
-                      offset: Offset(0, _pressed ? 3 : 8),
-                    ),
-                    BoxShadow(
-                      color: Colors.white.withAlpha(70),
-                      blurRadius: 1,
-                      offset: const Offset(0, -1),
+                      color: deep.withAlpha(38),
+                      blurRadius: _pressed ? 3 : 8,
+                      spreadRadius: -2,
+                      offset: Offset(0, _pressed ? 1 : 3),
                     ),
                   ]
-                : [],
+                : const [],
           ),
           child: Row(
             mainAxisSize: widget.fullWidth
@@ -878,23 +798,8 @@ class MedSegmentedFilter extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  gradient: selected
-                      ? const LinearGradient(
-                          colors: [
-                            MedColors.secondaryGreen,
-                            MedColors.primaryEmerald,
-                          ],
-                        )
-                      : null,
-                  boxShadow: selected
-                      ? [
-                          BoxShadow(
-                            color: MedColors.deepMedicalGreen.withAlpha(60),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
-                      : [],
+                  color: selected ? MedColors.primaryEmerald : null,
+                  boxShadow: const [],
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -948,19 +853,8 @@ class MedMedicationCard extends StatelessWidget {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              gradient: const LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [MedColors.secondaryGreen, MedColors.primaryEmerald],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: MedColors.primaryEmerald.withAlpha(65),
-                  blurRadius: 12,
-                  offset: const Offset(0, 5),
-                ),
-              ],
+              color: MedColors.primaryEmerald,
+              borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
               Icons.medication_outlined,

@@ -453,7 +453,6 @@ class _AppTabsState extends State<AppTabs> {
             ],
           ),
         ),
-        Divider(height: 1, color: c.border),
         const SizedBox(height: Space.s4),
         widget.tabs[_index].$2,
       ],

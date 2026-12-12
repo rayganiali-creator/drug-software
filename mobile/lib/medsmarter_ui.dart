@@ -955,25 +955,21 @@ class _PuffyButtonState extends State<PuffyButton> {
 
     final List<Color> grad;
     final Color fg;
-    final Color lipColor;
     final Color shadowColor;
 
     if (widget.isCoral) {
       grad = [c.coralTop, c.coralBottom];
       fg = Colors.white;
-      lipColor = const Color(0xFF8F1E1E);
       shadowColor = c.coral.withValues(alpha: 0.15);
     } else if (widget.isSoftMint) {
       grad = isDark
           ? [const Color(0xFF254A46), const Color(0xFF193633)]
           : [const Color(0xFFF0FBF7), const Color(0xFFD4EFE5)];
       fg = isDark ? const Color(0xFF4AE3C6) : const Color(0xFF095E4F);
-      lipColor = isDark ? const Color(0xFF102422) : const Color(0xFFB3DFCF);
       shadowColor = c.primary.withOpacity(0.16);
     } else {
       grad = [c.primaryTop, c.primaryBottom];
       fg = c.onPrimary;
-      lipColor = const Color(0xFF06473B);
       shadowColor = c.primary.withValues(alpha: 0.16);
     }
 
@@ -1003,33 +999,14 @@ class _PuffyButtonState extends State<PuffyButton> {
           ..translate(0.0, _pressed ? 2.0 : 0.0)
           ..scale(_pressed ? 0.98 : 1.0),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: grad,
-          ),
+          color: grad.first,
           borderRadius: BorderRadius.circular(radius),
-          border: Border.all(
-            color: Colors.white.withOpacity(isDark ? 0.14 : 0.24),
-            width: 1,
-          ),
           boxShadow: [
             BoxShadow(
-              color: lipColor,
-              offset: Offset(0, _pressed ? 0.25 : 0.7),
-              blurRadius: 0,
-            ),
-            BoxShadow(
               color: shadowColor,
-              offset: Offset(0, _pressed ? 2 : 4),
-              blurRadius: _pressed ? 4 : 9,
-            ),
-            // هالهٔ نئونی ملایم تا دکمه در تاریکی زنده دیده شود
-            BoxShadow(
-              color: grad.first.withOpacity(_pressed ? 0.05 : 0.08),
-              offset: const Offset(0, 1),
-              blurRadius: _pressed ? 4 : 8,
-              spreadRadius: -3,
+              offset: Offset(0, _pressed ? 1 : 3),
+              blurRadius: _pressed ? 2 : 7,
+              spreadRadius: -2,
             ),
           ],
         ),
@@ -1117,7 +1094,6 @@ class TelegramSectionBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.msColors;
     return GlassSurface(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       color: backgroundColor,
@@ -1128,14 +1104,7 @@ class TelegramSectionBlock extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               children[i],
-              if (i < children.length - 1)
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 14,
-                  endIndent: 14,
-                  color: c.divider,
-                ),
+              if (i < children.length - 1) const SizedBox(height: 4),
             ],
           );
         }),
