@@ -4,12 +4,11 @@ import 'package:flutter/services.dart';
 import '../design/theme.dart';
 import '../design/tokens.g.dart';
 
-/// The one interactive surface used across the app.
+/// The shared interactive surface.
 ///
-/// It stays crisp and quiet: a solid fill, a hairline edge and a tight shadow.
-/// On touch it moves down a couple of pixels, which gives the tactile feedback
-/// without any glow or heavy depth. [neon] is not a glow; it only picks the
-/// accent colour for the hairline edge of the active element.
+/// A solid fill, a hairline edge and one small shadow. On touch it settles a
+/// couple of pixels under the finger. [neon] only sets the accent colour of the
+/// edge for active elements; it never paints a glow.
 class Press3D extends StatefulWidget {
   const Press3D({
     super.key,
@@ -55,15 +54,15 @@ class _Press3DState extends State<Press3D> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final base = widget.baseColor ?? c.surface;
     final pressed = _pressed && _active;
-    final travel = widget.depth.clamp(0, 4) * 0.55;
+    final travel = widget.depth.clamp(0, 4).toDouble() * 0.5;
 
     final edge = widget.neon == null
-        ? c.border
+        ? (dark ? Colors.white.withValues(alpha: 0.12) : c.border)
         : Color.alphaBlend(
             widget.neon!.withValues(
               alpha: widget.neonStrength.clamp(0.25, 0.9),
             ),
-            c.border,
+            dark ? Colors.white.withValues(alpha: 0.12) : c.border,
           );
 
     return Semantics(
@@ -91,30 +90,27 @@ class _Press3DState extends State<Press3D> {
           padding: widget.padding,
           transform: Matrix4.identity()
             ..translate(0.0, pressed ? travel : 0.0)
-            ..scale(pressed ? 0.992 : 1.0),
+            ..scale(pressed ? 0.993 : 1.0),
           decoration: BoxDecoration(
             color: base,
-            borderRadius: BorderRadius.circular(widget.radius),
-            boxShadow: widget.flat
-                ? null
-                : [
-                    BoxShadow(
-                      color: dark
-                          ? Colors.black.withValues(alpha: 0.34)
-                          : c.textPrimary.withValues(alpha: 0.10),
-                      offset: Offset(0, pressed ? 1 : 4),
-                      blurRadius: pressed ? 3 : 9,
-                      spreadRadius: -2,
-                    ),
-                  ],
-          ),
-          foregroundDecoration: BoxDecoration(
             borderRadius: BorderRadius.circular(widget.radius),
             border: Border.all(
               color: widget.flat && widget.neon == null
                   ? Colors.transparent
                   : edge,
             ),
+            boxShadow: widget.flat
+                ? null
+                : [
+                    BoxShadow(
+                      color: dark
+                          ? Colors.black.withValues(alpha: 0.30)
+                          : c.textPrimary.withValues(alpha: 0.09),
+                      offset: Offset(0, pressed ? 1 : 4),
+                      blurRadius: pressed ? 3 : 9,
+                      spreadRadius: -2,
+                    ),
+                  ],
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(widget.radius),

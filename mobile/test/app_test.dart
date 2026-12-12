@@ -73,7 +73,10 @@ void main() {
     testWidgets('bottom bar switches between the five tabs on phones', (
       tester,
     ) async {
-      await pumpApp(tester, size: const Size(390, 1400)); // taller: the Phase 17 notice takes room (layout only)
+      await pumpApp(
+        tester,
+        size: const Size(390, 1400),
+      ); // taller: the Phase 17 notice takes room (layout only)
       expect(find.byKey(const Key('bottom-bar')), findsOneWidget);
       expect(find.byKey(const Key('nav-rail')), findsNothing);
       await tester.tap(inBottomBar('Medications'));
@@ -231,7 +234,9 @@ void main() {
         location: '/assistant',
       );
       await ask(tester, 'Can Demopril and Nocturin be taken together?');
-      await tester.ensureVisible(find.text('Send to pharmacist')); // the prototype banner above the chat takes some height
+      await tester.ensureVisible(
+        find.text('Send to pharmacist'),
+      ); // the prototype banner above the chat takes some height
       await tester.pumpAndSettle();
       await tester.tap(find.text('Send to pharmacist'));
       await tester.pumpAndSettle();
@@ -325,7 +330,10 @@ void main() {
         Directionality.of(tester.element(find.byType(Scaffold).first)),
         TextDirection.rtl,
       );
-      await tester.tap(find.text('English'));
+      final english = find.text('English');
+      await Scrollable.ensureVisible(tester.element(english), alignment: 0.35);
+      await tester.pumpAndSettle();
+      await tester.tap(english);
       await tester.pumpAndSettle();
       expect(
         Directionality.of(tester.element(find.byType(Scaffold).first)),

@@ -87,7 +87,7 @@ class AppButton extends StatelessWidget {
       child: Press3D(
         onTap: enabled ? onPressed : null,
         baseColor: bg,
-        radius: size == ButtonSize.sm ? Radii.md : Radii.pill,
+        radius: size == ButtonSize.sm ? 10 : 12,
         depth: variant == ButtonVariant.ghost ? 2 : 4,
         neon: edge,
         neonStrength: 0.55,

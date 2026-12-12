@@ -39,7 +39,7 @@ class _MedSmarterAppState extends State<MedSmarterApp> {
         listenable: widget.controller,
         builder: (context, _) => MaterialApp.router(
           debugShowCheckedModeBanner: false,
-          title: widget.controller.t('app.name'),
+          title: 'med smarter',
           theme: buildTheme(
             Brightness.light,
             palette: paletteFromName(widget.controller.palette),
@@ -74,7 +74,6 @@ class _MedSmarterAppState extends State<MedSmarterApp> {
     );
   }
 }
-
 
 /// Applies the app's font-size preference on top of the platform accessibility scaler.
 class _MultipliedTextScaler extends TextScaler {

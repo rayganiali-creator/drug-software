@@ -51,16 +51,27 @@ class DemoBanner extends StatelessWidget {
   }
 }
 
-/// Page canvas: one flat, restful background colour. Content carries the
-/// hierarchy, not a gradient wash behind it.
+/// The workspace canvas shared by the screen and its overlays.
 class AppBackdrop extends StatelessWidget {
   const AppBackdrop({super.key, required this.child});
   final Widget child;
 
-  // Material (not ColoredBox) so ListTile ink and selection stay visible.
+  // One flat colour. Hierarchy comes from content, not a gradient wash.
   @override
   Widget build(BuildContext context) =>
       Material(color: context.colors.background, child: child);
+}
+
+/// Kept for compatibility: a plain clipped panel, no backdrop blur.
+class GlassBlur extends StatelessWidget {
+  const GlassBlur({super.key, required this.radius, required this.child});
+
+  final BorderRadius radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      ClipRRect(borderRadius: radius, child: child);
 }
 
 /// Page frame: title (a semantic header), optional actions, responsive gutters and max width.
@@ -72,6 +83,7 @@ class ScreenScaffold extends StatelessWidget {
     this.actions = const [],
     required this.children,
     this.leading,
+    this.screenIcon,
     this.bottom,
     this.visuallyHiddenTitle = false,
   });
@@ -80,6 +92,7 @@ class ScreenScaffold extends StatelessWidget {
   final List<Widget> actions;
   final List<Widget> children;
   final Widget? leading;
+  final IconData? screenIcon;
   final Widget? bottom; // pinned below the scroll area (e.g. composer)
   final bool visuallyHiddenTitle;
 
@@ -91,30 +104,41 @@ class ScreenScaffold extends StatelessWidget {
         : width >= Breakpoints.medium
         ? LayoutTokens.gutterMedium
         : LayoutTokens.gutterCompact;
-    final header = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (leading != null) ...[leading!, const SizedBox(width: Space.s2)],
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final colors = context.colors;
+    final header = Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(0, 4, 0, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Semantics(
-                header: true,
-                child: Text(title, style: context.text.h1),
-              ),
-              if (subtitle != null)
-                Text(
-                  subtitle!,
-                  style: context.text.bodySmall.copyWith(
-                    color: context.colors.textSecondary,
-                  ),
+              if (leading != null) leading!,
+              if (screenIcon case final icon?) ...[
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: colors.primaryContainer,
+                  foregroundColor: colors.onPrimaryContainer,
+                  child: Icon(icon, size: 20),
                 ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(title, style: context.text.h2),
+                ),
+              ),
+              ...actions,
             ],
           ),
-        ),
-        ...actions,
-      ],
+          if (subtitle != null) ...[
+            const SizedBox(height: 6),
+            Text(subtitle!, style: context.text.body),
+          ],
+          const SizedBox(height: 8),
+          Divider(height: 1, color: colors.border),
+        ],
+      ),
     );
     return AppBackdrop(
       child: SafeArea(

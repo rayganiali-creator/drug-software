@@ -27,7 +27,7 @@ class AppCard extends StatelessWidget {
   final Widget? actions;
   final VoidCallback? onTap;
   final Tone? tone; // tonal card when set
-  final bool ai; // accent-tinted card (AI surfaces)
+  final bool ai; // tinted assistant surface
   final bool flush;
   final EdgeInsetsGeometry? padding;
   final String? semanticLabel;
@@ -91,15 +91,15 @@ class AppCard extends StatelessWidget {
       label: semanticLabel,
       child: Press3D(
         onTap: onTap,
-        baseColor: tc?.bg ?? (ai ? c.accentContainer : c.surface),
-        radius: Radii.lg,
+        baseColor: tc?.bg ?? (ai ? c.accentContainer : null),
+        radius: 16,
         depth: 5,
         neon: ai
             ? c.accent
             : tc != null
             ? tc.fg
             : null,
-        neonStrength: ai ? 0.45 : 0.3,
+        neonStrength: ai ? 0.24 : 0.10,
         child: padded,
       ),
     );

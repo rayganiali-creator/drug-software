@@ -1,3 +1,5 @@
+import '../../components/glass_surface.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -107,7 +109,10 @@ String _readableText(String body) {
     } catch (_) {}
   }
   return body
-      .replaceAll(RegExp(r'<script[\s\S]*?</script>', caseSensitive: false), ' ')
+      .replaceAll(
+        RegExp(r'<script[\s\S]*?</script>', caseSensitive: false),
+        ' ',
+      )
       .replaceAll(RegExp(r'<style[\s\S]*?</style>', caseSensitive: false), ' ')
       .replaceAll(RegExp(r'<[^>]+>'), '\n')
       .replaceAll('&nbsp;', ' ')
@@ -146,11 +151,12 @@ String _fold(String value) => value
     .replaceAll('\u200c', ' ')
     .toLowerCase();
 
-List<String> _terms(String question) => _fold(question)
-    .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
-    .where((term) => term.length >= 2)
-    .toSet()
-    .toList();
+List<String> _terms(String question) =>
+    _fold(question)
+        .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+        .where((term) => term.length >= 2)
+        .toSet()
+        .toList();
 
 /// Picks the lines of the user's own source that best match the question, so every answer is traceable to that source.
 String groundedReply(String knowledge, String question) {
@@ -214,8 +220,7 @@ class _AssistantConnectionScreenState extends State<AssistantConnectionScreen> {
 
   void _message(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _saveAddresses() async {
@@ -239,7 +244,9 @@ class _AssistantConnectionScreenState extends State<AssistantConnectionScreen> {
         ? _source.text.trim()
         : _server.text.trim();
     if (address.isEmpty) {
-      _message(_t(context, 'Enter an address first.', 'ابتدا یک آدرس وارد کنید.'));
+      _message(
+        _t(context, 'Enter an address first.', 'ابتدا یک آدرس وارد کنید.'),
+      );
       return;
     }
     setState(() => _busy = true);
@@ -353,7 +360,11 @@ class _AssistantConnectionScreenState extends State<AssistantConnectionScreen> {
               Text(
                 _knowledge == null
                     ? _t(context, 'Not connected', 'متصل نیست')
-                    : _t(context, 'Connected to your source', 'متصل به منبع شما'),
+                    : _t(
+                        context,
+                        'Connected to your source',
+                        'متصل به منبع شما',
+                      ),
                 style: context.text.h3,
               ),
               const SizedBox(height: 6),
@@ -460,7 +471,7 @@ class _AssistantConnectionScreenState extends State<AssistantConnectionScreen> {
   );
 }
 
-Widget _card(BuildContext context, Widget child, {Color? tint}) => Card(
+Widget _card(BuildContext context, Widget child, {Color? tint}) => GlassCard(
   margin: const EdgeInsets.only(bottom: 14),
   color: tint ?? context.colors.surface,
   shape: RoundedRectangleBorder(

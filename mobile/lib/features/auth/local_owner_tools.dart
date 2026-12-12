@@ -167,8 +167,9 @@ class _OwnerCodeDialogState extends State<_OwnerCodeDialog> {
 }
 
 class SupportDraftScreen extends StatefulWidget {
-  const SupportDraftScreen({super.key, required this.prefs});
+  const SupportDraftScreen({super.key, required this.prefs, this.initialText});
   final SharedPreferences? prefs;
+  final String? initialText;
 
   @override
   State<SupportDraftScreen> createState() => _SupportDraftScreenState();
@@ -177,7 +178,7 @@ class SupportDraftScreen extends StatefulWidget {
 class _SupportDraftScreenState extends State<SupportDraftScreen> {
   static const _channel = MethodChannel('medsmarter/support');
   late final _draft = TextEditingController(
-    text: widget.prefs?.getString(supportDraftKey),
+    text: widget.initialText ?? widget.prefs?.getString(supportDraftKey),
   );
   bool _busy = false;
   String? _status;

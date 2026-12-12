@@ -45,18 +45,25 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: Text(
-                  widget.showProfile
-                      ? _t('Home', 'خانه')
-                      : _t('Patients', 'بیماران'),
-                  style: context.text.h1,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.showProfile
+                            ? _t('Home', 'خانه')
+                            : _t('Patients', 'بیماران'),
+                        style: context.text.h1,
+                      ),
+                    ),
+                    Icon(widget.icon, color: colors.accent, size: 24),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),
               if (widget.showProfile) ...[
                 Raised3D(
-                  baseColor: colors.primaryContainer,
-                  borderRadius: 22,
+                  baseColor: colors.surface,
+                  borderRadius: 16,
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,6 +71,19 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
                       Row(
                         children: [
                           Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: colors.textPrimary.withValues(
+                                    alpha: 0.10,
+                                  ),
+                                  offset: const Offset(0, 2),
+                                  blurRadius: 6,
+                                  spreadRadius: -2,
+                                ),
+                              ],
+                            ),
                             child: CircleAvatar(
                               radius: 25,
                               backgroundColor: colors.surface,
@@ -110,6 +130,17 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
                 child: Row(
                   children: [
                     Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: colors.accent.withOpacity(0.34),
+                            offset: const Offset(0, 4),
+                            blurRadius: 12,
+                            spreadRadius: -2,
+                          ),
+                        ],
+                      ),
                       child: CircleAvatar(
                         radius: 21,
                         backgroundColor: colors.accentContainer,
@@ -130,9 +161,35 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: colors.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: colors.border),
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color.lerp(colors.surface, Colors.white, 0.55)!,
+                            colors.surface,
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.75),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color.lerp(
+                              colors.surface,
+                              Colors.black,
+                              0.16,
+                            )!,
+                            offset: const Offset(0, 3),
+                            blurRadius: 0,
+                          ),
+                          BoxShadow(
+                            color: colors.textPrimary.withOpacity(0.16),
+                            offset: const Offset(0, 7),
+                            blurRadius: 6,
+                            spreadRadius: -2,
+                          ),
+                        ],
                       ),
                       child: Text(
                         context.isRtl ? '۰' : '0',

@@ -1,3 +1,5 @@
+import '../../components/glass_surface.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,13 +35,14 @@ int doseStartMinutes(SharedPreferences? prefs, String medicine) =>
 
 List<int> doseWeekdays(SharedPreferences? prefs, String medicine) {
   final stored = prefs?.getStringList('$_daysPrefix$medicine');
-  final days = (stored ?? const ['1', '2', '3', '4', '5', '6', '7'])
-      .map(int.tryParse)
-      .whereType<int>()
-      .where((day) => day >= 1 && day <= 7)
-      .toSet()
-      .toList()
-    ..sort();
+  final days =
+      (stored ?? const ['1', '2', '3', '4', '5', '6', '7'])
+          .map(int.tryParse)
+          .whereType<int>()
+          .where((day) => day >= 1 && day <= 7)
+          .toSet()
+          .toList()
+        ..sort();
   return days.isEmpty ? const [1, 2, 3, 4, 5, 6, 7] : days;
 }
 
@@ -51,11 +54,7 @@ String doseDateValue(DateTime day) =>
     '${day.month.toString().padLeft(2, '0')}-'
     '${day.day.toString().padLeft(2, '0')}';
 
-bool isDoseActiveOn(
-  SharedPreferences? prefs,
-  String medicine,
-  DateTime day,
-) {
+bool isDoseActiveOn(SharedPreferences? prefs, String medicine, DateTime day) {
   if (!doseWeekdays(prefs, medicine).contains(day.weekday)) return false;
   final end = doseEndDate(prefs, medicine);
   if (end == null) return true;
@@ -328,7 +327,7 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: _doseIcon(context, Icons.medication_outlined),
-            title: Text(widget.medicine, style: context.text.h3),
+            title: Text(widget.medicine),
             subtitle: Text(
               _text(
                 context,
@@ -442,7 +441,7 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
             style: context.text.h3,
           ),
           for (final minutes in _minutes)
-            Card(
+            GlassCard(
               child: ListTile(
                 leading: const Icon(Icons.schedule),
                 title: Text(_time(minutes).format(context)),
@@ -490,21 +489,29 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        Card(
+        GlassCard(
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
             leading: const Icon(Icons.event_outlined),
             title: Text(_text(context, 'End date', 'تاریخ پایان')),
             subtitle: Text(
               _end == null
-                  ? _text(context, 'No end date (continues)', 'بدون پایان (ادامه دارد)')
+                  ? _text(
+                      context,
+                      'No end date (continues)',
+                      'بدون پایان (ادامه دارد)',
+                    )
                   : MaterialLocalizations.of(context).formatShortDate(_end!),
             ),
             trailing: _end == null
                 ? null
                 : IconButton(
                     icon: const Icon(Icons.close),
-                    tooltip: _text(context, 'Clear end date', 'حذف تاریخ پایان'),
+                    tooltip: _text(
+                      context,
+                      'Clear end date',
+                      'حذف تاریخ پایان',
+                    ),
                     onPressed: _saving
                         ? null
                         : () => setState(() => _end = null),
@@ -879,15 +886,16 @@ Widget _doseIcon(BuildContext context, IconData icon) => Container(
   child: Icon(icon, color: context.colors.accent),
 );
 
-Widget _doseCard(BuildContext context, Widget child, {Color? tint}) => Card(
-  margin: const EdgeInsets.only(bottom: 8),
-  color: tint ?? context.colors.surface,
-  shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(15),
-    side: BorderSide(color: context.colors.border),
-  ),
-  child: Padding(padding: const EdgeInsets.all(13), child: child),
-);
+Widget _doseCard(BuildContext context, Widget child, {Color? tint}) =>
+    GlassCard(
+      margin: const EdgeInsets.only(bottom: 8),
+      color: tint ?? context.colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+        side: BorderSide(color: context.colors.border),
+      ),
+      child: Padding(padding: const EdgeInsets.all(13), child: child),
+    );
 
 class CareMessagesScreen extends StatelessWidget {
   const CareMessagesScreen({
@@ -937,7 +945,7 @@ class CareMessagesScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         for (final (label, icon) in contacts)
-          Card(
+          GlassCard(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
               side: BorderSide(color: context.colors.border),

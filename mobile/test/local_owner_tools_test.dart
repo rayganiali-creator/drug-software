@@ -4,6 +4,27 @@ import 'package:medsmarter_mobile/features/auth/local_account_app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('Public registration offers only the four supported choices', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(LocalAccountApp(prefs: prefs));
+    await tester.pumpAndSettle();
+    final create = find.text('ساخت پروفایل روی گوشی');
+    await tester.ensureVisible(create);
+    await tester.tap(create);
+    await tester.pumpAndSettle();
+
+    expect(find.text('نوع حساب خود را انتخاب کنید'), findsOneWidget);
+    for (final label in ['بیمار', 'پزشک', 'داروساز', 'صنعت']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.text('مدیر داروخانه'), findsNothing);
+    expect(find.text('پژوهشگر'), findsNothing);
+    expect(find.text('پنل آزمایشی مدیر'), findsNothing);
+  });
+
   testWidgets('Owner preview requires hidden activation and the device code', (
     tester,
   ) async {
@@ -85,7 +106,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'یک پیشنهاد');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('ذخیرهٔ پیش‌نویس'));
+      await tester.tap(find.byTooltip('نگه‌داشتن پیش‌نویس'));
       await tester.pumpAndSettle();
       expect(prefs.getString('local.support.draft'), 'یک پیشنهاد');
       expect(find.text('پیش‌نویس روی همین دستگاه ذخیره شد.'), findsOneWidget);

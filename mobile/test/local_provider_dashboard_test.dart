@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medsmarter_mobile/features/auth/local_account_app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,7 +30,16 @@ void main() {
     });
   }
 
-  testWidgets('A conversation draft is shown as unsent', (tester) async {
+  testWidgets('A conversation draft and its attachment are shown as unsent', (
+    tester,
+  ) async {
+    const channel = MethodChannel('medsmarter/chat_documents');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'pick');
+      return {'name': 'example.pdf', 'uri': 'content://documents/example'};
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     SharedPreferences.setMockInitialValues({
       'local.profile': '{"name":"آزمون","role":"physician"}',
     });
@@ -40,11 +50,53 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('داروسازان'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('پیوست سند'));
+    await tester.pumpAndSettle();
+    expect(find.text('example.pdf'), findsOneWidget);
+    await tester.tap(find.byTooltip('حذف سند'));
+    await tester.pumpAndSettle();
+    expect(find.text('example.pdf'), findsNothing);
+    await tester.tap(find.byTooltip('پیوست سند'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'یک پیش‌نویس آزمایشی');
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('نگه‌داشتن پیش‌نویس'));
     await tester.pumpAndSettle();
     expect(find.text('یک پیش‌نویس آزمایشی'), findsOneWidget);
-    expect(find.text('پیش‌نویس · ارسال نشده'), findsOneWidget);
+    expect(find.textContaining('پیش‌نویس · ارسال نشده'), findsOneWidget);
+    expect(find.text('example.pdf'), findsOneWidget);
+    expect(find.byTooltip('حذف سند'), findsNothing);
+  });
+
+  testWidgets('Chat backgrounds are saved independently by role', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'local.profile': '{"name":"آزمون","role":"physician"}',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(LocalAccountApp(prefs: prefs));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('گفت‌وگو'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('داروسازان'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('پس‌زمینهٔ گفت‌وگو'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('رنگ یکدست'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('chat.wallpaper.pharmacists'), 'plain');
+    expect(prefs.getString('chat.wallpaper.support'), isNull);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تماس با پشتیبانی'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('پیوست سند'), findsOneWidget);
+    await tester.tap(find.byTooltip('پس‌زمینهٔ گفت‌وگو'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('موج‌های ملایم'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('chat.wallpaper.support'), 'waves');
+    expect(prefs.getString('chat.wallpaper.pharmacists'), 'plain');
   });
 }

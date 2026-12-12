@@ -1,3 +1,5 @@
+import '../ui/medsmarter_ui_kit.dart';
+
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
@@ -43,10 +45,10 @@ class AppText {
   final BuildContext _context;
 
   TextStyle _s(TypeToken t, {Color? color}) => TextStyle(
-    fontFamily: TypeScale.fontFamily,
+    fontFamily: MedTheme.fontFamily,
     fontSize: t.size,
     height: t.height,
-    fontWeight: t.weight,
+    fontWeight: t.weight == FontWeight.w800 ? FontWeight.w700 : t.weight,
     color: color ?? _context.colors.textPrimary,
   );
 
@@ -210,24 +212,24 @@ AppColors _androidColors(AppColors base, AppPalette palette, bool dark) {
     iconTile,
   ) = switch ((palette, dark)) {
     (AppPalette.teal, false) => (
-      0xFFE7EDEF,
-      0xFFF9FBFB,
-      0xFFDDE7E8,
-      0xFF142628,
-      0xFF087D77,
-      0xFFDDF3F0,
-      0xFF087D77,
-      0xFFC4E9E6,
+      0xFFE2EFEA,
+      0xFFF5FFFB,
+      0xFFDDECE6,
+      0xFF132B2D,
+      0xFF136758,
+      0xFFD6EBE2,
+      0xFF136758,
+      0xFFC6DFD6,
     ),
     (AppPalette.teal, true) => (
-      0xFF080E12,
-      0xFF121B21,
-      0xFF16222A,
-      0xFFF1F8F9,
-      0xFF087D77,
-      0xFF185856,
-      0xFF70E1D8,
-      0xFF185856,
+      0xFF101D26,
+      0xFF1C323C,
+      0xFF162831,
+      0xFFEEF9F5,
+      0xFFA7EED5,
+      0xFF294A49,
+      0xFFA7EED5,
+      0xFF2D4B4C,
     ),
     (AppPalette.blue, false) => (
       0xFFE6ECF6,
@@ -300,7 +302,9 @@ AppColors _androidColors(AppColors base, AppPalette palette, bool dark) {
     border: Color.lerp(Color(card), Color(text), 0.2),
     borderControl: Color.lerp(Color(surface), Color(text), 0.52),
     primary: Color(primary),
-    onPrimary: Colors.white,
+    onPrimary: dark && palette == AppPalette.teal
+        ? const Color(0xFF112C2A)
+        : Colors.white,
     primaryContainer: Color(selection),
     onPrimaryContainer: Color(text),
     accent: Color(accent),
@@ -309,23 +313,122 @@ AppColors _androidColors(AppColors base, AppPalette palette, bool dark) {
   );
 }
 
+/// Shared edge and elevation for Android controls in every interaction state.
+ButtonStyle tactileControlStyle(ColorScheme scheme, {double rest = 2.5}) =>
+    ButtonStyle(
+      elevation: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.disabled)) return 0;
+        if (states.contains(WidgetState.pressed)) return 0;
+        if (states.contains(WidgetState.hovered)) return rest + 1;
+        return rest;
+      }),
+      shadowColor: WidgetStatePropertyAll(
+        scheme.shadow.withValues(
+          alpha: scheme.brightness == Brightness.dark ? 0.30 : 0.14,
+        ),
+      ),
+      animationDuration: const Duration(milliseconds: 120),
+    );
+
+/// Screen accents from the reviewed Android design.
+enum AppSection {
+  entry,
+  home,
+  medication,
+  assistant,
+  conversations,
+  account,
+  profile,
+  settings,
+  clinical,
+  safety,
+  professional,
+  owner,
+}
+
+AppColors _sectionColors(
+  AppColors base,
+  AppSection section,
+  bool dark,
+  AppPalette palette,
+) {
+  final (accent, tint) = switch (section) {
+    AppSection.assistant => (0xFF23677A, 0xFFE1F0F4),
+    AppSection.conversations => (0xFF35647A, 0xFFE6F1F5),
+    AppSection.account || AppSection.profile => (0xFF245A66, 0xFFE2F1EF),
+    AppSection.safety => (0xFF963D49, 0xFFFBE9EB),
+    _ => (0xFF08796F, 0xFFD9F3ED),
+  };
+  final chosenAccent = Color.lerp(
+    Color(accent),
+    base.accent,
+    palette == AppPalette.teal ? 0 : 0.18,
+  )!;
+  final background = dark
+      ? Color.alphaBlend(
+          chosenAccent.withValues(alpha: 0.14),
+          const Color(0xFF101F30),
+        )
+      : const Color(0xFFF3F8F8);
+  final surface = dark
+      ? Color.alphaBlend(
+          chosenAccent.withValues(alpha: 0.13),
+          const Color(0xFF1B3245),
+        )
+      : const Color(0xFFFFFFFF);
+  final highlight = dark
+      ? Color.lerp(Color(tint), const Color(0xFFD9F3ED), 0.35)!
+      : chosenAccent;
+  final container = dark
+      ? Color.alphaBlend(chosenAccent.withValues(alpha: 0.36), surface)
+      : Color(tint);
+  return base.copyWith(
+    background: background,
+    surface: surface,
+    surfaceElevated: surface,
+    surfaceSunken: Color.lerp(surface, background, 0.72),
+    primary: dark ? const Color(0xFF83D8C7) : const Color(0xFF08796F),
+    accent: highlight,
+    onPrimary: dark ? const Color(0xFF1C241F) : Colors.white,
+    primaryContainer: container,
+    onPrimaryContainer: dark
+        ? const Color(0xFFEAF7F7)
+        : const Color(0xFF123B4A),
+    accentContainer: container,
+    onAccentContainer: dark ? const Color(0xFFEAF7F7) : const Color(0xFF123B4A),
+    textPrimary: dark ? const Color(0xFFEAF7F7) : const Color(0xFF123B4A),
+    textSecondary: dark ? const Color(0xFFB9D1D5) : const Color(0xFF45616C),
+    border: Color.lerp(surface, highlight, dark ? 0.25 : 0.2),
+    borderControl: Color.lerp(surface, highlight, dark ? 0.6 : 0.5),
+    focusRing: highlight,
+    danger: dark ? const Color(0xFFFFA6AE) : const Color(0xFF963D49),
+    dangerContainer: dark ? const Color(0xFF492932) : const Color(0xFFFBE9EB),
+    onDanger: dark ? const Color(0xFF35141A) : Colors.white,
+    onDangerContainer: dark ? const Color(0xFFFFD9DE) : const Color(0xFF712733),
+  );
+}
+
 ThemeData buildTheme(
   Brightness brightness, {
   AppPalette palette = AppPalette.teal,
   bool androidAppearance = false,
+  AppSection? section,
 }) {
   final isDark = brightness == Brightness.dark;
   final base = isDark ? AppColors.dark : AppColors.light;
   final paletteColors = _paletteColors(base, palette, isDark);
-  final c = androidAppearance
+  final androidColors = androidAppearance
       ? _androidColors(paletteColors, palette, isDark)
       : paletteColors;
+  final c = section == null
+      ? androidColors
+      : _sectionColors(androidColors, section, isDark, palette);
   final e = brightness == Brightness.dark ? Elevations.dark : Elevations.light;
   TextStyle t(TypeToken k, {Color? color}) => TextStyle(
-    fontFamily: TypeScale.fontFamily,
+    fontFamily: MedTheme.fontFamily,
     fontSize: k.size,
     height: k.height,
-    fontWeight: k.weight,
+    fontWeight: k.weight == FontWeight.w800 ? FontWeight.w700 : k.weight,
     color: color ?? c.textPrimary,
   );
   final scheme = ColorScheme(
@@ -349,73 +452,164 @@ ThemeData buildTheme(
     surface: c.surface,
     onSurface: c.textPrimary,
     onSurfaceVariant: c.textSecondary,
+    surfaceContainerLow: c.background,
+    surfaceContainer: c.surface,
+    surfaceContainerHigh: c.surfaceElevated,
     surfaceContainerHighest: c.surfaceSunken,
     outline: c.borderControl,
     outlineVariant: c.border,
     scrim: c.scrim,
   );
+  final headerText = androidAppearance
+      ? c.textPrimary
+      : const Color(0xFFFFFFFF);
+  final seed = palette == AppPalette.teal
+      ? MedColors.primaryEmerald
+      : paletteSwatch(palette);
+  final medTheme = isDark
+      ? MedTheme.dark(seed: seed)
+      : MedTheme.light(seed: seed);
   return ThemeData(
-    useMaterial3: true,
-    brightness: brightness,
+    useMaterial3: medTheme.useMaterial3,
+    brightness: medTheme.brightness,
+    fontFamily: MedTheme.fontFamily,
     colorScheme: scheme,
-    appBarTheme: androidAppearance
-        ? AppBarTheme(
-            backgroundColor: c.background,
-            foregroundColor: c.textPrimary,
-          )
-        : null,
-    scaffoldBackgroundColor: c.background,
-    navigationBarTheme: NavigationBarThemeData(
+    appBarTheme: AppBarTheme(
+      backgroundColor: androidAppearance
+          ? c.surface.withValues(alpha: .73)
+          : isDark
+          ? const Color(0xFF17292E)
+          : Color.lerp(c.primary, const Color(0xFF023B39), 0.46),
+      foregroundColor: headerText,
       elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: t(TypeScale.h3, color: headerText),
+      iconTheme: IconThemeData(color: headerText, size: 22),
+      actionsIconTheme: IconThemeData(color: headerText, size: 22),
+    ),
+    scaffoldBackgroundColor: androidAppearance
+        ? Colors.transparent
+        : c.background,
+    navigationBarTheme: NavigationBarThemeData(
+      elevation: 3,
       backgroundColor: c.surface,
-      shadowColor: Colors.transparent,
+      shadowColor: Colors.black.withValues(alpha: 0.22),
       surfaceTintColor: Colors.transparent,
       indicatorColor: c.primaryContainer,
     ),
     cardTheme: CardThemeData(
-      color: c.surface,
-      elevation: 0,
-      shadowColor: Colors.transparent,
+      color: androidAppearance ? c.surface.withValues(alpha: 0.86) : c.surface,
+      elevation: 1,
+      shadowColor: scheme.shadow.withValues(alpha: isDark ? 0.38 : 0.13),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: c.border),
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: c.border.withValues(alpha: 0.65)),
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: c.surfaceElevated,
-      elevation: 0,
-      shadowColor: Colors.transparent,
+      backgroundColor: androidAppearance
+          ? c.surfaceElevated.withValues(alpha: 0.90)
+          : c.surfaceElevated,
+      constraints: const BoxConstraints(minWidth: 300, maxWidth: 520),
+      elevation: 6,
+      shadowColor: scheme.shadow.withValues(alpha: 0.26),
       surfaceTintColor: Colors.transparent,
+      titleTextStyle: t(TypeScale.h3),
+      contentTextStyle: t(TypeScale.bodySmall),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: c.border),
+        borderRadius: BorderRadius.circular(26),
+        side: BorderSide(
+          color: Colors.white.withValues(alpha: isDark ? .18 : .70),
+        ),
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: c.surfaceElevated,
-      elevation: 0,
-      shadowColor: Colors.transparent,
+      backgroundColor: androidAppearance
+          ? c.surfaceElevated.withValues(alpha: 0.90)
+          : c.surfaceElevated,
+      elevation: 6,
+      shadowColor: scheme.shadow.withValues(alpha: 0.26),
       surfaceTintColor: Colors.transparent,
-      modalBarrierColor: Colors.black.withValues(alpha: 0.45),
+      modalBarrierColor: Colors.black.withValues(alpha: 0.37),
+      dragHandleColor: c.borderControl,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: Size(0, androidAppearance ? 62 : 52),
-        backgroundColor: androidAppearance && palette == AppPalette.sage
+        minimumSize: const Size(0, 48),
+        textStyle: t(TypeScale.button),
+        backgroundColor:
+            section == null && androidAppearance && palette == AppPalette.sage
             ? const Color(0xFFB4432E)
             : null,
-        elevation: 0,
-        shadowColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        side: BorderSide(color: c.onPrimary.withValues(alpha: 0.14)),
+      ).merge(tactileControlStyle(scheme)),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ).merge(tactileControlStyle(scheme)),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        backgroundColor: c.primaryContainer,
+        side: BorderSide(color: c.border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ).merge(tactileControlStyle(scheme, rest: 1.5)),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(
+        foregroundColor: c.primary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        textStyle: t(TypeScale.button),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: c.primaryContainer,
+      foregroundColor: c.onPrimaryContainer,
+      elevation: 2,
+      focusElevation: 3,
+      hoverElevation: 3,
+      highlightElevation: 0.5,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      side: BorderSide(color: c.border),
+      selectedColor: c.primaryContainer,
+      showCheckmark: true,
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: c.surfaceElevated,
+      elevation: 4,
+      shadowColor: c.scrim.withValues(alpha: 0.18),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    ),
     inputDecorationTheme: InputDecorationThemeData(
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 16),
       filled: true,
       fillColor: c.surface,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: c.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: c.focusRing, width: 1.5),
+      ),
     ),
-    fontFamily: TypeScale.fontFamily,
     textTheme: TextTheme(
       displayLarge: t(TypeScale.display),
       headlineLarge: t(TypeScale.h1),

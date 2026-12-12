@@ -29,6 +29,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
     return ScreenScaffold(
       title: context.t('rec.records.title'),
       subtitle: context.t('rec.records.sub'),
+      screenIcon: Icons.folder_open_rounded,
       children: [
         RecordsLoader<Json?>(
           key: ValueKey('profile$_gen'),
