@@ -50,7 +50,6 @@ class _TakingScreenState extends State<TakingScreen> {
     final api = context.app.records;
     return ScreenScaffold(
       title: context.t('rec.taking.title'),
-      subtitle: context.t('rec.taking.sub'),
       screenIcon: Icons.event_note_outlined,
       children: [
         if (api.selfId == null)
@@ -65,7 +64,7 @@ class _TakingScreenState extends State<TakingScreen> {
             load: () => api.doses(DateTime.now()),
             builder: (context, slots, _) => RecSection(
               title: context.t('rec.doses.title'),
-              subtitle: context.t('rec.doses.sub'),
+              icon: 'clock',
               child: slots.isEmpty
                   ? EmptyState(
                       icon: 'clock',
@@ -85,9 +84,10 @@ class _TakingScreenState extends State<TakingScreen> {
             load: api.medications,
             builder: (context, meds, _) => RecSection(
               title: context.t('rec.meds.title'),
+              icon: 'clipboard',
               child: meds.isEmpty
                   ? EmptyState(
-                      icon: 'pill',
+                      icon: 'clipboard',
                       title: context.t('rec.meds.empty'),
                       body: context.t('rec.meds.emptyBody'),
                     )
@@ -176,8 +176,16 @@ class _DoseRowState extends State<_DoseRow> with ActionRunner {
               ? null
               : AppBadge(
                   text: context.t('rec.intake.$status'),
-                  tone: status == 'Taken' ? Tone.success : Tone.neutral,
-                  icon: status == 'Taken' ? 'check' : 'minus',
+                  tone: switch (status) {
+                    'Taken' => Tone.success,
+                    'Missed' => Tone.warning,
+                    _ => Tone.neutral,
+                  },
+                  icon: switch (status) {
+                    'Taken' => 'check',
+                    'Missed' => 'clock',
+                    _ => 'minus',
+                  },
                 ),
         ),
         Padding(
@@ -190,17 +198,19 @@ class _DoseRowState extends State<_DoseRow> with ActionRunner {
             children: [
               AppButton(
                 label: context.t('rec.intake.markTaken'),
+                compactLabel: true,
                 size: ButtonSize.sm,
                 variant: status == 'Taken'
                     ? ButtonVariant.tonal
-                    : ButtonVariant.primary,
+                    : ButtonVariant.ghost,
                 loading: busy,
                 onPressed: () => act(() => _report(s, 'Taken'), widget.onDone),
               ),
               AppButton(
                 label: context.t('rec.intake.markSkipped'),
+                compactLabel: true,
                 size: ButtonSize.sm,
-                variant: ButtonVariant.secondary,
+                variant: ButtonVariant.ghost,
                 onPressed: busy
                     ? null
                     : () => act(() => _report(s, 'Skipped'), widget.onDone),
@@ -209,8 +219,9 @@ class _DoseRowState extends State<_DoseRow> with ActionRunner {
                   .isBefore(DateTime.now()))
                 AppButton(
                   label: context.t('rec.intake.markMissed'),
+                  compactLabel: true,
                   size: ButtonSize.sm,
-                  variant: ButtonVariant.secondary,
+                  variant: ButtonVariant.ghost,
                   onPressed: busy
                       ? null
                       : () => act(() => _report(s, 'Missed'), widget.onDone),
@@ -253,6 +264,8 @@ class _QueuePanel extends StatelessWidget {
         if (ops.isEmpty) return const SizedBox.shrink();
         return RecSection(
           title: context.t('off.title'),
+          icon: 'refresh',
+          inset: true,
           subtitle: context.t('off.body'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

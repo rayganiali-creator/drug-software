@@ -21,6 +21,8 @@ class AppButton extends StatelessWidget {
     this.loading = false,
     this.block = false,
     this.haptic = false,
+    this.raised = false,
+    this.compactLabel = false,
   });
 
   final String label;
@@ -32,6 +34,8 @@ class AppButton extends StatelessWidget {
   final bool loading;
   final bool block;
   final bool haptic;
+  final bool raised;
+  final bool compactLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +45,7 @@ class AppButton extends StatelessWidget {
       ButtonVariant.secondary => (c.surface, c.textPrimary),
       ButtonVariant.tonal => (c.primaryContainer, c.onPrimaryContainer),
       ButtonVariant.ai => (c.accent, c.onAccent),
-      ButtonVariant.ghost => (c.surface, c.primary),
+      ButtonVariant.ghost => (c.surface, c.primaryInk),
       ButtonVariant.danger => (c.danger, c.onDanger),
     };
     final neon = switch (variant) {
@@ -58,7 +62,11 @@ class AppButton extends StatelessWidget {
     final enabled = onPressed != null && !loading;
     final style = context.text.button.copyWith(
       color: fg,
-      fontSize: size == ButtonSize.sm ? 13 : null,
+      fontSize: compactLabel
+          ? 12
+          : size == ButtonSize.sm
+          ? 13
+          : null,
     );
     final content = Row(
       mainAxisSize: block ? MainAxisSize.max : MainAxisSize.min,
@@ -84,41 +92,49 @@ class AppButton extends StatelessWidget {
     );
     return Opacity(
       opacity: onPressed == null ? 0.5 : 1,
-      child: Press3D(
-        onTap: enabled ? onPressed : null,
-        baseColor: bg,
-        radius: size == ButtonSize.sm ? 10 : 12,
-        depth: variant == ButtonVariant.ghost ? 2 : 4,
-        neon: neon,
-        neonStrength: 0.26,
-        flat: variant == ButtonVariant.ghost,
-        haptic: haptic,
-        semanticLabel: label,
-        padding: EdgeInsetsDirectional.symmetric(
-          horizontal: size == ButtonSize.sm
-              ? Space.s3
-              : size == ButtonSize.lg
-              ? Space.s6
-              : Space.s5,
-          vertical: 0,
-        ),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: height < ControlHeights.touchTargetMin
-                ? ControlHeights.touchTargetMin
-                : height,
-            minWidth: ControlHeights.touchTargetMin,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        elevation: raised && enabled ? 2 : 0,
+        shadowColor: c.scrim.withValues(alpha: .28),
+        child: Press3D(
+          onTap: enabled ? onPressed : null,
+          baseColor: bg,
+          radius: size == ButtonSize.sm ? 10 : 12,
+          depth: variant == ButtonVariant.ghost ? 2 : 4,
+          neon: neon,
+          neonStrength: 0.26,
+          flat: variant == ButtonVariant.ghost,
+          haptic: haptic,
+          semanticLabel: label,
+          padding: EdgeInsetsDirectional.symmetric(
+            horizontal: compactLabel
+                ? Space.s2
+                : size == ButtonSize.sm
+                ? Space.s3
+                : size == ButtonSize.lg
+                ? Space.s6
+                : Space.s5,
+            vertical: 0,
           ),
-          // widthFactor keeps a non-block button as wide as its label, so
-          // buttons inside a Wrap stay side by side.
-          child: block
-              ? content
-              : Align(
-                  alignment: Alignment.center,
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: content,
-                ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: height < ControlHeights.touchTargetMin
+                  ? ControlHeights.touchTargetMin
+                  : height,
+              minWidth: ControlHeights.touchTargetMin,
+            ),
+            // widthFactor keeps a non-block button as wide as its label, so
+            // buttons inside a Wrap stay side by side.
+            child: block
+                ? content
+                : Align(
+                    alignment: Alignment.center,
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: content,
+                  ),
+          ),
         ),
       ),
     );

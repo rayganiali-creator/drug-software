@@ -10,14 +10,6 @@ import '../../core/app_scope.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.g.dart';
 
-const _statusTone = {
-  'CompletedWithFindings': Tone.warning,
-  'CompletedNoMatches': null,
-  'Incomplete': Tone.info,
-  'NoApprovedCoverage': Tone.info,
-  'Failed': Tone.danger,
-};
-
 const _severityTone = {
   'Informational': Tone.neutral,
   'Minor': Tone.info,
@@ -142,22 +134,34 @@ class _SafetyScreenState extends State<SafetyScreen> {
     final a = _a;
     return ScreenScaffold(
       title: context.t('sf.title'),
-      subtitle: context.t('sf.sub'),
       screenIcon: Icons.shield_outlined,
       children: [
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(context.t('sf.intro'), style: context.text.body),
-              const SizedBox(height: Space.s3),
+              if (_phase == _Phase.empty) ...[
+                Text(context.t('sf.none.title'), style: context.text.caption),
+                const SizedBox(height: Space.s2),
+              ],
               AppButton(
                 label: a != null
                     ? context.t('sf.run')
                     : context.t('sf.runFirst'),
                 iconStart: 'refresh',
+                size: ButtonSize.lg,
                 loading: _running,
                 onPressed: _run,
+              ),
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(top: Space.s2),
+                title: Text(
+                  context.t('sf.mon.title'),
+                  style: context.text.caption,
+                ),
+                maintainState: true,
+                children: [_MonitoringCard(code: _code)],
               ),
               if (_runError != null) ...[
                 const SizedBox(height: Space.s3),
@@ -171,16 +175,8 @@ class _SafetyScreenState extends State<SafetyScreen> {
           LoadingState(label: context.t('common.loading'), rows: 3),
         if (_phase == _Phase.error)
           _problem(_error ?? SafetyErrorKind.server, _load),
-        if (_phase == _Phase.empty)
-          EmptyState(
-            icon: 'clipboard',
-            title: context.t('sf.none.title'),
-            body: context.t('sf.none.body'),
-          ),
         if (_phase == _Phase.ready && a != null)
           _AssessmentView(a: a, code: _code, onRerun: _run, busy: _running),
-        const SizedBox(height: Space.s4),
-        _MonitoringCard(code: _code),
       ],
     );
   }
@@ -220,11 +216,10 @@ class _AssessmentView extends StatelessWidget {
         AlertCard(
           title: context.t('sf.fa.unreviewed.title'),
           body: context.t('sf.fa.unreviewed.body'),
-          tone: Tone.info,
+          tone: Tone.neutral,
         ),
       AppCard(
         title: context.t('sf.status.$status'),
-        tone: _statusTone[status],
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -571,7 +566,7 @@ class _FindingTileState extends State<_FindingTile> {
       padding: const EdgeInsets.only(bottom: Space.s4),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border.all(color: context.colors.border),
+          color: context.colors.surfaceSunken,
           borderRadius: BorderRadius.circular(Radii.md),
         ),
         child: Padding(

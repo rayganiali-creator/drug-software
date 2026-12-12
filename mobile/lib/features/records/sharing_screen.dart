@@ -48,6 +48,7 @@ class _SharingScreenState extends State<SharingScreen> {
             load: api.care,
             builder: (context, rows, _) => RecSection(
               title: context.t('rec.care.title'),
+              icon: 'users',
               subtitle: context.t('rec.care.twoSided'),
               child: rows.isEmpty
                   ? Text(
@@ -67,7 +68,7 @@ class _SharingScreenState extends State<SharingScreen> {
             load: api.consents,
             builder: (context, rows, _) => RecSection(
               title: context.t('rec.consent.title'),
-              subtitle: context.t('rec.consent.sub'),
+              icon: 'lock',
               child: rows.isEmpty
                   ? Text(
                       context.t('rec.consent.empty'),
@@ -141,7 +142,8 @@ class _CareRowState extends State<_CareRow> with ActionRunner {
                 ),
                 btn(context.t('rec.care.decline'), 'decline'),
               ],
-              if (status == 'Active') btn(context.t('rec.care.end'), 'end'),
+              if (status == 'Active')
+                btn(context.t('rec.care.end'), 'end', ButtonVariant.danger),
               if (status == 'PendingProvider')
                 btn(context.t('rec.care.withdraw'), 'end'),
             ],
@@ -193,7 +195,7 @@ class _ConsentRowState extends State<_ConsentRow> with ActionRunner {
             child: AppButton(
               label: context.t('rec.consent.revoke'),
               size: ButtonSize.sm,
-              variant: ButtonVariant.secondary,
+              variant: ButtonVariant.danger,
               loading: busy,
               onPressed: () => act(
                 () => context.app.records.revokeConsent('${c['id']}'),

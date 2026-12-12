@@ -47,7 +47,7 @@ h3 { font-size: var(--text-h3-size); line-height: var(--text-h3-line); font-weig
 h4 { font-size: var(--text-h4-size); line-height: var(--text-h4-line); font-weight: var(--text-h4-weight); }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
-a { color: var(--color-primary); }
+a { color: var(--color-primary-ink); }
 img, svg { display: block; max-width: 100%; }
 table { border-collapse: collapse; width: 100%; }
 

@@ -546,7 +546,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the medications screen links to the reference', (
+    testWidgets('the medications screen hides the reference shortcut', (
       tester,
     ) async {
       await openList(
@@ -554,9 +554,7 @@ void main() {
         (r) => page([summary()]),
         location: '/medications',
       );
-      await tester.tap(text('Drug reference'));
-      await tester.pumpAndSettle();
-      expect(find.byType(TextField), findsOneWidget);
+      expect(text('Drug reference'), findsNothing);
     });
   });
 }

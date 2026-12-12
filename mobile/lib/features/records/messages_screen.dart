@@ -74,7 +74,8 @@ class _MessageState extends State<_Message> with ActionRunner {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(context.t('rec.msg.$key'), style: context.text.label),
+          Text(context.t('rec.msg.$key'), style: context.text.h4),
+          const SizedBox(height: 3),
           Text('$text', style: context.text.body),
         ],
       ),
@@ -89,7 +90,10 @@ class _MessageState extends State<_Message> with ActionRunner {
           children: [
             AppBadge(
               text: context.t('rec.msgStatus.$status'),
-              tone: _levelTone[level] ?? Tone.neutral,
+              tone: status == 'Sent'
+                  ? (_levelTone[level] ?? Tone.info)
+                  : Tone.neutral,
+              icon: status == 'Sent' ? 'message' : 'check',
             ),
             if (m['isDemo'] == true) const DemoBadge(),
           ],
@@ -125,7 +129,8 @@ class _MessageState extends State<_Message> with ActionRunner {
                     onPressed: busy
                         ? null
                         : () => act(
-                            () => api.setMessageStatus('${m['id']}', 'Resolved'),
+                            () =>
+                                api.setMessageStatus('${m['id']}', 'Resolved'),
                             widget.onChanged,
                           ),
                   ),
@@ -166,9 +171,12 @@ class _DeliveryLine extends StatelessWidget {
             'Scheduled' => context.t('rec.deliv.scheduled'),
             'Attempted' => context.t('rec.deliv.attempted'),
             'Failed' => context.t('rec.deliv.failed'),
-            _ => simulated
-                ? context.t('rec.deliv.simulated')
-                : context.t('rec.deliv.confirmed', {'channel': '${d['channel']}'}),
+            _ =>
+              simulated
+                  ? context.t('rec.deliv.simulated')
+                  : context.t('rec.deliv.confirmed', {
+                      'channel': '${d['channel']}',
+                    }),
           };
     final reviewed = m['clinicianReviewed'] == true;
     return Padding(
@@ -178,9 +186,15 @@ class _DeliveryLine extends StatelessWidget {
         runSpacing: Space.s1,
         children: [
           if (m['provenance'] == 'AutomatedAssessment')
-            AppBadge(text: context.t('rec.prov.automated'), tone: Tone.info, icon: 'assistantChat'),
+            AppBadge(
+              text: context.t('rec.prov.automated'),
+              tone: Tone.info,
+              icon: 'assistantChat',
+            ),
           AppBadge(
-            text: reviewed ? context.t('rec.prov.reviewed') : context.t('rec.prov.notReviewed'),
+            text: reviewed
+                ? context.t('rec.prov.reviewed')
+                : context.t('rec.prov.notReviewed'),
             tone: reviewed ? Tone.success : Tone.neutral,
             icon: reviewed ? 'check' : 'minus',
           ),

@@ -107,13 +107,12 @@ AppPalette paletteFromName(String name) => AppPalette.values.firstWhere(
       0xFFA33E63,
     ),
     (AppPalette.plum, true) => (0xFF181826, 0xFF30304A, 0xFFC5C7FF, 0xFFFFADD0),
-    (AppPalette.mint, false) => (
-      0xFFF5F7F6,
-      0xFFE4E9E7,
-      0xFF176751,
-      0xFF176751,
+    (AppPalette.mint, _) => (
+      (dark ? AppColors.dark : AppColors.light).background.toARGB32(),
+      (dark ? AppColors.dark : AppColors.light).secondary.toARGB32(),
+      (dark ? AppColors.dark : AppColors.light).primary.toARGB32(),
+      (dark ? AppColors.dark : AppColors.light).focusRing.toARGB32(),
     ),
-    (AppPalette.mint, true) => (0xFF101412, 0xFF292F2C, 0xFFA3E8D0, 0xFFA3E8D0),
   };
   return (Color(canvas), Color(support), Color(action), Color(detail));
 }
@@ -154,6 +153,7 @@ enum AppSection {
 }
 
 AppColors _themedColors(AppColors base, AppPalette palette, bool dark) {
+  if (palette == AppPalette.mint) return base;
   final (canvas, support, action, detail) = paletteColors(palette, dark);
   final ink = dark ? const Color(0xFFF2F6F4) : const Color(0xFF172923);
   final onAction = dark ? canvas : Colors.white;
@@ -165,6 +165,7 @@ AppColors _themedColors(AppColors base, AppPalette palette, bool dark) {
     surfaceElevated: surface,
     surfaceSunken: support,
     primary: action,
+    primaryInk: action,
     onPrimary: onAction,
     primaryContainer: support,
     onPrimaryContainer: ink,
@@ -186,7 +187,7 @@ AppColors _themedColors(AppColors base, AppPalette palette, bool dark) {
 
 ThemeData buildTheme(
   Brightness brightness, {
-  AppPalette palette = AppPalette.teal,
+  AppPalette palette = AppPalette.mint,
   bool androidAppearance = false,
   AppSection? section,
 }) {
@@ -230,9 +231,12 @@ ThemeData buildTheme(
     outlineVariant: c.border,
     scrim: c.scrim,
   );
-  final headerText = androidAppearance
+  final brand = palette == AppPalette.mint;
+  final headerText = brand
+      ? c.onSecondary
+      : androidAppearance
       ? c.textPrimary
-      : const Color(0xFFFFFFFF);
+      : Colors.white;
   final seed = palette == AppPalette.teal
       ? MedColors.primaryEmerald
       : paletteSwatch(palette);
@@ -245,7 +249,9 @@ ThemeData buildTheme(
     fontFamily: MedTheme.fontFamily,
     colorScheme: scheme,
     appBarTheme: AppBarTheme(
-      backgroundColor: androidAppearance
+      backgroundColor: brand
+          ? c.secondary
+          : androidAppearance
           ? c.surface.withValues(alpha: .73)
           : isDark
           ? const Color(0xFF17292E)
@@ -260,13 +266,11 @@ ThemeData buildTheme(
     ),
     scaffoldBackgroundColor: androidAppearance
         ? Colors.transparent
-        : Color.alphaBlend(
-            c.primary.withValues(alpha: isDark ? 0.08 : 0.04),
-            c.background,
-          ),
+        : c.background,
+    disabledColor: c.disabled,
     navigationBarTheme: NavigationBarThemeData(
       elevation: 3,
-      backgroundColor: c.surface,
+      backgroundColor: brand ? c.secondary : c.surface,
       shadowColor: Colors.black.withValues(alpha: 0.22),
       surfaceTintColor: Colors.transparent,
       indicatorColor: c.primaryContainer,
@@ -303,6 +307,8 @@ ThemeData buildTheme(
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 48),
+        disabledBackgroundColor: c.disabled,
+        disabledForegroundColor: c.textMuted,
         textStyle: t(TypeScale.button),
         backgroundColor:
             section == null && androidAppearance && palette == AppPalette.sage
@@ -320,18 +326,20 @@ ThemeData buildTheme(
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         backgroundColor: c.primaryContainer,
+        foregroundColor: c.onPrimaryContainer,
         side: BorderSide(color: c.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ).merge(tactileControlStyle(scheme, rest: 1.5)),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
-        foregroundColor: c.primary,
+        foregroundColor: c.primaryInk,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        foregroundColor: c.primaryInk,
         textStyle: t(TypeScale.button),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
@@ -365,7 +373,7 @@ ThemeData buildTheme(
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(9)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(9),
-        borderSide: BorderSide(color: c.border),
+        borderSide: BorderSide(color: c.borderControl),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(9),

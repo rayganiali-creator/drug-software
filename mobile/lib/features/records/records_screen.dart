@@ -28,7 +28,6 @@ class _RecordsScreenState extends State<RecordsScreen> {
     final api = context.app.records;
     return ScreenScaffold(
       title: context.t('rec.records.title'),
-      subtitle: context.t('rec.records.sub'),
       screenIcon: Icons.folder_open_rounded,
       children: [
         RecordsLoader<Json?>(
@@ -51,6 +50,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
                     _ListCard(
                       key: ValueKey('cond$_gen'),
                       title: context.t('rec.cond.title'),
+                      icon: 'clipboard',
                       empty: context.t('rec.cond.empty'),
                       addLabel: context.t('rec.cond.name'),
                       load: api.conditions,
@@ -64,6 +64,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
                     _ListCard(
                       key: ValueKey('allergy$_gen'),
                       title: context.t('rec.allergy.title'),
+                      icon: 'shield',
                       empty: context.t('rec.allergy.empty'),
                       addLabel: context.t('rec.allergy.substance'),
                       load: api.allergies,
@@ -76,6 +77,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
                     _ListCard(
                       key: ValueKey('symptom$_gen'),
                       title: context.t('rec.symptom.title'),
+                      icon: 'heart',
                       empty: context.t('rec.symptom.empty'),
                       addLabel: context.t('rec.symptom.text'),
                       load: api.symptoms,
@@ -138,10 +140,7 @@ class _Freshness extends StatelessWidget {
                       'n': context.fmt.number((r['recordCount'] as num?) ?? 0),
                     }),
               trailing: r['neverRecorded'] == true
-                  ? AppBadge(
-                      text: context.t('rec.fresh.never'),
-                      icon: 'clock',
-                    )
+                  ? AppBadge(text: context.t('rec.fresh.never'), icon: 'clock')
                   : r['isStale'] == true
                   ? AppBadge(
                       text: context.t('rec.fresh.stale'),
@@ -165,8 +164,6 @@ class _Profile extends StatelessWidget {
     final age = profile['ageYears'] as num?;
     return RecSection(
       title: context.t('rec.profile.title'),
-      subtitle: context.t('rec.profile.minimal'),
-      demo: profile['isDemo'] == true,
       child: Column(
         children: [
           AppListTile(
@@ -176,12 +173,16 @@ class _Profile extends StatelessWidget {
                 : context.fmt.number(profile['yearOfBirth'] as num),
           ),
           AppListTile(
-            title: context.t('rec.ai.age'),
-            meta: age == null ? context.t('rec.fresh.never') : context.fmt.number(age),
+            title: context.t('patient.age'),
+            meta: age == null
+                ? context.t('rec.fresh.never')
+                : context.fmt.number(age),
           ),
           AppListTile(
             title: context.t('rec.profile.sex'),
-            meta: sex == null ? context.t('rec.fresh.never') : context.t('rec.sex.$sex'),
+            meta: sex == null
+                ? context.t('rec.fresh.never')
+                : context.t('rec.sex.$sex'),
           ),
         ],
       ),
@@ -200,11 +201,12 @@ class _ListCard extends StatefulWidget {
     required this.meta,
     required this.add,
     required this.onChanged,
+    required this.icon,
     this.remove,
     this.withSeverity = true,
     this.footer,
   });
-  final String title, empty, addLabel;
+  final String title, empty, addLabel, icon;
   final Future<List<Json>> Function() load;
   final String Function(Json) name;
   final String Function(BuildContext, Json) meta;
@@ -232,6 +234,7 @@ class _ListCardState extends State<_ListCard> with ActionRunner {
     load: widget.load,
     builder: (context, rows, _) => RecSection(
       title: widget.title,
+      icon: widget.icon,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -241,20 +244,28 @@ class _ListCardState extends State<_ListCard> with ActionRunner {
             for (final j in rows)
               AppListTile(
                 title: widget.name(j),
-                meta: widget.meta(context, j),
+                meta: widget.withSeverity ? null : widget.meta(context, j),
+                leading: widget.withSeverity
+                    ? AppBadge(
+                        text: widget.meta(context, j),
+                        tone: severityTone('${j['severity']}'),
+                      )
+                    : null,
                 trailing: widget.remove == null
                     ? null
                     : AppIconButton(
                         icon: 'trash',
                         label: context.t('common.remove'),
-                        onPressed: () => act(
-                          () => widget.remove!(j),
-                          widget.onChanged,
-                        ),
+                        onPressed: () =>
+                            act(() => widget.remove!(j), widget.onChanged),
                       ),
               ),
           const SizedBox(height: Space.s3),
-          AppTextField(label: widget.addLabel, controller: _text),
+          AppTextField(
+            label: widget.addLabel,
+            controller: _text,
+            raised: widget.icon == 'clipboard',
+          ),
           if (widget.withSeverity) ...[
             const SizedBox(height: Space.s2),
             AppSelect<String>(
@@ -270,6 +281,7 @@ class _ListCardState extends State<_ListCard> with ActionRunner {
           const SizedBox(height: Space.s3),
           AppButton(
             label: context.t('rec.add'),
+            raised: widget.icon == 'clipboard',
             iconStart: 'plus',
             loading: busy,
             onPressed: () {

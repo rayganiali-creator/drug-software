@@ -1950,80 +1950,95 @@ class _GlassDoseCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final text = theme.textTheme;
-    return GlassSurface(
-      margin: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-      padding: const EdgeInsets.all(16),
-      color: theme.brightness == Brightness.dark
-          ? colors.surfaceContainerHighest
-          : const Color(0xFF25302B),
-      radius: 14,
-      child: Builder(
-        builder: (context) {
-          final ink = theme.brightness == Brightness.dark
-              ? colors.onSurface
-              : const Color(0xFFF3F9F5);
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'نوبت بعدی دارو',
-                          style: text.labelMedium?.copyWith(color: ink),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 382),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Material(
+            elevation: 3,
+            shadowColor: colors.shadow.withValues(alpha: .32),
+            surfaceTintColor: Colors.transparent,
+            borderRadius: BorderRadius.circular(13),
+            color: colors.secondary,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              child: Builder(
+                builder: (context) {
+                  final ink = colors.onSecondary;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'نوبت بعدی دارو',
+                                  style: text.labelMedium?.copyWith(color: ink),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  dose.scheduledTime,
+                                  textDirection: TextDirection.ltr,
+                                  style: text.headlineSmall?.copyWith(
+                                    color: ink,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            height: 32,
+                            color: ink.withValues(alpha: .24),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                DirectionalText(
+                                  dose.medicationName,
+                                  style: text.titleMedium?.copyWith(color: ink),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  dose.doseLabel,
+                                  style: text.bodyMedium?.copyWith(color: ink),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Align(
+                        alignment: Alignment.center,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(44, 34),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                          ),
+                          onPressed: dose.status == DoseLogStatus.loggedOnTime
+                              ? null
+                              : onLog,
+                          child: Text(
+                            dose.status == DoseLogStatus.loggedOnTime
+                                ? 'ثبت شد'
+                                : 'ثبت مصرف',
+                          ),
                         ),
-                        const SizedBox(height: 5),
-                        Text(
-                          dose.scheduledTime,
-                          textDirection: TextDirection.ltr,
-                          style: text.headlineLarge?.copyWith(color: ink),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    width: 1,
-                    height: 42,
-                    color: ink.withValues(alpha: .24),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        DirectionalText(
-                          dose.medicationName,
-                          style: text.titleMedium?.copyWith(color: ink),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          dose.doseLabel,
-                          style: text.bodyMedium?.copyWith(color: ink),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                      ),
+                    ],
+                  );
+                },
               ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: MedPrimaryButton(
-                  fullWidth: false,
-                  onPressed: dose.status == DoseLogStatus.loggedOnTime
-                      ? null
-                      : onLog,
-                  label: dose.status == DoseLogStatus.loggedOnTime
-                      ? 'ثبت شد'
-                      : 'ثبت مصرف',
-                ),
-              ),
-            ],
-          );
-        },
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -2187,10 +2202,17 @@ class _MedicationsListScreenState extends State<MedicationsListScreen> {
                   ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
-                  child: PuffyButton(
-                    label: 'افزودن داروی جدید',
-                    icon: Icons.add_rounded,
-                    onPressed: widget.onAddMedicationTap,
+                  child: Align(
+                    alignment: Alignment.center,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(44, 34),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      label: const Text('افزودن داروی جدید'),
+                      icon: const Icon(Icons.add_rounded, size: 17),
+                      onPressed: widget.onAddMedicationTap,
+                    ),
                   ),
                 ),
               ],
@@ -2346,139 +2368,154 @@ class _MedicationDetailAndFormScreenState
               ),
 
               const TelegramSectionHeader('مشخصات دارو'),
-              TelegramSectionBlock(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 4,
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 75,
-                          child: Text('نام دارو', style: t.bodyMedium),
-                        ),
-                        Expanded(
-                          child: TextField(
-                            controller: _nameCtrl,
-                            decoration: const InputDecoration(
-                              hintText: 'مثلاً متفورمین ۵۰۰',
-                              border: InputBorder.none,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 75,
-                          child: Text('مقدار', style: t.bodyMedium),
-                        ),
-                        Text(_dose, style: t.titleMedium),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 75,
-                          child: Text('تکرار', style: t.bodyMedium),
-                        ),
-                        Text(_repeat, style: t.titleMedium),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-
-              const TelegramSectionHeader('ساعت‌های مصرف'),
-              TelegramSectionBlock(
-                children: [
-                  ...List.generate(_times.length, (i) {
-                    return InkWell(
-                      onTap: () async {
-                        final picked = await showTimePicker(
-                          context: context,
-                          initialTime: const TimeOfDay(hour: 8, minute: 0),
-                        );
-                        if (picked != null) {
-                          setState(() {
-                            _times[i] =
-                                '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-                          });
-                        }
-                      },
-                      child: Padding(
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 370),
+                  child: TelegramSectionBlock(
+                    children: [
+                      Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
-                          vertical: 10,
+                          vertical: 4,
                         ),
                         child: Row(
                           children: [
-                            Soft3DIconBox(
-                              style: Icon3DStyle.cyan,
-                              size: 30,
-                              borderRadius: 9,
-                              child: Text(
-                                '${i + 1}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                            SizedBox(
+                              width: 75,
+                              child: Text('نام دارو', style: t.bodyMedium),
                             ),
-                            const SizedBox(width: 12),
                             Expanded(
-                              child: Text(
-                                'ساعت ${_times[i]}',
-                                style: t.titleMedium,
-                              ),
-                            ),
-                            Text(
-                              'تغییر',
-                              style: TextStyle(
-                                color: c.primary,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
+                              child: TextField(
+                                controller: _nameCtrl,
+                                decoration: const InputDecoration(
+                                  hintText: 'اینجا بنویسید',
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 9,
+                                  ),
+                                  border: InputBorder.none,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    );
-                  }),
-                  InkWell(
-                    onTap: () => setState(() => _times.add('20:00')),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      child: Text(
-                        '+ افزودن نوبت جدید',
-                        style: TextStyle(
-                          fontFamily: MedSmarterTheme.fontFamily,
-                          color: c.primary,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13.5,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 75,
+                              child: Text('مقدار', style: t.bodyMedium),
+                            ),
+                            Text(_dose, style: t.titleMedium),
+                          ],
                         ),
                       ),
-                    ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 75,
+                              child: Text('تکرار', style: t.bodyMedium),
+                            ),
+                            Text(_repeat, style: t.titleMedium),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
+              ),
+
+              const TelegramSectionHeader('ساعت‌های مصرف'),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 370),
+                  child: TelegramSectionBlock(
+                    children: [
+                      ...List.generate(_times.length, (i) {
+                        return InkWell(
+                          onTap: () async {
+                            final picked = await showTimePicker(
+                              context: context,
+                              initialTime: const TimeOfDay(hour: 8, minute: 0),
+                            );
+                            if (picked != null) {
+                              setState(() {
+                                _times[i] =
+                                    '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+                              });
+                            }
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 7,
+                            ),
+                            child: Row(
+                              children: [
+                                Soft3DIconBox(
+                                  style: Icon3DStyle.cyan,
+                                  size: 25,
+                                  borderRadius: 9,
+                                  child: Text(
+                                    '${i + 1}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    'ساعت ${_times[i]}',
+                                    style: t.titleMedium,
+                                  ),
+                                ),
+                                Text(
+                                  'تغییر',
+                                  style: TextStyle(
+                                    color: c.primary,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }),
+                      InkWell(
+                        onTap: () => setState(() => _times.add('20:00')),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          child: Text(
+                            '+ افزودن نوبت جدید',
+                            style: TextStyle(
+                              fontFamily: MedSmarterTheme.fontFamily,
+                              color: c.primary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
 
               const TelegramSectionHeader('اعلان یادآوری'),
@@ -2877,7 +2914,7 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
                       padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
                       children: [
                         Align(
-                          alignment: AlignmentDirectional.centerEnd,
+                          alignment: Alignment.center,
                           child: Container(
                             constraints: BoxConstraints(
                               maxWidth:
@@ -3044,47 +3081,53 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
                   Container(
                     color: c.surface,
                     padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            decoration: BoxDecoration(
-                              color: c.bgList,
-                              border: Border.all(color: c.divider),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: TextField(
-                              controller: _ctrl,
-                              onSubmitted: (_) => _send(),
-                              decoration: const InputDecoration(
-                                hintText: 'سؤال خود را بنویسید...',
-                                border: InputBorder.none,
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: Row(
+                          textDirection: TextDirection.ltr,
+                          children: [
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: c.bgList,
+                                  border: Border.all(color: c.divider),
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: TextField(
+                                  controller: _ctrl,
+                                  onSubmitted: (_) => _send(),
+                                  decoration: const InputDecoration(
+                                    hintText: 'سؤال خود را بنویسید...',
+                                    border: InputBorder.none,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(21),
-                          onTap: _send,
-                          child: Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [c.primaryTop, c.primaryBottom],
+                            const SizedBox(width: 8),
+                            InkWell(
+                              borderRadius: BorderRadius.circular(21),
+                              onTap: _send,
+                              child: Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: c.primaryTop,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.send_rounded,
+                                  color: c.onPrimary,
+                                  size: 19,
+                                ),
                               ),
-                              shape: BoxShape.circle,
                             ),
-                            child: const Icon(
-                              Icons.send_rounded,
-                              color: Colors.white,
-                              size: 19,
-                            ),
-                          ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ],

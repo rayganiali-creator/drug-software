@@ -37,7 +37,7 @@ void main() {
 
     Future<void> unlock() async {
       for (var i = 0; i < 7; i++) {
-        await tester.tap(find.text('med smarter'));
+        await tester.tap(find.text('AI medsmarter'));
       }
       await tester.pumpAndSettle();
     }

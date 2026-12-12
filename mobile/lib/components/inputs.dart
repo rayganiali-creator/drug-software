@@ -18,6 +18,8 @@ class AppTextField extends StatefulWidget {
     this.maxLines = 1,
     this.keyboardType,
     this.textInputAction,
+    this.raised = false,
+    this.liftOnFocus = false,
   });
   final String? label;
   final String? hint;
@@ -29,6 +31,8 @@ class AppTextField extends StatefulWidget {
   final int maxLines;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
+  final bool raised;
+  final bool liftOnFocus;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -95,27 +99,39 @@ class _AppTextFieldState extends State<AppTextField> {
               ),
         prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         filled: true,
-        fillColor: c.surface,
+        fillColor: widget.liftOnFocus && _focused
+            ? c.surfaceElevated
+            : c.surface,
         contentPadding: const EdgeInsetsDirectional.symmetric(
           horizontal: Space.s3,
           vertical: Space.s3,
         ),
         border: outline(c.borderControl),
         enabledBorder: outline(c.borderControl),
-        focusedBorder: outline(c.focusRing, 2),
+        focusedBorder: outline(widget.liftOnFocus ? c.primary : c.focusRing, 2),
         errorBorder: outline(c.danger),
         focusedErrorBorder: outline(c.danger, 2),
       ),
     );
     // The field is a dim, sunken well that lifts a soft neon rim on focus.
-    return Press3D(
-      flat: true,
-      radius: Radii.md,
-      depth: 2,
-      baseColor: c.surface,
-      neon: _focused ? c.focusRing : (widget.error == null ? null : c.danger),
-      neonStrength: 0.22,
-      child: field,
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(Radii.md),
+      shadowColor: c.scrim.withValues(alpha: .28),
+      elevation: widget.liftOnFocus && _focused
+          ? 4
+          : widget.raised
+          ? 2
+          : 0,
+      child: Press3D(
+        flat: true,
+        radius: Radii.md,
+        depth: 2,
+        baseColor: c.surface,
+        neon: _focused ? c.focusRing : (widget.error == null ? null : c.danger),
+        neonStrength: 0.22,
+        child: field,
+      ),
     );
   }
 }
@@ -154,63 +170,87 @@ class AppSelect<T> extends StatelessWidget {
     required this.value,
     required this.items,
     required this.onChanged,
+    this.liftOnFocus = false,
   });
   final String label;
   final T value;
   final Map<T, String> items;
   final ValueChanged<T> onChanged;
+  final bool liftOnFocus;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Press3D(
-      flat: true,
-      radius: Radii.md,
-      depth: 3,
-      baseColor: c.surface,
-      neon: c.focusRing,
-      neonStrength: 0.10,
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
-          labelStyle: context.text.label.copyWith(color: c.textSecondary),
-          floatingLabelBehavior: FloatingLabelBehavior.always,
-          filled: true,
-          fillColor: c.surface,
-          border: OutlineInputBorder(
+    return Focus(
+      canRequestFocus: false,
+      child: Builder(
+        builder: (context) {
+          final focused = liftOnFocus && Focus.of(context).hasFocus;
+          return Material(
+            color: Colors.transparent,
+            elevation: focused ? 4 : 0,
             borderRadius: BorderRadius.circular(Radii.md),
-            borderSide: BorderSide(color: c.borderControl),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Radii.md),
-            borderSide: BorderSide(color: c.borderControl),
-          ),
-          contentPadding: const EdgeInsetsDirectional.symmetric(
-            horizontal: Space.s3,
-            vertical: Space.s1,
-          ),
-        ),
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<T>(
-            value: value,
-            isExpanded: true,
-            dropdownColor: c.surfaceElevated,
-            borderRadius: BorderRadius.circular(Radii.md),
-            icon: AppIcon(
-              'chevronDown',
-              size: IconSizes.sm,
-              color: c.textMuted,
+            shadowColor: c.scrim.withValues(alpha: .28),
+            child: Press3D(
+              flat: true,
+              radius: Radii.md,
+              depth: 3,
+              baseColor: c.surface,
+              neon: c.focusRing,
+              neonStrength: 0.10,
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: label,
+                  labelStyle: context.text.label.copyWith(
+                    color: c.textSecondary,
+                  ),
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                  filled: true,
+                  fillColor: focused ? c.surfaceElevated : c.surface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(Radii.md),
+                    borderSide: BorderSide(
+                      color: focused ? c.primary : c.borderControl,
+                      width: focused ? 2 : 1,
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(Radii.md),
+                    borderSide: BorderSide(
+                      color: focused ? c.primary : c.borderControl,
+                      width: focused ? 2 : 1,
+                    ),
+                  ),
+                  contentPadding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: Space.s3,
+                    vertical: Space.s1,
+                  ),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<T>(
+                    value: value,
+                    isExpanded: true,
+                    dropdownColor: c.surfaceElevated,
+                    borderRadius: BorderRadius.circular(Radii.md),
+                    icon: AppIcon(
+                      'chevronDown',
+                      size: IconSizes.sm,
+                      color: c.textMuted,
+                    ),
+                    style: context.text.body,
+                    items: [
+                      for (final e in items.entries)
+                        DropdownMenuItem<T>(value: e.key, child: Text(e.value)),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) onChanged(v);
+                    },
+                  ),
+                ),
+              ),
             ),
-            style: context.text.body,
-            items: [
-              for (final e in items.entries)
-                DropdownMenuItem<T>(value: e.key, child: Text(e.value)),
-            ],
-            onChanged: (v) {
-              if (v != null) onChanged(v);
-            },
-          ),
-        ),
+          );
+        },
       ),
     );
   }

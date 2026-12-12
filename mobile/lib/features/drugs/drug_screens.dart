@@ -354,13 +354,11 @@ class _ResultCard extends StatelessWidget {
       child: AppCard(
         onTap: onTap,
         tone: selected ? Tone.primary : null,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              m.name.of(lang),
-              style: context.text.body.copyWith(fontWeight: FontWeight.w700),
-            ),
+            Text(m.name.of(lang), style: context.text.h3),
             Text(meta, style: context.text.bodySmall),
             Text(
               m.ingredients.map((i) => i.of(lang)).join(' + '),

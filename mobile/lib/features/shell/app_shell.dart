@@ -33,10 +33,21 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = !context.isCompact;
+    final path = GoRouterState.of(context).uri.path;
+    final clinical =
+        const {
+          '/profile/records',
+          '/profile/taking',
+          '/profile/batches',
+          '/profile/sharing',
+          '/profile/safety',
+          '/profile/messages',
+        }.contains(path) ||
+        path.startsWith('/medications/reference');
     return Scaffold(
       body: Column(
         children: [
-          const SafeArea(bottom: false, child: DemoBanner()),
+          if (!clinical) const SafeArea(bottom: false, child: DemoBanner()),
           Expanded(
             child: wide
                 ? Row(
@@ -74,7 +85,7 @@ class _BottomBar extends StatelessWidget {
       label: context.t('nav.primary'),
       child: Container(
         decoration: BoxDecoration(
-          color: c.surface,
+          color: c.secondary,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           border: Border.all(color: c.border),
           boxShadow: [
@@ -159,7 +170,7 @@ class _BottomBar extends StatelessWidget {
                                           _dests[i].icon,
                                           color: i == index
                                               ? c.onPrimaryContainer
-                                              : c.textSecondary,
+                                              : c.onSecondary,
                                         ),
                                       ),
                                     ),
@@ -173,8 +184,8 @@ class _BottomBar extends StatelessWidget {
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                     color: i == index
-                                        ? (_dests[i].ai ? c.accent : c.primary)
-                                        : c.textSecondary,
+                                        ? c.primaryHover
+                                        : c.onSecondary,
                                   ),
                                 ),
                               ),
@@ -206,7 +217,7 @@ class _Rail extends StatelessWidget {
       label: context.t('nav.primary'),
       child: Container(
         width: LayoutTokens.railWidth,
-        color: c.surface,
+        color: c.secondary,
         child: SafeArea(
           child: Column(
             children: [
@@ -243,7 +254,7 @@ class _Rail extends StatelessWidget {
                                   ? (_dests[i].ai
                                         ? c.onAccentContainer
                                         : c.onPrimaryContainer)
-                                  : c.textSecondary,
+                                  : c.onSecondary,
                             ),
                           ),
                         ),

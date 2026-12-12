@@ -75,7 +75,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ('taking', 'nav.taking', 'pill'),
                 ('batches', 'nav.batches', 'box'),
                 ('sharing', 'nav.sharing', 'shield'),
-                ('messages', 'nav.messages', 'message'),
                 ('safety', 'nav.safety', 'shield'),
                 ('adverse-events', 'nav.adverse-events', 'alertTriangle'),
               ])

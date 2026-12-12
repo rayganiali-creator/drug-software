@@ -39,8 +39,8 @@ class _BatchesScreenState extends State<BatchesScreen> {
     final api = context.app.records;
     return ScreenScaffold(
       title: context.t('rec.batch.title'),
-      subtitle: context.t('rec.batch.sub'),
       screenIcon: Icons.inventory_2_outlined,
+      showHeaderDivider: false,
       children: [
         if (api.selfId == null)
           RecordsErrorPanel(
@@ -56,20 +56,28 @@ class _BatchesScreenState extends State<BatchesScreen> {
               children: [
                 RecSection(
                   title: context.t('rec.batch.list'),
-                  child: products.isEmpty
-                      ? EmptyState(
-                          icon: 'box',
-                          title: context.t('rec.batch.empty'),
-                          body: context.t('rec.batch.emptyBody'),
-                        )
-                      : Column(
-                          children: [
-                            for (final p in products) _ProductRow(p: p),
-                          ],
-                        ),
+                  ruled: false,
+                  trailing: IconButton.filledTonal(
+                    tooltip: context.t('rec.batch.sub'),
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: Text(context.t('rec.batch.list')),
+                        content: Text(context.t('rec.batch.sub')),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            child: Text(context.t('common.close')),
+                          ),
+                        ],
+                      ),
+                    ),
+                    icon: const Icon(Icons.help_outline_rounded),
+                  ),
+                  child: _AddProduct(onAdded: _refresh),
                 ),
-                _AddProduct(onAdded: _refresh),
                 _NewReport(products: products, onCreated: _refresh),
+                for (final p in products) _ProductRow(p: p),
               ],
             ),
           ),
@@ -78,6 +86,8 @@ class _BatchesScreenState extends State<BatchesScreen> {
             load: api.reports,
             builder: (context, reports, _) => RecSection(
               title: context.t('rec.rep.list'),
+              icon: 'clipboard',
+              ruled: false,
               subtitle: context.t('rec.rep.sub'),
               child: reports.isEmpty
                   ? EmptyState(
@@ -169,25 +179,30 @@ class _AddProductState extends State<_AddProduct> with ActionRunner {
   @override
   Widget build(BuildContext context) => RecSection(
     title: context.t('rec.batch.add'),
-    subtitle: context.t('rec.batch.addSub'),
+    icon: 'plus',
+    inset: true,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AppTextField(
+          liftOnFocus: true,
           label: context.t('rec.batch.typedName'),
           controller: _name,
         ),
         const SizedBox(height: Space.s3),
-        AppTextField(label: context.t('rec.batch.number'), controller: _batch),
+        AppTextField(
+          liftOnFocus: true,
+          label: context.t('rec.batch.number'),
+          controller: _batch,
+        ),
         const SizedBox(height: Space.s3),
         AppTextField(
+          liftOnFocus: true,
           label: context.t('rec.batch.expiry'),
           hint: 'YYYY-MM-DD',
           controller: _expiry,
           keyboardType: TextInputType.datetime,
         ),
-        const SizedBox(height: Space.s2),
-        Text(context.t('rec.batch.noInvent'), style: context.text.caption),
         const SizedBox(height: Space.s3),
         Wrap(
           spacing: Space.s2,
@@ -255,17 +270,21 @@ class _NewReportState extends State<_NewReport> with ActionRunner {
     if (widget.products.isEmpty) {
       return RecSection(
         title: context.t('rec.rep.new'),
+        icon: 'fileText',
+        inset: true,
         child: Text(context.t('rec.rep.needProduct')),
       );
     }
     final selected = _product ?? '${widget.products.first['id']}';
     return RecSection(
       title: context.t('rec.rep.new'),
-      subtitle: context.t('rec.rep.newSub'),
+      icon: 'fileText',
+      inset: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppSelect<String>(
+            liftOnFocus: true,
             label: context.t('rec.rep.product'),
             value: selected,
             items: {
@@ -276,6 +295,7 @@ class _NewReportState extends State<_NewReport> with ActionRunner {
           ),
           const SizedBox(height: Space.s3),
           AppSelect<String>(
+            liftOnFocus: true,
             label: context.t('rec.rep.issue'),
             value: _issue,
             items: {
@@ -292,6 +312,7 @@ class _NewReportState extends State<_NewReport> with ActionRunner {
           ),
           const SizedBox(height: Space.s3),
           AppSelect<String>(
+            liftOnFocus: true,
             label: context.t('rec.rep.severity'),
             value: _severity,
             items: {
@@ -302,6 +323,7 @@ class _NewReportState extends State<_NewReport> with ActionRunner {
           ),
           const SizedBox(height: Space.s3),
           AppTextField(
+            liftOnFocus: true,
             label: context.t('rec.rep.description'),
             hint: context.t('rec.rep.descHint'),
             controller: _text,

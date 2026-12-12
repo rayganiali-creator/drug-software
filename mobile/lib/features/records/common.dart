@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../api/records_client.dart';
 import '../../components/buttons.dart';
-import '../../components/containers.dart';
+import '../../components/app_icon.dart';
+import '../../design/theme.dart';
 import '../../components/display.dart';
 import '../../components/health.dart';
 import '../../components/tone.dart';
@@ -55,7 +56,10 @@ class _RecordsLoaderState<T> extends State<RecordsLoader<T>> {
     builder: (context, snap) {
       if (snap.hasError) return RecordsErrorPanel(snap.error!, _reload);
       if (snap.connectionState != ConnectionState.done) {
-        return LoadingState(label: context.t('common.loading'), rows: widget.rows);
+        return LoadingState(
+          label: context.t('common.loading'),
+          rows: widget.rows,
+        );
       }
       return widget.builder(context, snap.data as T, _reload);
     },
@@ -144,21 +148,67 @@ class RecSection extends StatelessWidget {
     this.subtitle,
     required this.child,
     this.demo = false,
+    this.icon,
+    this.inset = false,
+    this.ruled = true,
+    this.trailing,
   });
   final String title;
   final String? subtitle;
   final Widget child;
   final bool demo;
+  final String? icon;
+  final bool inset;
+  final bool ruled;
+  final Widget? trailing;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Space.s4),
-    child: AppCard(
-      title: title,
-      subtitle: subtitle,
-      actions: demo ? const DemoBadge() : null,
-      child: child,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.s5),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: inset ? colors.surface : null,
+          borderRadius: inset ? BorderRadius.circular(12) : null,
+          border: inset || !ruled
+              ? null
+              : Border(top: BorderSide(color: colors.border)),
+        ),
+        child: Padding(
+          padding: inset
+              ? const EdgeInsets.all(Space.s4)
+              : const EdgeInsets.only(top: Space.s3),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  if (icon case final name?) ...[
+                    AppIcon(name, size: 19, color: colors.primary),
+                    const SizedBox(width: Space.s2),
+                  ],
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(title, style: context.text.h3),
+                    ),
+                  ),
+                  if (demo) const DemoBadge(),
+                  ?trailing,
+                ],
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: Space.s1),
+                Text(subtitle!, style: context.text.caption),
+              ],
+              const SizedBox(height: Space.s3),
+              child,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 Tone severityTone(String s) => switch (s) {

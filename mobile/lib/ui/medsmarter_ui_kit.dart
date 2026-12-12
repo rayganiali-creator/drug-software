@@ -11,12 +11,12 @@ import '../components/app_icon.dart';
 
 class MedColors {
   // Primary Medical Green Tokens
-  static const Color primaryEmerald = Color(0xFF009B78);
-  static const Color deepMedicalGreen = Color(0xFF006B58);
-  static const Color secondaryGreen = Color(0xFF24B99A);
-  static const Color mint = Color(0xFFDDF5EC);
-  static const Color paleMint = Color(0xFFEFFAF5);
-  static const Color background = Color(0xFFF4F6F4);
+  static const Color primaryEmerald = Color(0xFF385B6B);
+  static const Color deepMedicalGreen = Color(0xFF243832);
+  static const Color secondaryGreen = Color(0xFF9BBAC6);
+  static const Color mint = Color(0xFFE8F0EC);
+  static const Color paleMint = Color(0xFFEAF0EA);
+  static const Color background = Color(0xFFF8F5EE);
 
   // Glass Surface & Border (Light)
   static const Color glassSurface = Color.fromRGBO(255, 255, 255, 0.72);
@@ -24,21 +24,21 @@ class MedColors {
   static const Color glassBorder = Color.fromRGBO(255, 255, 255, 0.85);
 
   // Dark Mode Medical Green Surfaces
-  static const Color darkBackground = Color(0xFF111B19);
-  static const Color darkBackgroundAlt = Color(0xFF1D2A26);
-  static const Color darkGlassSurface = Color.fromRGBO(20, 48, 42, 0.72);
-  static const Color darkGlassBorder = Color.fromRGBO(110, 220, 195, 0.22);
+  static const Color darkBackground = Color(0xFF1C2728);
+  static const Color darkBackgroundAlt = Color(0xFF263A34);
+  static const Color darkGlassSurface = Color.fromRGBO(38, 58, 52, 0.92);
+  static const Color darkGlassBorder = Color.fromRGBO(64, 83, 74, 0.85);
 
   // Text Tokens
-  static const Color textPrimary = Color(0xFF153B35);
-  static const Color textSecondary = Color(0xFF648078);
-  static const Color darkTextPrimary = Color(0xFFEAF7F3);
-  static const Color darkTextSecondary = Color(0xFF9AB8B0);
+  static const Color textPrimary = Color(0xFF243832);
+  static const Color textSecondary = Color(0xFF526660);
+  static const Color darkTextPrimary = Color(0xFFEEF3EF);
+  static const Color darkTextSecondary = Color(0xFFB3C4BD);
 
   // Semantic Status Tokens
-  static const Color success = Color(0xFF42A879);
-  static const Color warning = Color(0xFFE6B85C);
-  static const Color danger = Color(0xFFD96C72);
+  static const Color success = Color(0xFF16A36A);
+  static const Color warning = Color(0xFFE5A000);
+  static const Color danger = Color(0xFFD94848);
 }
 
 class MedTheme {
@@ -580,14 +580,12 @@ class MedBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final surface = dark ? const Color(0xFF142826) : const Color(0xFFFCFEFD);
-    final divider = dark ? const Color(0xFF35514C) : const Color(0xFFD8E6E1);
-    final activeInk = dark ? const Color(0xFF9AE6CE) : const Color(0xFF086456);
-    final inactiveInk = dark
-        ? const Color(0xFFB1C6C1)
-        : const Color(0xFF4C6560);
-    final activeTile = dark ? const Color(0xFF25463F) : const Color(0xFFE1F1EA);
+    final scheme = Theme.of(context).colorScheme;
+    final surface = scheme.secondary;
+    final divider = scheme.onSecondary.withValues(alpha: .14);
+    final activeInk = scheme.primary;
+    final inactiveInk = scheme.onSecondary.withValues(alpha: .82);
+    final activeTile = activeInk.withValues(alpha: .13);
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 160);

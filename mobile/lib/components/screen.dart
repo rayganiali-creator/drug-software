@@ -93,6 +93,7 @@ class ScreenScaffold extends StatelessWidget {
     this.screenIcon,
     this.bottom,
     this.visuallyHiddenTitle = false,
+    this.showHeaderDivider = true,
   });
   final String title;
   final String? subtitle;
@@ -102,6 +103,7 @@ class ScreenScaffold extends StatelessWidget {
   final IconData? screenIcon;
   final Widget? bottom; // pinned below the scroll area (e.g. composer)
   final bool visuallyHiddenTitle;
+  final bool showHeaderDivider;
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +145,7 @@ class ScreenScaffold extends StatelessWidget {
             Text(subtitle!, style: context.text.body),
           ],
           const SizedBox(height: 8),
-          Divider(height: 1, color: colors.border),
+          if (showHeaderDivider) Divider(height: 1, color: colors.border),
         ],
       ),
     );
