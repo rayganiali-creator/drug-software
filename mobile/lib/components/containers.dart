@@ -92,8 +92,9 @@ class AppCard extends StatelessWidget {
       child: Press3D(
         onTap: onTap,
         baseColor: tc?.bg ?? (ai ? c.accentContainer : null),
-        radius: 16,
+        radius: 18,
         depth: 5,
+        glass: tc == null && !ai,
         neon: ai
             ? c.accent
             : tc != null

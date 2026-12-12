@@ -52,14 +52,45 @@ class DemoBanner extends StatelessWidget {
 }
 
 /// The workspace canvas shared by the screen and its overlays.
+///
+/// A cool medical tint at the top edge fades into the neutral page colour. The
+/// wash is fixed and very low contrast so text keeps its contrast.
 class AppBackdrop extends StatelessWidget {
   const AppBackdrop({super.key, required this.child});
   final Widget child;
 
-  // One flat colour. Hierarchy comes from content, not a gradient wash.
   @override
-  Widget build(BuildContext context) =>
-      Material(color: context.colors.background, child: child);
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: c.background,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [0, 0.42, 1],
+              colors: [
+                Color.alphaBlend(
+                  c.primary.withValues(alpha: dark ? 0.18 : 0.07),
+                  c.background,
+                ),
+                c.background,
+                Color.alphaBlend(
+                  c.accent.withValues(alpha: dark ? 0.10 : 0.035),
+                  c.background,
+                ),
+              ],
+            ),
+          ),
+        ),
+        Material(type: MaterialType.transparency, child: child),
+      ],
+    );
+  }
 }
 
 /// Kept for compatibility: a plain clipped panel, no backdrop blur.
@@ -114,29 +145,44 @@ class ScreenScaffold extends StatelessWidget {
             children: [
               if (leading != null) leading!,
               if (screenIcon case final icon?) ...[
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: colors.primaryContainer,
-                  foregroundColor: colors.onPrimaryContainer,
-                  child: Icon(icon, size: 20),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      icon,
+                      size: 20,
+                      color: colors.onPrimaryContainer,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 12),
               ],
               Expanded(
                 child: Semantics(
                   header: true,
-                  child: Text(title, style: context.text.h2),
+                  child: Text(
+                    title,
+                    style: context.text.h2.copyWith(letterSpacing: -0.3),
+                  ),
                 ),
               ),
               ...actions,
             ],
           ),
           if (subtitle != null) ...[
-            const SizedBox(height: 6),
-            Text(subtitle!, style: context.text.body),
+            const SizedBox(height: 4),
+            Text(
+              subtitle!,
+              style: context.text.bodySmall.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
           ],
-          const SizedBox(height: 8),
-          Divider(height: 1, color: colors.border),
         ],
       ),
     );

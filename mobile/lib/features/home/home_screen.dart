@@ -8,6 +8,7 @@ import '../../components/containers.dart';
 import '../../components/display.dart';
 import '../../components/health.dart';
 import '../../components/screen.dart';
+import '../../components/surface3d.dart';
 import '../../components/tone.dart';
 import '../../core/app_scope.dart';
 import '../../core/formatters.dart';
@@ -94,6 +95,70 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+class _QuickAction {
+  const _QuickAction(this.icon, this.labelKey, this.route);
+  final String icon;
+  final String labelKey;
+  final String route;
+}
+
+const _quickActions = [
+  _QuickAction('pill', 'nav.medications', '/medications'),
+  _QuickAction('sparkles', 'nav.assistant', '/assistant'),
+  _QuickAction('checkCircle', 'nav.checkin', '/checkin'),
+];
+
+class _QuickTile extends StatelessWidget {
+  const _QuickTile({required this.action, required this.onTap});
+  final _QuickAction action;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Press3D(
+      onTap: onTap,
+      radius: 16,
+      depth: 4,
+      glass: true,
+      semanticLabel: context.t(action.labelKey),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.s2,
+        vertical: Space.s4,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: c.primaryContainer,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Center(
+              child: AppIcon(
+                action.icon,
+                size: IconSizes.sm,
+                color: c.onPrimaryContainer,
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.s2),
+          Text(
+            context.t(action.labelKey),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.label.copyWith(
+              fontSize: 12.5,
+              color: c.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _HomeBody extends StatelessWidget {
   const _HomeBody({required this.data, required this.onDosesChanged});
   final _HomeData data;
@@ -128,7 +193,7 @@ class _HomeBody extends StatelessWidget {
 
     final greeting = Row(
       children: [
-        AppAvatar(name: context.loc(data.patient.name), size: 64),
+        AppAvatar(name: context.loc(data.patient.name), size: 54),
         const SizedBox(width: Space.s4),
         Expanded(
           child: Column(
@@ -138,7 +203,7 @@ class _HomeBody extends StatelessWidget {
                 header: true,
                 child: Text(
                   context.t(greetKey, {'name': first}),
-                  style: context.text.h2,
+                  style: context.text.h2.copyWith(letterSpacing: -0.3),
                 ),
               ),
               Text(
@@ -208,20 +273,68 @@ class _HomeBody extends StatelessWidget {
           ),
       ],
     );
-    final ai = AppCard(
-      ai: true,
-      title: context.t('home.askTitle'),
-      subtitle: context.t('home.askBody'),
-      actions: AppIcon('sparkles', color: context.colors.accent),
+
+    final quick = Row(
+      children: [
+        for (final a in _quickActions)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.s1),
+              child: _QuickTile(action: a, onTap: () => context.go(a.route)),
+            ),
+          ),
+      ],
+    );
+
+    final ai = Press3D(
+      radius: 18,
+      depth: 4,
+      glass: true,
+      padding: const EdgeInsets.all(Space.s5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: context.colors.accentContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(
+                  child: AppIcon(
+                    'sparkles',
+                    size: IconSizes.sm,
+                    color: context.colors.onAccentContainer,
+                  ),
+                ),
+              ),
+              const SizedBox(width: Space.s3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(context.t('home.askTitle'), style: context.text.h4),
+                    Text(
+                      context.t('home.askBody'),
+                      style: context.text.caption,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.s3),
           Wrap(
             spacing: Space.s2,
+            runSpacing: Space.s2,
             children: [
               for (final q in data.quick.take(3))
                 AppChip(
                   label: context.loc(q),
+                  icon: 'sparkles',
                   ai: true,
                   onTap: () => context.go(
                     '/assistant?q=${Uri.encodeComponent(context.loc(q))}',
@@ -234,11 +347,13 @@ class _HomeBody extends StatelessWidget {
             label: context.t('home.openAssistant'),
             variant: ButtonVariant.ai,
             iconStart: 'sparkles',
+            block: true,
             onPressed: () => context.go('/assistant'),
           ),
         ],
       ),
     );
+
     final today = AppCard(
       title: context.t('home.today'),
       subtitle: context.t('home.todaySub', {'n': fmt.number(timeline.length)}),
@@ -302,11 +417,11 @@ class _HomeBody extends StatelessWidget {
                 (k, p) => context.t(k, p),
               ),
               leading: Container(
-                width: 36,
-                height: 36,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
                   color: context.colors.surfaceSunken,
-                  borderRadius: BorderRadius.circular(Radii.md),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Center(
                   child: AppIcon(
@@ -317,7 +432,7 @@ class _HomeBody extends StatelessWidget {
                           'review': 'clipboard',
                         }[a.kind] ??
                         'info',
-                    size: IconSizes.sm,
+                    size: IconSizes.xs,
                     color: context.colors.textSecondary,
                   ),
                 ),
@@ -339,15 +454,17 @@ class _HomeBody extends StatelessWidget {
               gap,
               next,
               gap,
+              quick,
+              if (alerts.isNotEmpty) gap,
               alertsW,
               if (alerts.isNotEmpty) gap,
-              ai,
-              gap,
               today,
               gap,
-              checkin,
+              ai,
               gap,
               adherence,
+              gap,
+              checkin,
               gap,
               activity,
             ],
@@ -367,13 +484,15 @@ class _HomeBody extends StatelessWidget {
                     children: [
                       next,
                       gap,
+                      quick,
+                      if (alerts.isNotEmpty) gap,
                       alertsW,
                       if (alerts.isNotEmpty) gap,
                       today,
                     ],
                   ),
                 ),
-                const SizedBox(width: Space.s4),
+                const SizedBox(width: Space.s5),
                 Expanded(
                   flex: 10,
                   child: Column(
@@ -389,6 +508,7 @@ class _HomeBody extends StatelessWidget {
   }
 }
 
+/// The signature panel: the next dose reads as one calm, high-contrast block.
 class NextDoseHero extends StatelessWidget {
   const NextDoseHero({
     super.key,
@@ -399,54 +519,80 @@ class NextDoseHero extends StatelessWidget {
   final List<Dose> doses;
   final ValueChanged<Dose> onTake;
   final VoidCallback onLater;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final fmt = context.fmt;
     final next = doses.where((d) => d.isNext).firstOrNull;
+    final done = next == null;
+    final on = done ? c.onSuccess : c.onPrimary;
+    final start = done ? c.success : c.primary;
+    final end = done
+        ? Color.lerp(c.success, c.secondary, 0.55)!
+        : Color.lerp(c.primary, c.secondary, 0.45)!;
     final decoration = BoxDecoration(
-      borderRadius: BorderRadius.circular(Radii.lg),
-      boxShadow: context.elevation(3),
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: [
+        BoxShadow(
+          color: start.withValues(alpha: 0.28),
+          offset: const Offset(0, 10),
+          blurRadius: 26,
+          spreadRadius: -8,
+        ),
+      ],
       gradient: LinearGradient(
         begin: AlignmentDirectional.topStart,
         end: AlignmentDirectional.bottomEnd,
-        colors: [
-          next == null ? c.success : c.primary,
-          Color.alphaBlend(
-            (next == null ? c.primary : c.accent).withValues(alpha: 0.4),
-            next == null ? c.success : c.primary,
-          ),
-        ],
+        colors: [start, end],
       ),
     );
-    final on = next == null ? c.onSuccess : c.onPrimary;
-    if (next == null) {
+
+    if (done) {
       return Container(
-        padding: const EdgeInsets.all(Space.s5),
         decoration: decoration,
-        child: Row(
-          children: [
-            AppIcon('checkCircle', color: on),
-            const SizedBox(width: Space.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.t('home.allDone'),
-                    style: context.text.label.copyWith(color: on),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Padding(
+            padding: const EdgeInsets.all(Space.s5),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  Text(
-                    context.t('home.allDoneBody'),
-                    style: context.text.h3.copyWith(color: on),
+                  child: Center(
+                    child: AppIcon('checkCircle', color: on, size: 24),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: Space.s4),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.t('home.allDone'),
+                        style: context.text.h3.copyWith(color: on),
+                      ),
+                      Text(
+                        context.t('home.allDoneBody'),
+                        style: context.text.bodySmall.copyWith(
+                          color: on.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       );
     }
+
     final now = context.app.clock();
     final mins =
         (int.parse(next.time.substring(0, 2)) * 60 +
@@ -461,114 +607,178 @@ class NextDoseHero extends StatelessWidget {
             'h': fmt.number(mins ~/ 60),
             'm': fmt.number(mins % 60),
           });
+
     return Semantics(
       container: true,
       label: context.t('med.nextDose'),
       child: Container(
-        padding: const EdgeInsets.all(Space.s5),
         decoration: decoration,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                AppIcon('clock', size: IconSizes.sm, color: on),
-                const SizedBox(width: Space.s2),
-                Text(
-                  '${context.t('med.nextDose')}${next.tomorrow ? ' · ${context.t('home.tomorrow')}' : ''}',
-                  style: context.text.label.copyWith(color: on),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Stack(
+            children: [
+              PositionedDirectional(
+                top: -70,
+                end: -40,
+                child: Container(
+                  width: 180,
+                  height: 180,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.07),
+                  ),
                 ),
-              ],
-            ),
-            const SizedBox(height: Space.s2),
-            Text(
-              '${context.loc(next.drug.name)} ${isolateLtr(next.drug.strength)}',
-              style: context.text.h2.copyWith(
-                color: on,
-                fontWeight: FontWeight.w800,
               ),
-            ),
-            Text(
-              '${context.loc(next.drug.form)} · ${context.loc(next.drug.instructions)}',
-              style: context.text.bodySmall.copyWith(color: on),
-            ),
-            const SizedBox(height: Space.s3),
-            Text(
-              fmt.time(next.time),
-              style: context.text.display.copyWith(
-                color: on,
-                fontWeight: FontWeight.w800,
-              ),
-              textDirection: TextDirection.ltr,
-            ),
-            Text(count, style: context.text.bodySmall.copyWith(color: on)),
-            const SizedBox(height: Space.s5),
-            Wrap(
-              spacing: Space.s2,
-              runSpacing: Space.s2,
-              children: [
-                Theme(
-                  data: Theme.of(context),
-                  child: Material(
-                    color: c.surface,
-                    borderRadius: BorderRadius.circular(Radii.lg),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(Radii.lg),
-                      onTap: next.tomorrow ? null : () => onTake(next),
-                      child: Semantics(
-                        button: true,
-                        enabled: !next.tomorrow,
-                        label: context.t('home.tookIt'),
-                        excludeSemantics: true,
-                        child: Container(
-                          constraints: const BoxConstraints(
-                            minHeight: ControlHeights.lg,
-                            minWidth: 140,
-                          ),
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            horizontal: Space.s6,
-                          ),
-                          alignment: Alignment.center,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              AppIcon(
-                                'check',
-                                size: IconSizes.sm,
-                                color: c.primary,
-                              ),
-                              const SizedBox(width: Space.s2),
-                              Flexible(
-                                child: Text(
-                                  context.t('home.tookIt'),
-                                  style: context.text.button.copyWith(
-                                    color: c.primary,
+              Padding(
+                padding: const EdgeInsets.all(Space.s5),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: Space.s2,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                AppIcon('clock', size: IconSizes.xs, color: on),
+                                const SizedBox(width: Space.s1),
+                                Flexible(
+                                  child: Text(
+                                    '${context.t('med.nextDose')}${next.tomorrow ? ' · ${context.t('home.tomorrow')}' : ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.text.caption.copyWith(
+                                      color: on,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
+                        const SizedBox(width: Space.s2),
+                        Text(
+                          count,
+                          style: context.text.caption.copyWith(
+                            color: on.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.s3),
+                    Text(
+                      fmt.time(next.time),
+                      style: context.text.display.copyWith(
+                        color: on,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1,
+                        fontSize: 44,
+                      ),
+                      textDirection: TextDirection.ltr,
+                    ),
+                    const SizedBox(height: Space.s1),
+                    Text(
+                      '${context.loc(next.drug.name)} ${isolateLtr(next.drug.strength)}',
+                      style: context.text.h3.copyWith(color: on),
+                    ),
+                    Text(
+                      '${context.loc(next.drug.form)} · ${context.loc(next.drug.instructions)}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall.copyWith(
+                        color: on.withValues(alpha: 0.82),
                       ),
                     ),
-                  ),
-                ),
-                OutlinedButton(
-                  onPressed: onLater,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: on,
-                    side: BorderSide(color: on.withValues(alpha: 0.6)),
-                    minimumSize: const Size(0, ControlHeights.lg),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(Radii.lg),
+                    const SizedBox(height: Space.s5),
+                    Row(
+                      children: [
+                        Flexible(
+                          flex: 3,
+                          child: SizedBox(
+                            height: ControlHeights.lg,
+                            child: FilledButton(
+                              onPressed: next.tomorrow
+                                  ? null
+                                  : () => onTake(next),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: start,
+                                elevation: 0,
+                                padding: const EdgeInsetsDirectional.symmetric(
+                                  horizontal: Space.s4,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                textStyle: context.text.button,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  AppIcon(
+                                    'check',
+                                    size: IconSizes.sm,
+                                    color: start,
+                                  ),
+                                  const SizedBox(width: Space.s2),
+                                  Flexible(
+                                    child: Text(
+                                      context.t('home.tookIt'),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: Space.s2),
+                        Flexible(
+                          flex: 2,
+                          child: SizedBox(
+                            height: ControlHeights.lg,
+                            child: OutlinedButton(
+                              onPressed: onLater,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: on,
+                                side: BorderSide(
+                                  color: on.withValues(alpha: 0.45),
+                                ),
+                                padding: const EdgeInsetsDirectional.symmetric(
+                                  horizontal: Space.s3,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                textStyle: context.text.button.copyWith(
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                              child: Text(
+                                context.t('home.remindLater'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    textStyle: context.text.button,
-                  ),
-                  child: Text(context.t('home.remindLater')),
+                  ],
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );

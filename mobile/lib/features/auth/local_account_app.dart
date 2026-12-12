@@ -680,18 +680,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       return MedScaffold(
         extendBody: false,
         extendBodyBehindAppBar: false,
-        body: SafeArea(
-          child: _pageList(
-            key: ValueKey((_showRoles, _role)),
-            children: [
-              _appearanceToolbar(context),
-              const SizedBox(height: 22),
-              if (_showRoles || _role != null)
-                ..._registration(context)
-              else
-                _welcome(context),
-            ],
-          ),
+        body: KeyedSubtree(
+          key: ValueKey((_showRoles, _role)),
+          child: _authRoot(context),
         ),
       );
     }
@@ -1538,133 +1529,410 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     ),
   );
 
-  Widget _welcome(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const SizedBox(height: 22),
-      DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF329B99), Color(0xFF006A6C), Color(0xFF123B4A)],
+  Widget _welcome(BuildContext context, {bool compact = false}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!compact) ...[
+          const SizedBox(height: 6),
+          _brandHero(context),
+          const SizedBox(height: 18),
+        ],
+        SizedBox(
+          height: 54,
+          child: MedPrimaryButton(
+            icon: Icons.login_rounded,
+            onPressed: () =>
+                _openPage(context, _t('Sign in', 'ورود'), _signInPage),
+            label: _t('Sign in', 'ورود'),
           ),
-          border: Border.all(color: Colors.white54),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x33123B4A),
-              blurRadius: 24,
-              offset: Offset(0, 12),
+        ),
+        const SizedBox(height: 10),
+        MedSecondaryButton(
+          fullWidth: true,
+          onPressed: () => setState(() => _showRoles = true),
+          icon: Icons.person_add_alt_1_outlined,
+          label: _t('Create local profile', 'ساخت پروفایل روی گوشی'),
+        ),
+      ],
+    );
+  }
+
+  Widget _brandHero(BuildContext context) {
+    final colors = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final top = dark
+        ? const Color(0xFF126E5D)
+        : Color.lerp(colors.primary, Colors.white, 0.10)!;
+    final deep = dark
+        ? const Color(0xFF06342C)
+        : Color.lerp(colors.primary, const Color(0xFF022E27), 0.62)!;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [top, deep],
+        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+        boxShadow: [
+          BoxShadow(
+            color: deep.withValues(alpha: 0.30),
+            blurRadius: 30,
+            spreadRadius: -10,
+            offset: const Offset(0, 16),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: Stack(
+          children: [
+            PositionedDirectional(
+              top: -64,
+              end: -42,
+              child: Container(
+                width: 190,
+                height: 190,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.06),
+                ),
+              ),
+            ),
+            PositionedDirectional(
+              bottom: -58,
+              start: -30,
+              child: Container(
+                width: 140,
+                height: 140,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.10),
+                    width: 18,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(22, 24, 22, 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.22),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.monitor_heart_rounded,
+                          size: 23,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          _t('Medical', 'پزشکی'),
+                          style: TextStyle(
+                            fontFamily: supplied.MedSmarterTheme.fontFamily,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.4,
+                            color: Colors.white.withValues(alpha: 0.92),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 26),
+                  GestureDetector(
+                    excludeFromSemantics: true,
+                    onTap: () => _tapBrand(context),
+                    child: Text(
+                      'med smarter',
+                      textDirection: TextDirection.ltr,
+                      style: context.text.display.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.8,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 320),
+                    child: Text(
+                      _t(
+                        'Medication reminders and care-team follow-up',
+                        'یادآوری مصرف دارو و ارتباط با تیم درمان',
+                      ),
+                      style: context.text.bodySmall.copyWith(
+                        color: Colors.white.withValues(alpha: 0.86),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  Container(
+                    height: 1,
+                    color: Colors.white.withValues(alpha: 0.16),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.verified_user_outlined,
+                        size: 17,
+                        color: Colors.white.withValues(alpha: 0.82),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _t(
+                            'Patient · Physician · Pharmacist · Industry',
+                            'بیمار · پزشک · داروساز · صنعت',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.caption.copyWith(
+                            color: Colors.white.withValues(alpha: 0.82),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+      ),
+    );
+  }
+
+  Widget _signInPage(BuildContext context) {
+    final colors = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(20, 22, 20, 22),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: colors.border),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0B3D2F).withValues(alpha: 0.06),
+                blurRadius: 24,
+                spreadRadius: -8,
+                offset: const Offset(0, 12),
+              ),
+            ],
+          ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(
-                Icons.monitor_heart_rounded,
-                size: 60,
-                color: Colors.white,
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.lock_person_outlined,
+                      size: 21,
+                      color: colors.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _t('Sign in', 'ورود به حساب'),
+                          style: context.text.h2,
+                        ),
+                        Text(
+                          _t(
+                            'Account sign-in requires a connection.',
+                            'برای ورود به حساب، اتصال سرویس لازم است.',
+                          ),
+                          style: context.text.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
-              GestureDetector(
-                excludeFromSemantics: true,
-                onTap: () => _tapBrand(context),
-                child: Text(
-                  'med smarter',
-                  textDirection: TextDirection.ltr,
-                  style: context.text.display.copyWith(color: Colors.white),
-                  textAlign: TextAlign.center,
+              const SizedBox(height: 20),
+              TextField(
+                enabled: false,
+                decoration: InputDecoration(
+                  labelText: _t('Mobile number', 'شمارهٔ موبایل'),
+                  prefixIcon: const Icon(Icons.phone_android),
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                _t(
-                  'Medication reminders and care-team follow-up',
-                  'یادآوری مصرف دارو و ارتباط با تیم درمان',
+              const SizedBox(height: 12),
+              TextField(
+                enabled: false,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: _t('Password', 'رمز عبور'),
+                  prefixIcon: const Icon(Icons.lock_outline),
                 ),
-                style: context.text.bodySmall.copyWith(color: Colors.white),
-                textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 18),
-              const Icon(
-                Icons.medical_services_outlined,
-                size: 36,
-                color: Color(0xFFA9E9E4),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: null,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 50),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                icon: const Icon(Icons.login_rounded, size: 19),
+                label: Text(_t('Sign in', 'ورود')),
               ),
             ],
           ),
         ),
-      ),
-      const SizedBox(height: 24),
-      MedPrimaryButton(
-        icon: Icons.login_rounded,
-        onPressed: () => _openPage(context, _t('Sign in', 'ورود'), _signInPage),
-        label: _t('Sign in', 'ورود'),
-      ),
-      const SizedBox(height: 10),
-      MedSecondaryButton(
-        fullWidth: true,
-        onPressed: () => setState(() => _showRoles = true),
-        icon: Icons.person_add_alt_1_outlined,
-        label: _t('Create local profile', 'ساخت پروفایل روی گوشی'),
-      ),
-    ],
-  );
+        const SizedBox(height: 6),
+        TextButton(
+          onPressed: () {
+            setState(() => _showRoles = true);
+            Navigator.of(context).pop();
+          },
+          child: Text(_t('Create local profile', 'ساخت پروفایل روی گوشی')),
+        ),
+      ],
+    );
+  }
 
-  Widget _signInPage(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const SizedBox(height: 20),
-      Text(
-        _t('Sign in to med smarter', 'ورود به med smarter'),
-        style: context.text.h1,
-        textAlign: TextAlign.center,
-      ),
-      const SizedBox(height: 10),
-      Text(
-        _t(
-          'Account sign-in requires a connection.',
-          'برای ورود به حساب، اتصال سرویس لازم است.',
+  Widget _authRoot(BuildContext context) {
+    final registering = _showRoles || _role != null;
+    final content = <Widget>[
+      _appearanceToolbar(context),
+      const SizedBox(height: 18),
+      if (registering) ..._registration(context) else _welcome(context),
+    ];
+    final intro = _authIntro(context);
+    return SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 980),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              if (box.maxWidth < 820) {
+                return LayoutBuilder(
+                  builder: (context, viewport) => SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: (viewport.maxHeight - 56).clamp(0, 9999),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: content,
+                      ),
+                    ),
+                  ),
+                );
+              }
+              return Center(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      flex: 9,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(20, 20, 8, 24),
+                        child: intro,
+                      ),
+                    ),
+                    Expanded(
+                      flex: 11,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(8, 0, 20, 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _appearanceToolbar(context),
+                            const SizedBox(height: 18),
+                            if (registering)
+                              ..._registration(context)
+                            else
+                              _welcome(context, compact: true),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
-        textAlign: TextAlign.center,
-        style: context.text.body,
       ),
-      const SizedBox(height: 24),
-      TextField(
-        enabled: false,
-        decoration: InputDecoration(
-          labelText: _t('Mobile number', 'شمارهٔ موبایل'),
-          prefixIcon: const Icon(Icons.phone_android),
+    );
+  }
+
+  Widget _authIntro(BuildContext context) {
+    final colors = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _brandHero(context),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            color: colors.primaryContainer.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: colors.border),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.shield_outlined, size: 19, color: colors.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _t(
+                    'Your local profile stays on this device.',
+                    'پروفایل محلی روی همین گوشی ذخیره می‌شود.',
+                  ),
+                  style: context.text.bodySmall,
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-      const SizedBox(height: 12),
-      TextField(
-        enabled: false,
-        obscureText: true,
-        decoration: InputDecoration(
-          labelText: _t('Password', 'رمز عبور'),
-          prefixIcon: const Icon(Icons.lock_outline),
-        ),
-      ),
-      const SizedBox(height: 28),
-      FilledButton.icon(
-        onPressed: null,
-        icon: const Icon(Icons.login_rounded),
-        label: Text(_t('Sign in', 'ورود')),
-      ),
-      const SizedBox(height: 8),
-      TextButton(
-        onPressed: () {
-          setState(() => _showRoles = true);
-          Navigator.of(context).pop();
-        },
-        child: Text(_t('Create local profile', 'ساخت پروفایل روی گوشی')),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 
   Widget _assistant(BuildContext context) {
     if (widget.controller != null) {
@@ -2477,12 +2745,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     final colors = context.colors;
     Widget group(List<Widget> children) => DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(22),
+        color: colors.surface.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: colors.border),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 3),
         child: Row(
           textDirection: TextDirection.ltr,
           mainAxisSize: MainAxisSize.min,
@@ -2495,10 +2763,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         backgroundColor: _english == english ? colors.primary : null,
         foregroundColor: _english == english
             ? colors.onPrimary
-            : colors.textPrimary,
-        minimumSize: const Size(57, 44),
+            : colors.textSecondary,
+        minimumSize: const Size(57, 40),
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        textStyle: context.text.button.copyWith(fontSize: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+        textStyle: context.text.button.copyWith(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
       ),
       onPressed: () {
         _language(english);
@@ -2510,12 +2782,15 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       tooltip: label,
       isSelected: _dark == dark,
       style: IconButton.styleFrom(
-        backgroundColor: _dark == dark ? colors.primaryContainer : null,
+        minimumSize: const Size(40, 40),
+        padding: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+        backgroundColor: _dark == dark ? colors.primary : null,
         foregroundColor: _dark == dark
-            ? colors.onPrimaryContainer
+            ? colors.onPrimary
             : colors.textSecondary,
       ),
-      icon: Icon(icon),
+      icon: Icon(icon, size: 19),
       onPressed: () {
         if (_dark == dark) return;
         setState(() => _dark = dark);
@@ -2527,21 +2802,21 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       textDirection: TextDirection.ltr,
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 6,
+      spacing: 8,
       runSpacing: 8,
       children: [
-        group([language(false, 'فارسی'), language(true, 'EN')]),
-        if (MediaQuery.sizeOf(context).width >= 340 &&
-            MediaQuery.textScalerOf(context).scale(16) <= 25.6)
-          SizedBox(
-            width: 1,
-            height: 31,
-            child: ColoredBox(color: colors.border),
-          ),
-        group([
-          brightness(false, Icons.light_mode_outlined, _t('Light', 'روشن')),
-          brightness(true, Icons.dark_mode_outlined, _t('Dark', 'تیره')),
-        ]),
+        Row(
+          textDirection: TextDirection.ltr,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            group([language(false, 'فارسی'), language(true, 'EN')]),
+            const SizedBox(width: 8),
+            group([
+              brightness(false, Icons.light_mode_outlined, _t('Light', 'روشن')),
+              brightness(true, Icons.dark_mode_outlined, _t('Dark', 'تیره')),
+            ]),
+          ],
+        ),
       ],
     );
   }
@@ -2658,33 +2933,100 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   Widget _roleChoice(BuildContext context, _Role role) {
     final selected = _selectedRegistrationRole == role;
     final colors = context.colors;
-    return GlassCard(
-      color: selected ? colors.primaryContainer : colors.surface,
-      margin: const EdgeInsets.only(bottom: 7),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(13),
-        side: BorderSide(color: selected ? colors.accent : colors.border),
-      ),
-      child: ListTile(
-        selected: selected,
-        leading: CircleAvatar(
-          radius: 18,
-          backgroundColor: colors.accentContainer,
-          foregroundColor: colors.onPrimaryContainer,
-          child: Icon(_roleIcon(role), size: 20),
-        ),
-        title: Text(
-          role == _Role.industry
-              ? _t('Industry', 'صنعت')
-              : _t(role.en, role.fa),
-          style: context.text.label,
-        ),
-        trailing: Icon(
-          selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-          color: colors.accent,
-          size: 19,
-        ),
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
         onTap: () => setState(() => _selectedRegistrationRole = role),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 12, 14),
+          decoration: BoxDecoration(
+            color: selected
+                ? colors.primaryContainer.withValues(alpha: 0.75)
+                : colors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? colors.primary : colors.border,
+              width: selected ? 1.6 : 1,
+            ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: colors.primary.withValues(alpha: 0.10),
+                      blurRadius: 16,
+                      spreadRadius: -6,
+                      offset: const Offset(0, 8),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? colors.primary
+                          : colors.primaryContainer.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      _roleIcon(role),
+                      size: 20,
+                      color: selected ? colors.onPrimary : colors.primary,
+                    ),
+                  ),
+                  if (selected)
+                    PositionedDirectional(
+                      bottom: -4,
+                      start: -4,
+                      child: Container(
+                        width: 16,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          color: colors.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: colors.surface, width: 2),
+                        ),
+                        child: Icon(
+                          Icons.check_rounded,
+                          size: 9,
+                          color: colors.onPrimary,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      role == _Role.industry
+                          ? _t('Industry', 'صنعت')
+                          : _t(role.en, role.fa),
+                      style: context.text.label.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      _t(role.checkEn, role.checkFa),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.caption,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -2696,128 +3038,290 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     _Role.industry,
   ];
 
-  List<Widget> _registration(BuildContext context) => [
-    Text(
-      _role == null
-          ? _t('Choose your account type', 'نوع حساب خود را انتخاب کنید')
-          : _t('Create your profile', 'ساخت پروفایل'),
-      style: context.text.h1,
-    ),
-    const SizedBox(height: 16),
-    if (_role == null) ...[
-      for (final choice in _publicRegistrationChoices)
-        _roleChoice(context, choice),
-      const SizedBox(height: 12),
-      FilledButton.icon(
-        onPressed: _selectedRegistrationRole == null
-            ? null
-            : () => setState(() => _role = _selectedRegistrationRole),
-        icon: const Icon(Icons.arrow_forward_rounded),
-        label: Text(_t('Continue', 'ادامه')),
-      ),
-    ] else
-      Form(
-        key: _form,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(_t(_role!.en, _role!.fa), style: context.text.h3),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _nameField,
-              maxLength: 80,
-              decoration: InputDecoration(
-                labelText: _t('Display name', 'نام نمایشی'),
-              ),
-              validator: (value) => (value ?? '').trim().isEmpty
-                  ? _t('Enter a name', 'نام را وارد کن')
-                  : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _testIdField,
-              decoration: InputDecoration(
-                labelText: _t('Test identity code', 'شناسهٔ آزمایشی هویت'),
-                helperText: _t('Use TEST-01', 'از TEST-01 استفاده کن'),
-              ),
-              validator: (value) => value?.trim().toUpperCase() == 'TEST-01'
-                  ? null
-                  : _t('Enter TEST-01', 'TEST-01 را وارد کن'),
-            ),
-            if (_role != _Role.patient) ...[
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _affiliationField,
-                maxLength: 100,
-                decoration: InputDecoration(labelText: _affiliationLabel),
-                validator: (value) => (value ?? '').trim().isEmpty
-                    ? _t('Fill in this field', 'این بخش را تکمیل کن')
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _roleCodeField,
-                decoration: InputDecoration(
-                  labelText: _roleIdentifierLabel,
-                  helperText: _t('Use TEST-02', 'از TEST-02 استفاده کن'),
-                ),
-                validator: (value) => value?.trim().toUpperCase() == 'TEST-02'
-                    ? null
-                    : _t('Enter TEST-02', 'TEST-02 را وارد کن'),
-              ),
-            ],
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: _saving
-                  ? null
-                  : () async {
-                      if (!_form.currentState!.validate()) return;
-                      final name = _nameField.text.trim();
-                      final role = _role!;
-                      setState(() => _saving = true);
-                      try {
-                        final affiliation = role == _Role.patient
-                            ? ''
-                            : _affiliationField.text.trim();
-                        final saved = await _saveProfile(
-                          name,
-                          role,
-                          affiliation: affiliation,
-                        );
-                        if (!context.mounted) return;
-                        if (!saved) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                _t(
-                                  'Could not save profile',
-                                  'ذخیرهٔ پروفایل انجام نشد',
-                                ),
-                              ),
-                            ),
-                          );
-                          return;
-                        }
-                        _testIdField.clear();
-                        _roleCodeField.clear();
-                        setState(() {
-                          _name = name;
-                          _affiliation = affiliation;
-                        });
-                      } finally {
-                        if (mounted) setState(() => _saving = false);
-                      }
-                    },
-              child: Text(_t('Create profile', 'ساخت پروفایل')),
-            ),
-            TextButton(
-              onPressed: _saving ? null : () => setState(() => _role = null),
-              child: Text(_t('Change selection', 'تغییر انتخاب')),
-            ),
-          ],
+  Widget _stepLabel(BuildContext context, String number, String label) => Row(
+    children: [
+      Container(
+        width: 22,
+        height: 22,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: context.colors.primary,
+          borderRadius: BorderRadius.circular(7),
+        ),
+        child: Text(
+          number,
+          style: context.text.caption.copyWith(
+            color: context.colors.onPrimary,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
-  ];
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          label,
+          style: context.text.caption.copyWith(
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.2,
+          ),
+        ),
+      ),
+    ],
+  );
+
+  List<Widget> _registration(BuildContext context) {
+    final colors = context.colors;
+    return [
+      if (_role == null) ...[
+        Text(
+          _t('Choose your account type', 'نوع حساب خود را انتخاب کنید'),
+          style: context.text.h2,
+        ),
+        const SizedBox(height: 6),
+        _stepLabel(context, '۱', _t('Account type', 'نوع حساب')),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, box) {
+            final wide = box.maxWidth >= 540;
+            if (!wide) {
+              return Column(
+                children: [
+                  for (final choice in _publicRegistrationChoices)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _roleChoice(context, choice),
+                    ),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                for (var i = 0; i < _publicRegistrationChoices.length; i += 2)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: _roleChoice(
+                            context,
+                            _publicRegistrationChoices[i],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: i + 1 < _publicRegistrationChoices.length
+                              ? _roleChoice(
+                                  context,
+                                  _publicRegistrationChoices[i + 1],
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 50,
+          child: FilledButton.icon(
+            onPressed: _selectedRegistrationRole == null
+                ? null
+                : () => setState(() => _role = _selectedRegistrationRole),
+            style: FilledButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+            label: Text(_t('Continue', 'ادامه')),
+          ),
+        ),
+      ] else
+        Form(
+          key: _form,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      _roleIcon(_role!),
+                      size: 20,
+                      color: colors.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _t('Create your profile', 'ساخت پروفایل'),
+                          style: context.text.h2,
+                        ),
+                        Text(
+                          _role == _Role.industry
+                              ? _t('Industry', 'صنعت')
+                              : _t(_role!.en, _role!.fa),
+                          style: context.text.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: colors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextFormField(
+                      controller: _nameField,
+                      maxLength: 80,
+                      decoration: InputDecoration(
+                        labelText: _t('Display name', 'نام نمایشی'),
+                        prefixIcon: const Icon(Icons.badge_outlined, size: 20),
+                      ),
+                      validator: (value) => (value ?? '').trim().isEmpty
+                          ? _t('Enter a name', 'نام را وارد کن')
+                          : null,
+                    ),
+                    const SizedBox(height: 4),
+                    TextFormField(
+                      controller: _testIdField,
+                      decoration: InputDecoration(
+                        labelText: _t(
+                          'Test identity code',
+                          'شناسهٔ آزمایشی هویت',
+                        ),
+                        helperText: _t('Use TEST-01', 'از TEST-01 استفاده کن'),
+                        prefixIcon: const Icon(
+                          Icons.fingerprint_rounded,
+                          size: 20,
+                        ),
+                      ),
+                      validator: (value) =>
+                          value?.trim().toUpperCase() == 'TEST-01'
+                          ? null
+                          : _t('Enter TEST-01', 'TEST-01 را وارد کن'),
+                    ),
+                    if (_role != _Role.patient) ...[
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _affiliationField,
+                        maxLength: 100,
+                        decoration: InputDecoration(
+                          labelText: _affiliationLabel,
+                          prefixIcon: const Icon(
+                            Icons.apartment_rounded,
+                            size: 20,
+                          ),
+                        ),
+                        validator: (value) => (value ?? '').trim().isEmpty
+                            ? _t('Fill in this field', 'این بخش را تکمیل کن')
+                            : null,
+                      ),
+                      const SizedBox(height: 4),
+                      TextFormField(
+                        controller: _roleCodeField,
+                        decoration: InputDecoration(
+                          labelText: _roleIdentifierLabel,
+                          helperText: _t(
+                            'Use TEST-02',
+                            'از TEST-02 استفاده کن',
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.verified_outlined,
+                            size: 20,
+                          ),
+                        ),
+                        validator: (value) =>
+                            value?.trim().toUpperCase() == 'TEST-02'
+                            ? null
+                            : _t('Enter TEST-02', 'TEST-02 را وارد کن'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 50,
+                child: FilledButton(
+                  onPressed: _saving
+                      ? null
+                      : () async {
+                          if (!_form.currentState!.validate()) return;
+                          final name = _nameField.text.trim();
+                          final role = _role!;
+                          setState(() => _saving = true);
+                          try {
+                            final affiliation = role == _Role.patient
+                                ? ''
+                                : _affiliationField.text.trim();
+                            final saved = await _saveProfile(
+                              name,
+                              role,
+                              affiliation: affiliation,
+                            );
+                            if (!context.mounted) return;
+                            if (!saved) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    _t(
+                                      'Could not save profile',
+                                      'ذخیرهٔ پروفایل انجام نشد',
+                                    ),
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+                            _testIdField.clear();
+                            _roleCodeField.clear();
+                            setState(() {
+                              _name = name;
+                              _affiliation = affiliation;
+                            });
+                          } finally {
+                            if (mounted) setState(() => _saving = false);
+                          }
+                        },
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(_t('Create profile', 'ساخت پروفایل')),
+                ),
+              ),
+              TextButton(
+                onPressed: _saving ? null : () => setState(() => _role = null),
+                child: Text(_t('Change selection', 'تغییر انتخاب')),
+              ),
+            ],
+          ),
+        ),
+    ];
+  }
 }
 
 Widget _glassDialog(Widget child) => BackdropFilter(

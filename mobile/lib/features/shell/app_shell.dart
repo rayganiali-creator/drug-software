@@ -72,28 +72,32 @@ class _BottomBar extends StatelessWidget {
       key: const Key('bottom-bar'),
       container: true,
       label: context.t('nav.primary'),
-      child: Container(
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(color: c.border),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.16),
-              blurRadius: 10,
-              spreadRadius: -4,
-              offset: const Offset(0, -2),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 10),
+          child: Container(
+            decoration: BoxDecoration(
+              color: c.surface.withValues(alpha: 0.88),
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.70),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF0B3D2F).withValues(alpha: 0.12),
+                  blurRadius: 22,
+                  spreadRadius: -6,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: SafeArea(
-          top: false,
-          // Labels are tiny and the bar is fixed-height: cap text scaling here only.
-          child: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 2.0,
-            child: SizedBox(
-              height: navHeight,
-              child: Row(
+            // Labels are tiny and the bar is fixed-height: cap text scaling here only.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 2.0,
+              child: SizedBox(
+                height: navHeight,
+                child: Row(
                 children: [
                   for (var i = 0; i < _dests.length; i++)
                     Expanded(
@@ -171,7 +175,8 @@ class _BottomBar extends StatelessWidget {
                         ),
                       ),
                     ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

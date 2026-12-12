@@ -504,8 +504,8 @@ ThemeData buildTheme(
       shadowColor: scheme.shadow.withValues(alpha: isDark ? 0.38 : 0.13),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: c.border.withValues(alpha: 0.65)),
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: c.border.withValues(alpha: 0.8)),
       ),
     ),
     dialogTheme: DialogThemeData(
@@ -519,7 +519,7 @@ ThemeData buildTheme(
       titleTextStyle: t(TypeScale.h3),
       contentTextStyle: t(TypeScale.bodySmall),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(24),
         side: BorderSide(
           color: Colors.white.withValues(alpha: isDark ? .18 : .70),
         ),
@@ -546,7 +546,7 @@ ThemeData buildTheme(
             section == null && androidAppearance && palette == AppPalette.sage
             ? const Color(0xFFB4432E)
             : null,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         side: BorderSide(color: c.onPrimary.withValues(alpha: 0.14)),
       ).merge(tactileControlStyle(scheme)),
     ),
@@ -584,7 +584,7 @@ ThemeData buildTheme(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     chipTheme: ChipThemeData(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       side: BorderSide(color: c.border),
       selectedColor: c.primaryContainer,
       showCheckmark: true,
@@ -600,13 +600,13 @@ ThemeData buildTheme(
       contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 16),
       filled: true,
       fillColor: c.surface,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: c.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: c.focusRing, width: 1.5),
       ),
     ),

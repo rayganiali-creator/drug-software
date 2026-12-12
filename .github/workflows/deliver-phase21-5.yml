@@ -47,14 +47,14 @@ jobs:
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           flutter build apk --release --target-platform android-arm,android-arm64
           mkdir -p "${RUNNER_TEMP}/ui-apk"
-          cp build/app/outputs/flutter-apk/app-release.apk "${RUNNER_TEMP}/ui-apk/med-smarter-0.5.0.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "${RUNNER_TEMP}/ui-apk/med-smarter-0.6.0.apk"
           cd "${RUNNER_TEMP}/ui-apk"
           printf '%s\n' "${GITHUB_SHA}" > commit.txt
-          sha256sum med-smarter-0.5.0.apk > SHA256SUMS
+          sha256sum med-smarter-0.6.0.apk > SHA256SUMS
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MedSmarter-0.5.0-release-${{ github.sha }}
+          name: MedSmarter-0.6.0-release-${{ github.sha }}
           path: ${{ runner.temp }}/ui-apk
           retention-days: 30
 
@@ -62,17 +62,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="ui-preview-0.5.0"
+          tag="ui-preview-0.6.0"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" \
-              "$RUNNER_TEMP/ui-apk/med-smarter-0.5.0.apk" \
+              "$RUNNER_TEMP/ui-apk/med-smarter-0.6.0.apk" \
               "$RUNNER_TEMP/ui-apk/SHA256SUMS" \
               --clobber
           else
             gh release create "$tag" \
-              "$RUNNER_TEMP/ui-apk/med-smarter-0.5.0.apk" \
+              "$RUNNER_TEMP/ui-apk/med-smarter-0.6.0.apk" \
               "$RUNNER_TEMP/ui-apk/SHA256SUMS" \
               --target "$GITHUB_SHA" \
-              --title "med smarter 0.5.0" \
-              --notes "Release build of med smarter with 3D, pressable surfaces, soft neon accents and a dim modern dark canvas on every screen. Built from commit ${GITHUB_SHA}."
+              --title "med smarter 0.6.0" \
+              --notes "Release build of med smarter with redesigned home screen and a new premium medical login and account-creation flow. Built from commit ${GITHUB_SHA}."
           fi
