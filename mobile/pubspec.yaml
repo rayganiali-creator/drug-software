@@ -27,6 +27,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/shared/
+    - assets/chat_wallpapers/
   fonts:
     - family: Vazirmatn
       fonts:

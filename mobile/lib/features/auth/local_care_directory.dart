@@ -1,5 +1,3 @@
-import '../../components/glass_surface.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,16 +46,28 @@ enum _Wallpaper {
   dots,
   grid,
   waves,
-  plain;
+  plain,
+  nightCoast,
+  nightWindow,
+  mintGlass,
+  ivoryLeaves,
+  iceFold,
+  lilacMoon,
+  pinePebbles,
+  charcoalLeaves,
+  navyFold,
+  plumCrescent;
 
-  String label(bool english) => switch (this) {
-    role => english ? 'Conversation icons' : 'آیکن‌های گفت‌وگو',
-    soft => english ? 'Soft pattern' : 'طرح کم‌رنگ',
-    dots => english ? 'Fine dots' : 'نقطه‌های ریز',
-    grid => english ? 'Diagonal grid' : 'شبکهٔ مورب',
-    waves => english ? 'Soft waves' : 'موج‌های ملایم',
-    plain => english ? 'Solid color' : 'رنگ یکدست',
-  };
+  String get asset => 'assets/chat_wallpapers/${index + 1}.webp';
+
+  String label(bool english) {
+    final number = index + 1;
+    if (english) return '$number';
+    return '$number'
+        .split('')
+        .map((digit) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(digit)])
+        .join();
+  }
 }
 
 class _RoleAvatar extends StatelessWidget {
@@ -68,14 +78,14 @@ class _RoleAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = Color.lerp(category.tint, scheme.onSurface, 0.28)!;
-    return CircleAvatar(
-      backgroundColor: Color.alphaBlend(
-        category.tint.withValues(alpha: 0.14),
-        scheme.surface,
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        shape: BoxShape.circle,
       ),
-      foregroundColor: accent,
-      child: Icon(category.icon, size: 20),
+      child: Icon(category.icon, size: 22, color: scheme.onPrimaryContainer),
     );
   }
 }
@@ -107,70 +117,89 @@ class LocalCareDirectory extends StatelessWidget {
   String _t(String en, String fa) => english ? en : fa;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        children: [
-          GlassSurface(
-            radius: 34,
-            color: Theme.of(context).colorScheme.primaryContainer,
-            padding: const EdgeInsets.all(20),
-            margin: const EdgeInsets.only(bottom: 14),
-            child: Row(
-              children: [
-                const Icon(Icons.forum_outlined, size: 28),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    _t('Conversations', 'گفت‌وگو'),
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          for (final category in categories)
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final chevron = Directionality.of(context) == TextDirection.rtl
+        ? Icons.chevron_left_rounded
+        : Icons.chevron_right_rounded;
+    return Scaffold(
+      backgroundColor: colors.surface,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 12),
+          children: [
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: GlassSurface(
-                child: ListTile(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  tileColor: Colors.transparent,
-                  leading: _RoleAvatar(category),
-                  title: Text(category.label(english)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute(
-                      builder: (_) => LocalCareChat(
-                        category: category,
-                        english: english,
-                        prefs: prefs,
-                        drafts: drafts.putIfAbsent(category, () => []),
+              padding: const EdgeInsetsDirectional.fromSTEB(22, 20, 22, 18),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        _t('Conversations', 'گفت‌وگو'),
+                        style: theme.textTheme.headlineLarge,
                       ),
+                    ),
+                  ),
+                  Icon(Icons.forum_outlined, size: 26, color: colors.primary),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: colors.outlineVariant),
+            for (final category in categories)
+              ListTile(
+                minTileHeight: 72,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                leading: _RoleAvatar(category),
+                title: Text(
+                  category.label(english),
+                  style: theme.textTheme.titleMedium,
+                ),
+                trailing: Icon(
+                  chevron,
+                  size: 19,
+                  color: colors.onSurfaceVariant,
+                ),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => LocalCareChat(
+                      category: category,
+                      english: english,
+                      prefs: prefs,
+                      drafts: drafts.putIfAbsent(category, () => []),
                     ),
                   ),
                 ),
               ),
-            ),
-          if (openSupport case final open?)
-            ListTile(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+            if (openSupport case final open?) ...[
+              Divider(
+                height: 1,
+                indent: 20,
+                endIndent: 20,
+                color: colors.outlineVariant,
               ),
-              tileColor: Theme.of(context).colorScheme.surface
-                  .withValues(alpha: 0.86),
-              leading: const _RoleAvatar(CareDirectoryCategory.support),
-              title: Text(_t('Contact support', 'تماس با پشتیبانی')),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: open,
-            ),
-        ],
+              ListTile(
+                minTileHeight: 72,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                leading: const _RoleAvatar(CareDirectoryCategory.support),
+                title: Text(
+                  _t('Contact support', 'تماس با پشتیبانی'),
+                  style: theme.textTheme.titleMedium,
+                ),
+                trailing: Icon(
+                  chevron,
+                  size: 19,
+                  color: colors.onSurfaceVariant,
+                ),
+                onTap: open,
+              ),
+            ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class LocalCareChat extends StatefulWidget {
@@ -220,19 +249,91 @@ class _DirectoryListState extends State<LocalCareChat> {
       builder: (context) => SafeArea(
         child: ListView(
           shrinkWrap: true,
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           children: [
-            ListTile(title: Text(_t('Chat background', 'پس‌زمینهٔ گفت‌وگو'))),
-            for (final wallpaper in _Wallpaper.values)
-              ListTile(
-                leading: _WallpaperSwatch(widget.category, wallpaper),
-                title: Text(wallpaper.label(widget.english)),
-                trailing: wallpaper == _wallpaper
-                    ? const Icon(Icons.check_rounded)
-                    : null,
-                selected: wallpaper == _wallpaper,
-                onTap: () => Navigator.of(context).pop(wallpaper),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Text(
+                _t('Chat background', 'پس‌زمینهٔ گفت‌وگو'),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
+            ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final scheme = Theme.of(context).colorScheme;
+                final width = (constraints.maxWidth - 10) / 2;
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final wallpaper in _Wallpaper.values)
+                      SizedBox(
+                        width: width,
+                        child: Semantics(
+                          selected: wallpaper == _wallpaper,
+                          button: true,
+                          child: Material(
+                            color: scheme.surface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: BorderSide(
+                                color: wallpaper == _wallpaper
+                                    ? scheme.primary
+                                    : scheme.outlineVariant,
+                              ),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () => Navigator.of(context).pop(wallpaper),
+                              child: Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Stack(
+                                      children: [
+                                        SizedBox(
+                                          width: double.infinity,
+                                          child: _WallpaperSwatch(
+                                            widget.category,
+                                            wallpaper,
+                                          ),
+                                        ),
+                                        if (wallpaper == _wallpaper)
+                                          PositionedDirectional(
+                                            top: 4,
+                                            end: 4,
+                                            child: CircleAvatar(
+                                              radius: 11,
+                                              backgroundColor: scheme.primary,
+                                              foregroundColor: scheme.onPrimary,
+                                              child: const Icon(
+                                                Icons.check_rounded,
+                                                size: 15,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      wallpaper.label(widget.english),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelMedium,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -319,10 +420,18 @@ class _DirectoryListState extends State<LocalCareChat> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final document = _document;
+    final dark = colors.brightness == Brightness.dark;
+    final bubble = dark ? const Color(0xFF1D3E38) : const Color(0xFFDEF1E9);
+    final bubbleInk = dark ? const Color(0xFFE9F8F2) : const Color(0xFF17352F);
+    final bubbleMetadata = dark
+        ? const Color(0xFFB4D0C6)
+        : const Color(0xFF4A665D);
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 68,
+        toolbarHeight: 64,
         titleSpacing: 0,
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
         actions: [
           IconButton(
             tooltip: _t('Chat background', 'پس‌زمینهٔ گفت‌وگو'),
@@ -371,125 +480,154 @@ class _DirectoryListState extends State<LocalCareChat> {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: _wallpaperColor(colors, widget.category),
-              ),
-              child: CustomPaint(
-                painter: _ConversationPattern(
-                  widget.category,
-                  _wallpaper,
-                  colors,
+                image: DecorationImage(
+                  image: AssetImage(_wallpaper.asset),
+                  fit: BoxFit.cover,
+                  colorFilter: colors.brightness == Brightness.dark
+                      ? const ColorFilter.mode(
+                          Color(0x30000000),
+                          BlendMode.darken,
+                        )
+                      : null,
                 ),
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Material(
-                        color: colors.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(16),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 9,
+              ),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Material(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(10),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 9,
+                        ),
+                        child: Text(
+                          _t(
+                            'Offline · Drafts stay on this phone until the app closes.',
+                            'آفلاین · پیش‌نویس‌ها تا بستن برنامه روی همین گوشی می‌مانند.',
                           ),
-                          child: Text(
-                            _t(
-                              'Offline · Drafts stay on this phone until the app closes.',
-                              'آفلاین · پیش‌نویس‌ها تا بستن برنامه روی همین گوشی می‌مانند.',
-                            ),
-                            style: theme.textTheme.bodySmall,
-                            textAlign: TextAlign.center,
-                          ),
+                          style: theme.textTheme.bodySmall,
+                          textAlign: TextAlign.center,
                         ),
                       ),
                     ),
-                    Expanded(
-                      child: widget.drafts.isEmpty
-                          ? Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(20),
-                                child: Text(
-                                  _t(
-                                    'No connected contacts in this category.',
-                                    'هنوز مخاطبی در این بخش متصل نیست.',
+                  ),
+                  Expanded(
+                    child: widget.drafts.isEmpty
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Material(
+                                color: colors.surface,
+                                borderRadius: BorderRadius.circular(12),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Text(
+                                    _t(
+                                      'No connected contacts in this category.',
+                                      'هنوز مخاطبی در این بخش متصل نیست.',
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: colors.onSurface),
                                   ),
-                                  textAlign: TextAlign.center,
                                 ),
                               ),
-                            )
-                          : ListView.builder(
-                              reverse: true,
-                              padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
-                              itemCount: widget.drafts.length,
-                              itemBuilder: (context, index) {
-                                final draft = widget
-                                    .drafts[widget.drafts.length - index - 1];
-                                return Align(
+                            ),
+                          )
+                        : ListView.builder(
+                            reverse: true,
+                            padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+                            itemCount: widget.drafts.length,
+                            itemBuilder: (context, index) {
+                              final draft = widget
+                                  .drafts[widget.drafts.length - index - 1];
+                              return Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: FractionallySizedBox(
+                                  widthFactor: 0.80,
                                   alignment: AlignmentDirectional.centerEnd,
-                                  child: FractionallySizedBox(
-                                    widthFactor: 0.84,
+                                  child: Align(
                                     alignment: AlignmentDirectional.centerEnd,
-                                    child: Align(
-                                      alignment: AlignmentDirectional.centerEnd,
-                                      child: Container(
-                                        margin: const EdgeInsets.only(
-                                          bottom: 8,
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 9,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: colors.primaryContainer,
-                                          borderRadius:
-                                              const BorderRadiusDirectional.only(
-                                                topStart: Radius.circular(18),
-                                                topEnd: Radius.circular(18),
-                                                bottomStart: Radius.circular(
-                                                  18,
-                                                ),
-                                                bottomEnd: Radius.circular(5),
-                                              ),
-                                        ),
-                                        child: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            if (draft.document case final file?)
-                                              _DocumentLabel(file.name),
-                                            if (draft.text.isNotEmpty)
-                                              Text(
-                                                draft.text,
-                                                style: TextStyle(
-                                                  color:
-                                                      colors.onPrimaryContainer,
-                                                ),
-                                              ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              '${draft.createdAt.format(context)} · ${_t('Draft · not sent', 'پیش‌نویس · ارسال نشده')}',
-                                              style: theme.textTheme.labelSmall
-                                                  ?.copyWith(
-                                                    color: colors
-                                                        .onPrimaryContainer,
-                                                  ),
+                                    child: Container(
+                                      margin: const EdgeInsets.only(bottom: 8),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 9,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: bubble,
+                                        borderRadius:
+                                            const BorderRadiusDirectional.only(
+                                              topStart: Radius.circular(18),
+                                              topEnd: Radius.circular(18),
+                                              bottomStart: Radius.circular(18),
+                                              bottomEnd: Radius.circular(5),
                                             ),
-                                          ],
-                                        ),
+                                      ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          if (draft.document case final file?)
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                bottom: 6,
+                                              ),
+                                              child: DecoratedBox(
+                                                decoration: BoxDecoration(
+                                                  color: colors.surface
+                                                      .withValues(alpha: .72),
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                ),
+                                                child: Padding(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 10,
+                                                        vertical: 8,
+                                                      ),
+                                                  child: _DocumentLabel(
+                                                    file.name,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          if (draft.text.isNotEmpty)
+                                            Text(
+                                              draft.text,
+                                              style: TextStyle(
+                                                color: bubbleInk,
+                                              ),
+                                            ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            '${draft.createdAt.format(context)} · ${_t('Draft · not sent', 'پیش‌نویس · ارسال نشده')}',
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                                  color: bubbleMetadata,
+                                                ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
-                                );
-                              },
-                            ),
-                    ),
-                  ],
-                ),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
               ),
             ),
           ),
-          GlassSurface(
-            radius: 24,
-            margin: const EdgeInsets.fromLTRB(8, 4, 8, 6),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surface,
+              border: Border(top: BorderSide(color: colors.outlineVariant)),
+            ),
             child: SafeArea(
               top: false,
               minimum: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -513,7 +651,7 @@ class _DirectoryListState extends State<LocalCareChat> {
                       Expanded(
                         child: Material(
                           color: colors.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(24),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
@@ -561,7 +699,7 @@ class _DirectoryListState extends State<LocalCareChat> {
                             ? null
                             : _addDraft,
                         tooltip: _t('Keep draft', 'نگه‌داشتن پیش‌نویس'),
-                        icon: const Icon(Icons.arrow_upward_rounded),
+                        icon: const Icon(Icons.save_outlined),
                       ),
                     ],
                   ),
@@ -611,108 +749,14 @@ class _WallpaperSwatch extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       child: ColoredBox(
         color: _wallpaperColor(colors, category),
-        child: CustomPaint(
-          size: const Size(42, 36),
-          painter: _ConversationPattern(
-            category,
-            wallpaper,
-            colors,
-            preview: true,
-          ),
+        child: Image.asset(
+          wallpaper.asset,
+          fit: BoxFit.cover,
+          width: 120,
+          height: 62,
+          excludeFromSemantics: true,
         ),
       ),
     );
   }
-}
-
-class _ConversationPattern extends CustomPainter {
-  const _ConversationPattern(
-    this.category,
-    this.wallpaper,
-    this.colors, {
-    this.preview = false,
-  });
-
-  final CareDirectoryCategory category;
-  final _Wallpaper wallpaper;
-  final ColorScheme colors;
-  final bool preview;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (wallpaper == _Wallpaper.plain || size.isEmpty) return;
-    final dark = colors.brightness == Brightness.dark;
-    final tint = Color.lerp(category.tint, colors.onSurface, dark ? 0.3 : 0.1)!;
-    canvas.save();
-    canvas.clipRect(Offset.zero & size);
-    final scale = preview ? 0.58 : 1.0;
-    canvas.scale(scale);
-    final width = size.width / scale;
-    final height = size.height / scale;
-    final mark = Paint()
-      ..color = tint.withValues(alpha: dark ? 0.21 : 0.19)
-      ..strokeWidth = 1;
-    switch (wallpaper) {
-      case _Wallpaper.role:
-      case _Wallpaper.soft:
-        _paintIcons(canvas, Size(width, height), tint);
-      case _Wallpaper.dots:
-        for (double y = 7; y < height; y += 18) {
-          for (double x = 7; x < width; x += 18) {
-            canvas.drawCircle(Offset(x, y), 1.2, mark);
-          }
-        }
-      case _Wallpaper.grid:
-        for (double x = -height; x < width + height; x += 30) {
-          canvas.drawLine(Offset(x, 0), Offset(x + height, height), mark);
-          canvas.drawLine(Offset(x, 0), Offset(x - height, height), mark);
-        }
-      case _Wallpaper.waves:
-        final path = Path();
-        for (double y = 14; y < height + 12; y += 26) {
-          path.moveTo(0, y);
-          for (double x = 0; x < width; x += 64) {
-            path.cubicTo(x + 16, y - 12, x + 48, y + 12, x + 64, y);
-          }
-        }
-        canvas.drawPath(path, mark..style = PaintingStyle.stroke);
-      case _Wallpaper.plain:
-        break;
-    }
-    canvas.restore();
-  }
-
-  void _paintIcons(Canvas canvas, Size size, Color tint) {
-    final icon = category.icon;
-    final glyph = TextPainter(
-      text: TextSpan(
-        text: String.fromCharCode(icon.codePoint),
-        style: TextStyle(
-          fontFamily: icon.fontFamily,
-          package: icon.fontPackage,
-          fontSize: 17,
-          color: tint.withValues(
-            alpha: wallpaper == _Wallpaper.soft ? 0.12 : 0.24,
-          ),
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    final dot = Paint()..color = tint.withValues(alpha: 0.12);
-    for (double y = 9; y < size.height; y += 54) {
-      final stagger = ((y - 9) ~/ 54).isOdd ? 28.0 : 0.0;
-      for (double x = 11 + stagger; x < size.width; x += 56) {
-        glyph.paint(canvas, Offset(x, y));
-        canvas.drawCircle(Offset(x + 30, y + 23), 1.1, dot);
-      }
-    }
-    glyph.dispose();
-  }
-
-  @override
-  bool shouldRepaint(_ConversationPattern oldDelegate) =>
-      category != oldDelegate.category ||
-      wallpaper != oldDelegate.wallpaper ||
-      preview != oldDelegate.preview ||
-      colors != oldDelegate.colors;
 }

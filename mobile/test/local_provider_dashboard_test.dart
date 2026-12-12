@@ -83,7 +83,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('پس‌زمینهٔ گفت‌وگو'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('رنگ یکدست'));
+    await tester.tap(find.text('۶'));
     await tester.pumpAndSettle();
     expect(prefs.getString('chat.wallpaper.pharmacists'), 'plain');
     expect(prefs.getString('chat.wallpaper.support'), isNull);
@@ -94,9 +94,16 @@ void main() {
     expect(find.byTooltip('پیوست سند'), findsOneWidget);
     await tester.tap(find.byTooltip('پس‌زمینهٔ گفت‌وگو'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('موج‌های ملایم'));
+    await tester.tap(find.text('۵'));
     await tester.pumpAndSettle();
     expect(prefs.getString('chat.wallpaper.support'), 'waves');
+    await tester.tap(find.byTooltip('پس‌زمینهٔ گفت‌وگو'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('۱۶'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('۱۶'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('chat.wallpaper.support'), 'plumCrescent');
     expect(prefs.getString('chat.wallpaper.pharmacists'), 'plain');
   });
 }
