@@ -4,6 +4,77 @@ import 'package:medsmarter_mobile/features/auth/local_account_app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('Numbered palettes persist and pair with display mode', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'local.profile': '{"name":"Sara","role":"patient"}',
+      'local.english': true,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(LocalAccountApp(prefs: prefs));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('local-tab-4')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+
+    final chips = find.byType(ChoiceChip);
+    expect(chips, findsNWidgets(4));
+    final names = ['midnight', 'charcoal', 'honey', 'nude'];
+    for (var index = 0; index < names.length; index++) {
+      final label = find.descendant(
+        of: chips,
+        matching: find.text('${index + 1}'),
+      );
+      expect(label, findsOneWidget);
+      await tester.tap(chips.at(index));
+      await tester.pumpAndSettle();
+      expect(prefs.getString('local.palette'), names[index]);
+      expect(prefs.getBool('local.dark'), index < 2);
+    }
+
+    await tester.tap(find.byTooltip('Dark'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('local.palette'), 'charcoal');
+    expect(prefs.getBool('local.dark'), isTrue);
+  });
+
+  testWidgets('Profile removal requires a one-second hold and confirmation', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'local.profile': '{"name":"Sara","role":"patient"}',
+      'local.english': true,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(LocalAccountApp(prefs: prefs));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('local-tab-4')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+
+    final target = find.text('Remove local profile');
+    await tester.ensureVisible(target);
+    expect(find.text('Hold for 1 second'), findsOneWidget);
+    final shortHold = await tester.startGesture(tester.getCenter(target));
+    await tester.pump(const Duration(milliseconds: 999));
+    expect(find.byType(AlertDialog), findsNothing);
+    await shortHold.up();
+    await tester.pumpAndSettle();
+
+    final hold = await tester.startGesture(tester.getCenter(target));
+    await tester.pump(const Duration(seconds: 1));
+    await hold.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Remove local profile?'), findsOneWidget);
+    expect(prefs.getString('local.profile'), isNotNull);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(prefs.getString('local.profile'), isNotNull);
+  });
+
   for (final palette in ['teal', 'blue', 'sage', 'plum']) {
     for (final dark in [false, true]) {
       for (final english in [false, true]) {

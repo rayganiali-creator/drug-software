@@ -69,7 +69,42 @@ class AppText {
   TextStyle get button => _s(TypeScale.button);
 }
 
-enum AppPalette { teal, blue, sage, plum, mint }
+enum AppPalette {
+  teal,
+  blue,
+  sage,
+  plum,
+  mint,
+  midnight,
+  charcoal,
+  honey,
+  nude;
+
+  static const numbered = [midnight, charcoal, honey, nude];
+
+  int? get number => switch (this) {
+    midnight => 1,
+    charcoal => 2,
+    honey => 3,
+    nude => 4,
+    _ => null,
+  };
+
+  bool get prefersDark => this == midnight || this == charcoal;
+
+  AppPalette forBrightness(bool dark) => switch ((this, dark)) {
+    (midnight, false) => honey,
+    (charcoal, false) => nude,
+    (honey, true) => midnight,
+    (nude, true) => charcoal,
+    _ => this,
+  };
+
+  String numberLabel(bool english) {
+    final value = number!;
+    return english ? '$value' : '۱۲۳۴'[value - 1];
+  }
+}
 
 AppPalette paletteFromName(String name) => AppPalette.values.firstWhere(
   (palette) => palette.name == name,
@@ -78,6 +113,15 @@ AppPalette paletteFromName(String name) => AppPalette.values.firstWhere(
 
 /// Canvas, supporting surfaces, action color, and high-signal detail.
 (Color, Color, Color, Color) paletteColors(AppPalette palette, bool dark) {
+  if (palette.number != null) {
+    final colors = _numberedColors(palette, dark);
+    return (
+      colors.background,
+      colors.secondary,
+      colors.primary,
+      colors.focusRing,
+    );
+  }
   final (canvas, support, action, detail) = switch ((palette, dark)) {
     (AppPalette.teal, false) => (
       0xFFFFFFFF,
@@ -113,6 +157,7 @@ AppPalette paletteFromName(String name) => AppPalette.values.firstWhere(
       (dark ? AppColors.dark : AppColors.light).primary.toARGB32(),
       (dark ? AppColors.dark : AppColors.light).focusRing.toARGB32(),
     ),
+    _ => throw StateError('Unknown color palette'),
   };
   return (Color(canvas), Color(support), Color(action), Color(detail));
 }
@@ -152,7 +197,110 @@ enum AppSection {
   owner,
 }
 
+// Pair each preset with a matching option when brightness changes.
+AppColors _numberedColors(AppPalette palette, bool dark) {
+  final base = dark ? AppColors.dark : AppColors.light;
+  final resolved = palette.forBrightness(dark);
+  final (
+    bg,
+    surface,
+    secondary,
+    accent,
+    ink,
+    muted,
+    border,
+    onAccent,
+    detail,
+    focus,
+  ) = switch (resolved) {
+    AppPalette.midnight => (
+      0xFF1A1B2F,
+      0xFF162447,
+      0xFF1F4068,
+      0xFFE33E5A,
+      0xFFFFFFFF,
+      0xFFBCC8DB,
+      0xFF3A5378,
+      0xFF151016,
+      0xFFE33E5A,
+      0xFFE33E5A,
+    ),
+    AppPalette.charcoal => (
+      0xFF121212,
+      0xFF1E1E1E,
+      0xFF1E1E1E,
+      0xFF2EA063,
+      0xFFE0E0E0,
+      0xFFABABAB,
+      0xFF2C2C2C,
+      0xFF0A1C12,
+      0xFF2EA063,
+      0xFF2EA063,
+    ),
+    AppPalette.honey => (
+      0xFFFAF5EC,
+      0xFFF3E6D5,
+      0xFFF0E1CF,
+      0xFFC16128,
+      0xFF4D1C0B,
+      0xFF795240,
+      0xFFD6BDA7,
+      0xFF160900,
+      0xFFFFC62D,
+      0xFFEC7700,
+    ),
+    AppPalette.nude => (
+      0xFFF2EAE1,
+      0xFFE4D5C7,
+      0xFFE4D5C7,
+      0xFFC28B7B,
+      0xFF3D3835,
+      0xFF7A6F68,
+      0xFFC7B5A8,
+      0xFF211613,
+      0xFFC28B7B,
+      0xFFC28B7B,
+    ),
+    _ => throw StateError('Expected a numbered palette'),
+  };
+  final label = Color(ink);
+  final action = Color(accent);
+  final panel = Color(surface);
+  final onAction = Color(onAccent);
+  final selected = Color.lerp(panel, Color(detail), dark ? .15 : .21)!;
+  return base.copyWith(
+    background: Color(bg),
+    surface: panel,
+    surfaceElevated: panel,
+    surfaceSunken: Color(secondary),
+    secondary: Color(secondary),
+    onSecondary: label,
+    secondaryContainer: panel,
+    onSecondaryContainer: label,
+    textPrimary: label,
+    textSecondary: Color(muted),
+    textMuted: Color(muted),
+    primary: action,
+    primaryInk: dark ? action : Color.lerp(action, label, .55)!,
+    onPrimary: onAction,
+    primaryHover: action,
+    accent: action,
+    onAccent: onAction,
+    primaryContainer: selected,
+    onPrimaryContainer: label,
+    accentContainer: selected,
+    onAccentContainer: label,
+    border: Color(border),
+    borderControl: Color.lerp(Color(border), label, .45)!,
+    focusRing: Color(focus),
+    danger: resolved == AppPalette.honey
+        ? const Color(0xFFB73225)
+        : base.danger,
+  );
+}
+
 AppColors _themedColors(AppColors base, AppPalette palette, bool dark) {
+  if (palette.number != null) return _numberedColors(palette, dark);
   if (palette == AppPalette.mint) return base;
   final (canvas, support, action, detail) = paletteColors(palette, dark);
   final ink = dark ? const Color(0xFFF2F6F4) : const Color(0xFF172923);
@@ -231,7 +379,7 @@ ThemeData buildTheme(
     outlineVariant: c.border,
     scrim: c.scrim,
   );
-  final brand = palette == AppPalette.mint;
+  final brand = palette == AppPalette.mint || palette.number != null;
   final headerText = brand
       ? c.onSecondary
       : androidAppearance

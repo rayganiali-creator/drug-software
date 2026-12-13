@@ -75,7 +75,10 @@ class AppController extends ChangeNotifier {
   final ApiSession api;
   late final MedicationClient medications = MedicationClient(api);
   late final RecordsClient records = RecordsClient(api);
-  late final OfflineQueue offlineQueue = OfflineQueue(prefs: _prefs, now: clock);
+  late final OfflineQueue offlineQueue = OfflineQueue(
+    prefs: _prefs,
+    now: clock,
+  );
   late final AssistantClient assistant = AssistantClient(api);
   late final SafetyClient safety = SafetyClient(api);
   final SharedPreferences? _prefs;
@@ -89,7 +92,18 @@ class AppController extends ChangeNotifier {
 
   static const fontScaleOptions = <double>[0.9, 1.0, 1.15, 1.3];
   static String _normalizePalette(String? value) =>
-      const {'teal', 'blue', 'sage', 'plum'}.contains(value) ? value! : 'teal';
+      const {
+        'teal',
+        'blue',
+        'sage',
+        'plum',
+        'midnight',
+        'charcoal',
+        'honey',
+        'nude',
+      }.contains(value)
+      ? value!
+      : 'teal';
   static double _normalizeFontScale(double? value) =>
       value != null && fontScaleOptions.contains(value) ? value : 1.0;
 

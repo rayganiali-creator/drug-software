@@ -2354,7 +2354,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           ),
           _HoldToDelete(
             label: _t('Remove local profile', 'حذف پروفایل این گوشی'),
-            hint: _t('Hold for 3 seconds', '۳ ثانیه نگه دارید'),
+            hint: _t('Hold for 1 second', '۱ ثانیه نگه دارید'),
             enabled: !_saving,
             onConfirmed: () async {
               if (_saving) return;
@@ -2380,7 +2380,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       Wrap(
         spacing: 8,
         children: [
-          for (final palette in AppPalette.values)
+          for (final palette in AppPalette.numbered)
             ChoiceChip(
               label: Wrap(
                 spacing: 7,
@@ -2390,9 +2390,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       for (final color in [
-                        paletteColors(palette, _dark).$1,
-                        paletteColors(palette, _dark).$2,
-                        paletteColors(palette, _dark).$3,
+                        paletteColors(palette, palette.prefersDark).$1,
+                        paletteColors(palette, palette.prefersDark).$2,
+                        paletteColors(palette, palette.prefersDark).$3,
                       ])
                         Container(
                           width: 9,
@@ -2404,22 +2404,17 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                         ),
                     ],
                   ),
-                  Text(switch (palette) {
-                    AppPalette.teal => _t('Medical green', 'سبز پزشکی'),
-                    AppPalette.blue => _t('Clinical blue', 'آبی بالینی'),
-                    AppPalette.sage => _t('Warm olive', 'زیتونی'),
-                    AppPalette.plum => _t('Soft indigo', 'نیلی'),
-                    AppPalette.mint => _t(
-                      'Pearl, sage and ink blue',
-                      'صدفی، مه‌سبز و آبی جوهری',
-                    ),
-                  }),
+                  Text(palette.numberLabel(_english)),
                 ],
               ),
               selected: _palette == palette,
               onSelected: (_) {
-                setState(() => _palette = palette);
+                setState(() {
+                  _palette = palette;
+                  _dark = palette.prefersDark;
+                });
                 widget.prefs?.setString('local.palette', palette.name);
+                widget.prefs?.setBool('local.dark', _dark);
                 refresh(() {});
               },
             ),
@@ -2814,8 +2809,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       icon: Icon(icon),
       onPressed: () {
         if (_dark == dark) return;
-        setState(() => _dark = dark);
+        setState(() {
+          _dark = dark;
+          _palette = _palette.forBrightness(dark);
+        });
         widget.prefs?.setBool('local.dark', dark);
+        widget.prefs?.setString('local.palette', _palette.name);
         onChanged?.call();
       },
     );
@@ -3216,7 +3215,7 @@ class _HoldToDelete extends StatefulWidget {
 
 class _HoldToDeleteState extends State<_HoldToDelete>
     with SingleTickerProviderStateMixin {
-  static const _duration = Duration(seconds: 3);
+  static const _duration = Duration(seconds: 1);
   late final _progress = AnimationController(vsync: this, duration: _duration);
 
   @override

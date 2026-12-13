@@ -113,15 +113,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 spacing: Space.s2,
                 runSpacing: Space.s2,
                 children: [
-                  for (final palette in AppPalette.values)
+                  for (final palette in AppPalette.numbered)
                     ChoiceChip(
                       avatar: CircleAvatar(
                         radius: 8,
-                        backgroundColor: paletteSwatch(palette),
+                        backgroundColor: paletteColors(
+                          palette,
+                          palette.prefersDark,
+                        ).$3,
                       ),
-                      label: Text(context.t('profile.palette.${palette.name}')),
+                      label: Text(palette.numberLabel(!context.isRtl)),
                       selected: app.palette == palette.name,
-                      onSelected: (_) => app.setPalette(palette.name),
+                      onSelected: (_) {
+                        app.setPalette(palette.name);
+                        app.setThemeMode(
+                          palette.prefersDark
+                              ? ThemeMode.dark
+                              : ThemeMode.light,
+                        );
+                      },
                       selectedColor: context.colors.primaryContainer,
                     ),
                 ],
@@ -151,7 +161,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ThemeMode.light: context.t('theme.light'),
                   ThemeMode.dark: context.t('theme.dark'),
                 },
-                onChanged: app.setThemeMode,
+                onChanged: (mode) {
+                  if (mode != ThemeMode.system) {
+                    final palette = paletteFromName(app.palette);
+                    final next = palette.forBrightness(mode == ThemeMode.dark);
+                    if (next != palette) app.setPalette(next.name);
+                  }
+                  app.setThemeMode(mode);
+                },
               ),
             ],
           ),

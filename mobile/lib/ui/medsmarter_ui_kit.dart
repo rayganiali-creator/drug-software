@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../components/app_icon.dart';
+import '../design/theme.dart';
 
 /// ============================================================================
 /// MedSmarter Unified UI Kit (Glassmorphism + Soft 3D Medical Green)
@@ -206,6 +207,7 @@ class MedScaffold extends StatelessWidget {
       extendBodyBehindAppBar: extendBodyBehindAppBar,
       backgroundColor:
           backgroundColor ??
+          Theme.of(context).extension<AppTokens>()?.colors.background ??
           (isDark ? MedColors.darkBackground : MedColors.background),
       appBar: appBar,
       floatingActionButton: floatingActionButton,
