@@ -1,44 +1,61 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medsmarter_mobile/design/theme.dart';
 import 'package:medsmarter_mobile/features/auth/local_account_app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Numbered palettes persist and pair with display mode', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({
-      'local.profile': '{"name":"Sara","role":"patient"}',
-      'local.english': true,
-    });
-    final prefs = await SharedPreferences.getInstance();
-    await tester.pumpWidget(LocalAccountApp(prefs: prefs));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('local-tab-4')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
-    await tester.pumpAndSettle();
-
-    final chips = find.byType(ChoiceChip);
-    expect(chips, findsNWidgets(4));
-    final names = ['midnight', 'charcoal', 'honey', 'nude'];
-    for (var index = 0; index < names.length; index++) {
-      final label = find.descendant(
-        of: chips,
-        matching: find.text('${index + 1}'),
-      );
-      expect(label, findsOneWidget);
-      await tester.tap(chips.at(index));
+  testWidgets(
+    'Palette 2 is the default and every palette keeps its number across modes',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'local.profile': '{"name":"Sara","role":"patient"}',
+        'local.english': true,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      await tester.pumpWidget(LocalAccountApp(prefs: prefs));
       await tester.pumpAndSettle();
-      expect(prefs.getString('local.palette'), names[index]);
-      expect(prefs.getBool('local.dark'), index < 2);
-    }
+      await tester.tap(find.byKey(const ValueKey('local-tab-4')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Dark'));
-    await tester.pumpAndSettle();
-    expect(prefs.getString('local.palette'), 'charcoal');
-    expect(prefs.getBool('local.dark'), isTrue);
-  });
+      final chips = find.byType(ChoiceChip);
+      expect(chips, findsNWidgets(4));
+      expect(tester.widget<ChoiceChip>(chips.at(1)).selected, isTrue);
+      final names = ['midnight', 'charcoal', 'honey', 'nude'];
+      const backgrounds = [
+        (Color(0xFFF7F8FC), Color(0xFF1A1B2F)),
+        (Color(0xFFF7F8F7), Color(0xFF121212)),
+        (Color(0xFFFAF5EC), Color(0xFF241913)),
+        (Color(0xFFF2EAE1), Color(0xFF25201E)),
+      ];
+      for (var index = 0; index < names.length; index++) {
+        final chip = chips.at(index);
+        expect(
+          find.descendant(of: chip, matching: find.text('${index + 1}')),
+          findsOneWidget,
+        );
+        for (final dark in [false, true]) {
+          await tester.tap(find.byTooltip(dark ? 'Dark' : 'Light'));
+          await tester.pumpAndSettle();
+          if (!tester.widget<ChoiceChip>(chip).selected) {
+            await tester.tap(chip);
+            await tester.pumpAndSettle();
+          }
+          expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+          final palette = paletteFromName(names[index]);
+          final background = dark
+              ? backgrounds[index].$2
+              : backgrounds[index].$1;
+          expect(tester.element(chip).colors.background, background);
+          expect(paletteColors(palette, dark).$1, background);
+          expect(prefs.getBool('local.dark'), dark);
+        }
+        if (index != 1) expect(prefs.getString('local.palette'), names[index]);
+      }
+    },
+  );
 
   testWidgets('Profile removal requires a one-second hold and confirmation', (
     tester,

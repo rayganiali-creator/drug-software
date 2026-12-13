@@ -103,7 +103,7 @@ class AppController extends ChangeNotifier {
         'nude',
       }.contains(value)
       ? value!
-      : 'teal';
+      : 'charcoal';
   static double _normalizeFontScale(double? value) =>
       value != null && fontScaleOptions.contains(value) ? value : 1.0;
 

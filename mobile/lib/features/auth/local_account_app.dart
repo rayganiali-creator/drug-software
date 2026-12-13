@@ -161,7 +161,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   late bool _english = widget.prefs?.getBool('local.english') ?? false;
   late bool _dark = widget.prefs?.getBool('local.dark') ?? true;
   late AppPalette _palette = paletteFromName(
-    widget.prefs?.getString('local.palette') ?? AppPalette.mint.name,
+    widget.prefs?.getString('local.palette') ?? AppPalette.charcoal.name,
   );
   late double _scale = (widget.prefs?.getDouble('local.scale') ?? 1.0)
       .clamp(0.9, 1.3)
@@ -2390,9 +2390,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       for (final color in [
-                        paletteColors(palette, palette.prefersDark).$1,
-                        paletteColors(palette, palette.prefersDark).$2,
-                        paletteColors(palette, palette.prefersDark).$3,
+                        paletteColors(palette, _dark).$1,
+                        paletteColors(palette, _dark).$2,
+                        paletteColors(palette, _dark).$3,
                       ])
                         Container(
                           width: 9,
@@ -2409,12 +2409,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               ),
               selected: _palette == palette,
               onSelected: (_) {
-                setState(() {
-                  _palette = palette;
-                  _dark = palette.prefersDark;
-                });
+                setState(() => _palette = palette);
                 widget.prefs?.setString('local.palette', palette.name);
-                widget.prefs?.setBool('local.dark', _dark);
                 refresh(() {});
               },
             ),
@@ -2809,12 +2805,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       icon: Icon(icon),
       onPressed: () {
         if (_dark == dark) return;
-        setState(() {
-          _dark = dark;
-          _palette = _palette.forBrightness(dark);
-        });
+        setState(() => _dark = dark);
         widget.prefs?.setBool('local.dark', dark);
-        widget.prefs?.setString('local.palette', _palette.name);
         onChanged?.call();
       },
     );

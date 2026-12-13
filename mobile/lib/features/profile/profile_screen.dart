@@ -119,19 +119,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         radius: 8,
                         backgroundColor: paletteColors(
                           palette,
-                          palette.prefersDark,
+                          Theme.of(context).brightness == Brightness.dark,
                         ).$3,
                       ),
                       label: Text(palette.numberLabel(!context.isRtl)),
                       selected: app.palette == palette.name,
-                      onSelected: (_) {
-                        app.setPalette(palette.name);
-                        app.setThemeMode(
-                          palette.prefersDark
-                              ? ThemeMode.dark
-                              : ThemeMode.light,
-                        );
-                      },
+                      onSelected: (_) => app.setPalette(palette.name),
                       selectedColor: context.colors.primaryContainer,
                     ),
                 ],
@@ -161,14 +154,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ThemeMode.light: context.t('theme.light'),
                   ThemeMode.dark: context.t('theme.dark'),
                 },
-                onChanged: (mode) {
-                  if (mode != ThemeMode.system) {
-                    final palette = paletteFromName(app.palette);
-                    final next = palette.forBrightness(mode == ThemeMode.dark);
-                    if (next != palette) app.setPalette(next.name);
-                  }
-                  app.setThemeMode(mode);
-                },
+                onChanged: app.setThemeMode,
               ),
             ],
           ),

@@ -90,16 +90,6 @@ enum AppPalette {
     _ => null,
   };
 
-  bool get prefersDark => this == midnight || this == charcoal;
-
-  AppPalette forBrightness(bool dark) => switch ((this, dark)) {
-    (midnight, false) => honey,
-    (charcoal, false) => nude,
-    (honey, true) => midnight,
-    (nude, true) => charcoal,
-    _ => this,
-  };
-
   String numberLabel(bool english) {
     final value = number!;
     return english ? '$value' : '۱۲۳۴'[value - 1];
@@ -108,7 +98,7 @@ enum AppPalette {
 
 AppPalette paletteFromName(String name) => AppPalette.values.firstWhere(
   (palette) => palette.name == name,
-  orElse: () => AppPalette.teal,
+  orElse: () => AppPalette.charcoal,
 );
 
 /// Canvas, supporting surfaces, action color, and high-signal detail.
@@ -197,10 +187,8 @@ enum AppSection {
   owner,
 }
 
-// Pair each preset with a matching option when brightness changes.
 AppColors _numberedColors(AppPalette palette, bool dark) {
   final base = dark ? AppColors.dark : AppColors.light;
-  final resolved = palette.forBrightness(dark);
   final (
     bg,
     surface,
@@ -212,20 +200,20 @@ AppColors _numberedColors(AppPalette palette, bool dark) {
     onAccent,
     detail,
     focus,
-  ) = switch (resolved) {
-    AppPalette.midnight => (
+  ) = switch ((palette, dark)) {
+    (AppPalette.midnight, true) => (
       0xFF1A1B2F,
       0xFF162447,
       0xFF1F4068,
-      0xFFE33E5A,
+      0xFFF1667B,
       0xFFFFFFFF,
       0xFFBCC8DB,
       0xFF3A5378,
       0xFF151016,
-      0xFFE33E5A,
-      0xFFE33E5A,
+      0xFFF1667B,
+      0xFFF1667B,
     ),
-    AppPalette.charcoal => (
+    (AppPalette.charcoal, true) => (
       0xFF121212,
       0xFF1E1E1E,
       0xFF1E1E1E,
@@ -237,7 +225,7 @@ AppColors _numberedColors(AppPalette palette, bool dark) {
       0xFF2EA063,
       0xFF2EA063,
     ),
-    AppPalette.honey => (
+    (AppPalette.honey, false) => (
       0xFFFAF5EC,
       0xFFF3E6D5,
       0xFFF0E1CF,
@@ -249,7 +237,7 @@ AppColors _numberedColors(AppPalette palette, bool dark) {
       0xFFFFC62D,
       0xFFEC7700,
     ),
-    AppPalette.nude => (
+    (AppPalette.nude, false) => (
       0xFFF2EAE1,
       0xFFE4D5C7,
       0xFFE4D5C7,
@@ -260,6 +248,54 @@ AppColors _numberedColors(AppPalette palette, bool dark) {
       0xFF211613,
       0xFFC28B7B,
       0xFFC28B7B,
+    ),
+    (AppPalette.midnight, false) => (
+      0xFFF7F8FC,
+      0xFFE8EEF8,
+      0xFFDEE8F7,
+      0xFFF1667B,
+      0xFF192644,
+      0xFF4E5F7A,
+      0xFFBDCBE0,
+      0xFF23131B,
+      0xFFF1667B,
+      0xFFBE4059,
+    ),
+    (AppPalette.charcoal, false) => (
+      0xFFF7F8F7,
+      0xFFECF0EE,
+      0xFFE1E8E4,
+      0xFF2EA063,
+      0xFF1C2923,
+      0xFF516057,
+      0xFFBCCAC2,
+      0xFF102016,
+      0xFF2EA063,
+      0xFF207449,
+    ),
+    (AppPalette.honey, true) => (
+      0xFF241913,
+      0xFF302319,
+      0xFF3C2A1E,
+      0xFFF6A348,
+      0xFFFBECDD,
+      0xFFD9BEA6,
+      0xFF5E4637,
+      0xFF29190D,
+      0xFFFFC62D,
+      0xFFF6A348,
+    ),
+    (AppPalette.nude, true) => (
+      0xFF25201E,
+      0xFF302825,
+      0xFF3D322E,
+      0xFFDAA495,
+      0xFFF5E8E2,
+      0xFFCBB8AF,
+      0xFF604E46,
+      0xFF2A1B17,
+      0xFFDAA495,
+      0xFFDAA495,
     ),
     _ => throw StateError('Expected a numbered palette'),
   };
@@ -293,7 +329,7 @@ AppColors _numberedColors(AppPalette palette, bool dark) {
     border: Color(border),
     borderControl: Color.lerp(Color(border), label, .45)!,
     focusRing: Color(focus),
-    danger: resolved == AppPalette.honey
+    danger: palette == AppPalette.honey && !dark
         ? const Color(0xFFB73225)
         : base.danger,
   );
@@ -335,7 +371,7 @@ AppColors _themedColors(AppColors base, AppPalette palette, bool dark) {
 
 ThemeData buildTheme(
   Brightness brightness, {
-  AppPalette palette = AppPalette.mint,
+  AppPalette palette = AppPalette.charcoal,
   bool androidAppearance = false,
   AppSection? section,
 }) {
