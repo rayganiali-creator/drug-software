@@ -1,8 +1,7 @@
-import '../ui/medsmarter_ui_kit.dart';
-
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import '../ui/medsmarter_ui_kit.dart';
 import 'tokens.g.dart';
 
 /// Design tokens exposed to widgets through the theme (`context.colors`, `context.text`).
@@ -32,14 +31,12 @@ extension TokenContext on BuildContext {
   AppColors get colors => tokens.colors;
   List<BoxShadow> elevation(int level) => tokens.elevations[level] ?? const [];
 
-  /// True on window widths below the `medium` breakpoint.
   bool get isCompact => MediaQuery.sizeOf(this).width < Breakpoints.medium;
   bool get reducedMotion => MediaQuery.disableAnimationsOf(this);
   bool get isRtl => Directionality.of(this) == TextDirection.rtl;
   AppText get text => AppText._(this);
 }
 
-/// Type scale from tokens; display/h1-h3 shrink on compact widths (same rule as the web CSS).
 class AppText {
   const AppText._(this._context);
   final BuildContext _context;
@@ -101,7 +98,6 @@ AppPalette paletteFromName(String name) => AppPalette.values.firstWhere(
   orElse: () => AppPalette.charcoal,
 );
 
-/// Canvas, supporting surfaces, action color, and high-signal detail.
 (Color, Color, Color, Color) paletteColors(AppPalette palette, bool dark) {
   if (palette.number != null) {
     final colors = _numberedColors(palette, dark);
@@ -114,33 +110,33 @@ AppPalette paletteFromName(String name) => AppPalette.values.firstWhere(
   }
   final (canvas, support, action, detail) = switch ((palette, dark)) {
     (AppPalette.teal, false) => (
-      0xFFFFFFFF,
-      0xFFE5F3EF,
-      0xFF087969,
+      0xFFFAFBFB,
+      0xFFE8F1EE,
+      0xFF0E745E,
       0xFFB9384A,
     ),
-    (AppPalette.teal, true) => (0xFF111B19, 0xFF213B35, 0xFF83D8C7, 0xFFFFA6AE),
+    (AppPalette.teal, true) => (0xFF111817, 0xFF1B2926, 0xFF5FC4AE, 0xFFFFA6AE),
     (AppPalette.blue, false) => (
-      0xFFF7FAFF,
-      0xFFE4EDF6,
-      0xFF245783,
+      0xFFF8FAFC,
+      0xFFE7EEF5,
+      0xFF23527C,
       0xFF9A5A08,
     ),
-    (AppPalette.blue, true) => (0xFF111A24, 0xFF223649, 0xFFA6CDF3, 0xFFFFC775),
+    (AppPalette.blue, true) => (0xFF11161D, 0xFF1C2530, 0xFF8EB8E0, 0xFFFFC775),
     (AppPalette.sage, false) => (
-      0xFFFCFAF4,
-      0xFFEDF0E1,
-      0xFF53652F,
+      0xFFFAF9F5,
+      0xFFECEFE4,
+      0xFF4D5F2C,
       0xFFA74436,
     ),
-    (AppPalette.sage, true) => (0xFF191C14, 0xFF313927, 0xFFC6D999, 0xFFF4AF9F),
+    (AppPalette.sage, true) => (0xFF161913, 0xFF23281D, 0xFFB8CC8C, 0xFFF4AF9F),
     (AppPalette.plum, false) => (
-      0xFFFAF8FD,
-      0xFFECEAF7,
+      0xFFFAF9FC,
+      0xFFEDEBF4,
       0xFF4B4F88,
       0xFFA33E63,
     ),
-    (AppPalette.plum, true) => (0xFF181826, 0xFF30304A, 0xFFC5C7FF, 0xFFFFADD0),
+    (AppPalette.plum, true) => (0xFF161620, 0xFF242435, 0xFFB9BBF5, 0xFFFFADD0),
     (AppPalette.mint, _) => (
       (dark ? AppColors.dark : AppColors.light).background.toARGB32(),
       (dark ? AppColors.dark : AppColors.light).secondary.toARGB32(),
@@ -154,24 +150,14 @@ AppPalette paletteFromName(String name) => AppPalette.values.firstWhere(
 
 Color paletteSwatch(AppPalette palette) => paletteColors(palette, false).$3;
 
-/// Shared edge and elevation for Android controls in every interaction state.
-ButtonStyle tactileControlStyle(ColorScheme scheme, {double rest = 2.5}) =>
-    ButtonStyle(
-      elevation: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.disabled)) return 0;
-        if (states.contains(WidgetState.pressed)) return 0;
-        if (states.contains(WidgetState.hovered)) return rest + 1;
-        return rest;
-      }),
-      shadowColor: WidgetStatePropertyAll(
-        scheme.shadow.withValues(
-          alpha: scheme.brightness == Brightness.dark ? 0.30 : 0.14,
-        ),
-      ),
-      animationDuration: const Duration(milliseconds: 120),
+/// Clean flat control style (no heavy drop shadows).
+ButtonStyle tactileControlStyle(ColorScheme scheme, {double rest = 0}) =>
+    const ButtonStyle(
+      elevation: WidgetStatePropertyAll(0),
+      shadowColor: WidgetStatePropertyAll(Colors.transparent),
+      animationDuration: Duration(milliseconds: 120),
     );
 
-/// Screen accents from the reviewed Android design.
 enum AppSection {
   entry,
   home,
@@ -202,100 +188,100 @@ AppColors _numberedColors(AppPalette palette, bool dark) {
     focus,
   ) = switch ((palette, dark)) {
     (AppPalette.midnight, true) => (
-      0xFF1A1B2F,
-      0xFF162447,
-      0xFF1F4068,
-      0xFFF1667B,
+      0xFF131624,
+      0xFF1B2034,
+      0xFF171B2C,
+      0xFFE85A71,
+      0xFFF4F6FB,
+      0xFF9BA6BF,
+      0xFF2B324B,
       0xFFFFFFFF,
-      0xFFBCC8DB,
-      0xFF3A5378,
-      0xFF151016,
-      0xFFF1667B,
-      0xFFF1667B,
+      0xFFE85A71,
+      0xFFE85A71,
     ),
     (AppPalette.charcoal, true) => (
-      0xFF121212,
-      0xFF1E1E1E,
-      0xFF1E1E1E,
+      0xFF111212,
+      0xFF1A1C1B,
+      0xFF161817,
       0xFF2EA063,
-      0xFFE0E0E0,
-      0xFFABABAB,
-      0xFF2C2C2C,
-      0xFF0A1C12,
+      0xFFF0F2F1,
+      0xFF969E99,
+      0xFF2A2E2C,
+      0xFFFFFFFF,
       0xFF2EA063,
       0xFF2EA063,
     ),
     (AppPalette.honey, false) => (
-      0xFFFAF5EC,
-      0xFFF3E6D5,
-      0xFFF0E1CF,
+      0xFFFAF6F0,
+      0xFFFFFFFF,
+      0xFFF3ECE2,
       0xFFC16128,
-      0xFF4D1C0B,
-      0xFF795240,
-      0xFFD6BDA7,
-      0xFF160900,
-      0xFFFFC62D,
-      0xFFEC7700,
+      0xFF3A1A0C,
+      0xFF775948,
+      0xFFE4D8C9,
+      0xFFFFFFFF,
+      0xFFE5A000,
+      0xFFC16128,
     ),
     (AppPalette.nude, false) => (
-      0xFFF2EAE1,
-      0xFFE4D5C7,
-      0xFFE4D5C7,
-      0xFFC28B7B,
-      0xFF3D3835,
-      0xFF7A6F68,
-      0xFFC7B5A8,
-      0xFF211613,
-      0xFFC28B7B,
-      0xFFC28B7B,
+      0xFFF5F0EA,
+      0xFFFFFFFF,
+      0xFFECE4DC,
+      0xFF9F6B5C,
+      0xFF2E2A28,
+      0xFF706761,
+      0xFFE0D6CC,
+      0xFFFFFFFF,
+      0xFF9F6B5C,
+      0xFF9F6B5C,
     ),
     (AppPalette.midnight, false) => (
-      0xFFF7F8FC,
-      0xFFE8EEF8,
-      0xFFDEE8F7,
-      0xFFF1667B,
-      0xFF192644,
-      0xFF4E5F7A,
-      0xFFBDCBE0,
-      0xFF23131B,
-      0xFFF1667B,
-      0xFFBE4059,
+      0xFFF7F8FB,
+      0xFFFFFFFF,
+      0xFFEDF0F7,
+      0xFFD9415B,
+      0xFF162038,
+      0xFF5A657D,
+      0xFFDCE2EE,
+      0xFFFFFFFF,
+      0xFFD9415B,
+      0xFFD9415B,
     ),
     (AppPalette.charcoal, false) => (
       0xFFF7F8F7,
-      0xFFECF0EE,
-      0xFFE1E8E4,
-      0xFF2EA063,
-      0xFF1C2923,
-      0xFF516057,
-      0xFFBCCAC2,
-      0xFF102016,
-      0xFF2EA063,
-      0xFF207449,
+      0xFFFFFFFF,
+      0xFFEEF1EF,
+      0xFF1F7A4C,
+      0xFF16201B,
+      0xFF58655E,
+      0xFFE1E6E3,
+      0xFFFFFFFF,
+      0xFF1F7A4C,
+      0xFF1F7A4C,
     ),
     (AppPalette.honey, true) => (
-      0xFF241913,
-      0xFF302319,
-      0xFF3C2A1E,
-      0xFFF6A348,
-      0xFFFBECDD,
-      0xFFD9BEA6,
-      0xFF5E4637,
-      0xFF29190D,
+      0xFF1B1410,
+      0xFF251C16,
+      0xFF201813,
+      0xFFEB9846,
+      0xFFF7ECE1,
+      0xFFBAA594,
+      0xFF3B2E26,
+      0xFF1B1410,
       0xFFFFC62D,
-      0xFFF6A348,
+      0xFFEB9846,
     ),
     (AppPalette.nude, true) => (
-      0xFF25201E,
-      0xFF302825,
-      0xFF3D322E,
-      0xFFDAA495,
-      0xFFF5E8E2,
-      0xFFCBB8AF,
-      0xFF604E46,
-      0xFF2A1B17,
-      0xFFDAA495,
-      0xFFDAA495,
+      0xFF1C1918,
+      0xFF26211F,
+      0xFF211D1B,
+      0xFFD49B8B,
+      0xFFF3EAE5,
+      0xFFB2A39C,
+      0xFF3A322E,
+      0xFF1C1918,
+      0xFFD49B8B,
+      0xFFD49B8B,
     ),
     _ => throw StateError('Expected a numbered palette'),
   };
@@ -303,11 +289,11 @@ AppColors _numberedColors(AppPalette palette, bool dark) {
   final action = Color(accent);
   final panel = Color(surface);
   final onAction = Color(onAccent);
-  final selected = Color.lerp(panel, Color(detail), dark ? .15 : .21)!;
+  final selected = Color.lerp(panel, Color(detail), dark ? .18 : .12)!;
   return base.copyWith(
     background: Color(bg),
     surface: panel,
-    surfaceElevated: panel,
+    surfaceElevated: dark ? Color.lerp(panel, Colors.white, .04)! : panel,
     surfaceSunken: Color(secondary),
     secondary: Color(secondary),
     onSecondary: label,
@@ -317,7 +303,7 @@ AppColors _numberedColors(AppPalette palette, bool dark) {
     textSecondary: Color(muted),
     textMuted: Color(muted),
     primary: action,
-    primaryInk: dark ? action : Color.lerp(action, label, .55)!,
+    primaryInk: dark ? action : Color.lerp(action, label, .25)!,
     onPrimary: onAction,
     primaryHover: action,
     accent: action,
@@ -327,7 +313,7 @@ AppColors _numberedColors(AppPalette palette, bool dark) {
     accentContainer: selected,
     onAccentContainer: label,
     border: Color(border),
-    borderControl: Color.lerp(Color(border), label, .45)!,
+    borderControl: Color.lerp(Color(border), label, .28)!,
     focusRing: Color(focus),
     danger: palette == AppPalette.honey && !dark
         ? const Color(0xFFB73225)
@@ -339,9 +325,9 @@ AppColors _themedColors(AppColors base, AppPalette palette, bool dark) {
   if (palette.number != null) return _numberedColors(palette, dark);
   if (palette == AppPalette.mint) return base;
   final (canvas, support, action, detail) = paletteColors(palette, dark);
-  final ink = dark ? const Color(0xFFF2F6F4) : const Color(0xFF172923);
+  final ink = dark ? const Color(0xFFF0F4F2) : const Color(0xFF16241F);
   final onAction = dark ? canvas : Colors.white;
-  final surface = Color.lerp(canvas, support, 0.48)!;
+  final surface = dark ? Color.lerp(canvas, support, 0.55)! : Colors.white;
   final danger = dark ? const Color(0xFFFFA6AE) : const Color(0xFFB9384A);
   return base.copyWith(
     background: canvas,
@@ -358,9 +344,9 @@ AppColors _themedColors(AppColors base, AppPalette palette, bool dark) {
     accentContainer: support,
     onAccentContainer: ink,
     textPrimary: ink,
-    textSecondary: Color.lerp(ink, canvas, 0.25),
-    border: Color.lerp(support, ink, 0.18),
-    borderControl: Color.lerp(surface, ink, 0.53),
+    textSecondary: Color.lerp(ink, canvas, 0.34),
+    border: Color.lerp(support, ink, 0.14),
+    borderControl: Color.lerp(surface, ink, 0.32),
     focusRing: palette == AppPalette.teal ? action : detail,
     danger: danger,
     dangerContainer: dark ? const Color(0xFF492932) : const Color(0xFFFBE9EB),
@@ -378,7 +364,8 @@ ThemeData buildTheme(
   final isDark = brightness == Brightness.dark;
   final base = isDark ? AppColors.dark : AppColors.light;
   final c = _themedColors(base, palette, isDark);
-  final e = brightness == Brightness.dark ? Elevations.dark : Elevations.light;
+  final e = isDark ? Elevations.dark : Elevations.light;
+
   TextStyle t(TypeToken k, {Color? color}) => TextStyle(
     fontFamily: MedTheme.fontFamily,
     fontSize: k.size,
@@ -386,6 +373,7 @@ ThemeData buildTheme(
     fontWeight: k.weight == FontWeight.w800 ? FontWeight.w700 : k.weight,
     color: color ?? c.textPrimary,
   );
+
   final scheme = ColorScheme(
     brightness: brightness,
     primary: c.primary,
@@ -415,47 +403,37 @@ ThemeData buildTheme(
     outlineVariant: c.border,
     scrim: c.scrim,
   );
-  final brand = palette == AppPalette.mint || palette.number != null;
-  final headerText = brand
-      ? c.onSecondary
-      : androidAppearance
-      ? c.textPrimary
-      : Colors.white;
+
   final seed = palette == AppPalette.teal
       ? MedColors.primaryEmerald
       : paletteSwatch(palette);
   final medTheme = isDark
       ? MedTheme.dark(seed: seed)
       : MedTheme.light(seed: seed);
+
   return ThemeData(
     useMaterial3: medTheme.useMaterial3,
     brightness: medTheme.brightness,
     fontFamily: MedTheme.fontFamily,
     colorScheme: scheme,
     appBarTheme: AppBarTheme(
-      backgroundColor: brand
-          ? c.secondary
-          : androidAppearance
-          ? c.surface.withValues(alpha: .73)
-          : isDark
-          ? const Color(0xFF17292E)
-          : Color.lerp(c.primary, const Color(0xFF023B39), 0.46),
-      foregroundColor: headerText,
+      backgroundColor: c.background,
+      foregroundColor: c.textPrimary,
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
-      titleTextStyle: t(TypeScale.h3, color: headerText),
-      iconTheme: IconThemeData(color: headerText, size: 22),
-      actionsIconTheme: IconThemeData(color: headerText, size: 22),
+      titleTextStyle: t(TypeScale.h3, color: c.textPrimary),
+      iconTheme: IconThemeData(color: c.textPrimary, size: 22),
+      actionsIconTheme: IconThemeData(color: c.textPrimary, size: 22),
     ),
     scaffoldBackgroundColor: androidAppearance
         ? Colors.transparent
         : c.background,
     disabledColor: c.disabled,
     navigationBarTheme: NavigationBarThemeData(
-      elevation: 3,
-      backgroundColor: brand ? c.secondary : c.surface,
-      shadowColor: Colors.black.withValues(alpha: 0.22),
+      elevation: 0,
+      backgroundColor: c.surface,
+      shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       indicatorColor: c.primaryContainer,
     ),
@@ -463,104 +441,112 @@ ThemeData buildTheme(
       color: c.surface,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: c.border, width: 1),
+      ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: c.surfaceElevated,
       constraints: const BoxConstraints(minWidth: 280, maxWidth: 440),
-      elevation: 4,
-      shadowColor: scheme.shadow.withValues(alpha: 0.20),
+      elevation: 0,
       surfaceTintColor: Colors.transparent,
       titleTextStyle: t(TypeScale.h3),
       contentTextStyle: t(TypeScale.bodySmall),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: c.border, width: 1),
+      ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: androidAppearance
-          ? c.surfaceElevated.withValues(alpha: 0.90)
-          : c.surfaceElevated,
-      elevation: 6,
-      shadowColor: scheme.shadow.withValues(alpha: 0.26),
+      backgroundColor: c.surfaceElevated,
+      elevation: 0,
       surfaceTintColor: Colors.transparent,
-      modalBarrierColor: Colors.black.withValues(alpha: 0.37),
+      modalBarrierColor: Colors.black.withValues(alpha: 0.42),
       dragHandleColor: c.borderControl,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(0, 48),
+        minimumSize: const Size(0, 46),
         disabledBackgroundColor: c.disabled,
         disabledForegroundColor: c.textMuted,
         textStyle: t(TypeScale.button),
-        backgroundColor:
-            section == null && androidAppearance && palette == AppPalette.sage
-            ? const Color(0xFFB4432E)
-            : null,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        side: BorderSide(color: c.onPrimary.withValues(alpha: 0.14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ).merge(tactileControlStyle(scheme)),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        minimumSize: const Size(0, 46),
+        backgroundColor: c.primary,
+        foregroundColor: c.onPrimary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ).merge(tactileControlStyle(scheme)),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        backgroundColor: c.primaryContainer,
-        foregroundColor: c.onPrimaryContainer,
-        side: BorderSide(color: c.border),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ).merge(tactileControlStyle(scheme, rest: 1.5)),
+        minimumSize: const Size(0, 46),
+        backgroundColor: c.surface,
+        foregroundColor: c.textPrimary,
+        side: BorderSide(color: c.border, width: 1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ).merge(tactileControlStyle(scheme)),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
-        foregroundColor: c.primaryInk,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        foregroundColor: c.textPrimary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: c.primaryInk,
         textStyle: t(TypeScale.button),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: c.primaryContainer,
-      foregroundColor: c.onPrimaryContainer,
-      elevation: 2,
-      focusElevation: 3,
-      hoverElevation: 3,
-      highlightElevation: 0.5,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      backgroundColor: c.primary,
+      foregroundColor: c.onPrimary,
+      elevation: 0,
+      focusElevation: 0,
+      hoverElevation: 0,
+      highlightElevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     chipTheme: ChipThemeData(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      backgroundColor: c.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       side: BorderSide(color: c.border),
       selectedColor: c.primaryContainer,
       showCheckmark: true,
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: c.surfaceElevated,
-      elevation: 4,
-      shadowColor: c.scrim.withValues(alpha: 0.18),
+      elevation: 2,
+      shadowColor: Colors.black.withValues(alpha: 0.12),
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: c.border, width: 1),
+      ),
     ),
     inputDecorationTheme: InputDecorationThemeData(
-      contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 16),
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(14, 14, 14, 14),
       filled: true,
-      fillColor: c.surfaceSunken,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(9)),
+      fillColor: c.surface,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: c.border),
+      ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
-        borderSide: BorderSide(color: c.borderControl),
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: c.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide(color: c.focusRing, width: 1.5),
       ),
     ),
@@ -582,7 +568,6 @@ ThemeData buildTheme(
     dividerColor: c.border,
     focusColor: c.focusRing,
     splashFactory: InkRipple.splashFactory,
-    // Native feel per platform: Cupertino swipe-back on iOS, predictive back on Android.
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
         TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
@@ -596,13 +581,13 @@ ThemeData buildTheme(
       contentTextStyle: t(TypeScale.bodySmall, color: c.background),
       actionTextColor: c.background,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.md),
+        borderRadius: BorderRadius.circular(Radii.sm),
       ),
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
         color: c.textPrimary,
-        borderRadius: BorderRadius.circular(Radii.sm),
+        borderRadius: BorderRadius.circular(Radii.xs),
       ),
       textStyle: t(TypeScale.caption, color: c.background),
     ),

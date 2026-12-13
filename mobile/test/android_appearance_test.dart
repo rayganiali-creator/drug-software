@@ -25,10 +25,10 @@ void main() {
       expect(tester.widget<ChoiceChip>(chips.at(1)).selected, isTrue);
       final names = ['midnight', 'charcoal', 'honey', 'nude'];
       const backgrounds = [
-        (Color(0xFFF7F8FC), Color(0xFF1A1B2F)),
-        (Color(0xFFF7F8F7), Color(0xFF121212)),
-        (Color(0xFFFAF5EC), Color(0xFF241913)),
-        (Color(0xFFF2EAE1), Color(0xFF25201E)),
+        (Color(0xFFF7F8FB), Color(0xFF131624)),
+        (Color(0xFFF7F8F7), Color(0xFF111212)),
+        (Color(0xFFFAF6F0), Color(0xFF1B1410)),
+        (Color(0xFFF5F0EA), Color(0xFF1C1918)),
       ];
       for (var index = 0; index < names.length; index++) {
         final chip = chips.at(index);

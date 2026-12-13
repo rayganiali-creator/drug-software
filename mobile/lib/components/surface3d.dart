@@ -1,19 +1,18 @@
-import 'glass_surface.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../design/theme.dart';
 import '../design/tokens.g.dart';
+import 'glass_surface.dart';
 
-/// A lightly raised surface that settles under the finger when pressed.
+/// Clean tactile surface with subtle press feedback (no 3D drop or neon glow).
 class Press3D extends StatefulWidget {
   const Press3D({
     super.key,
     required this.child,
     this.onTap,
     this.baseColor,
-    this.radius = Radii.lg,
+    this.radius = Radii.md,
     this.padding = EdgeInsets.zero,
     this.depth = 4,
     this.neon,
@@ -48,7 +47,9 @@ class _Press3DState extends State<Press3D> {
 
   @override
   Widget build(BuildContext context) {
-    final depth = widget.depth * 0.18;
+    final duration = context.reducedMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 110);
 
     return Semantics(
       container: true,
@@ -67,20 +68,22 @@ class _Press3DState extends State<Press3D> {
                 widget.onTap!();
               }
             : null,
-        child: AnimatedContainer(
-          duration: context.reducedMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 120),
-          curve: Curves.easeOutCubic,
-          transform: Matrix4.translationValues(0, _pressed ? depth : 0, 0),
-          child: widget.flat
-              ? Padding(padding: widget.padding, child: widget.child)
-              : GlassSurface(
-                  color: widget.baseColor,
-                  radius: widget.radius,
-                  padding: widget.padding,
-                  child: widget.child,
-                ),
+        child: AnimatedOpacity(
+          duration: duration,
+          opacity: _pressed ? 0.84 : 1.0,
+          child: AnimatedScale(
+            duration: duration,
+            scale: _pressed ? 0.985 : 1.0,
+            curve: Curves.easeOutCubic,
+            child: widget.flat
+                ? Padding(padding: widget.padding, child: widget.child)
+                : GlassSurface(
+                    color: widget.baseColor,
+                    radius: widget.radius,
+                    padding: widget.padding,
+                    child: widget.child,
+                  ),
+          ),
         ),
       ),
     );

@@ -1,14 +1,14 @@
-import '../ui/medsmarter_ui_kit.dart';
-
 import 'package:flutter/material.dart';
 
-/// Frosted content panel with an opaque foreground for readable text.
+import '../ui/medsmarter_ui_kit.dart';
+
+/// Clean flat surface panel with a crisp 1px hairline border (replaces frosted glass).
 class GlassSurface extends StatelessWidget {
   const GlassSurface({
     super.key,
     required this.child,
     this.color,
-    this.radius = 22,
+    this.radius = 14,
     this.padding = EdgeInsets.zero,
     this.margin = EdgeInsets.zero,
     this.blur = false,
@@ -22,12 +22,12 @@ class GlassSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MedGlassCard(
-      child: child,
       borderRadius: radius,
       padding: padding,
       margin: margin,
-      blurSigma: blur ? 6 : 0,
+      blurSigma: 0,
       tintColor: color,
+      child: child,
     );
   }
 }
@@ -52,6 +52,7 @@ class GlassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassSurface(
     color: color,
+    radius: 14,
     margin: margin ?? const EdgeInsets.all(4),
     child: child ?? const SizedBox.shrink(),
   );
