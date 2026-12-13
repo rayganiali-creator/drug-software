@@ -483,12 +483,10 @@ class _DirectoryListState extends State<LocalCareChat> {
                 image: DecorationImage(
                   image: AssetImage(_wallpaper.asset),
                   fit: BoxFit.cover,
-                  colorFilter: colors.brightness == Brightness.dark
-                      ? const ColorFilter.mode(
-                          Color(0x30000000),
-                          BlendMode.darken,
-                        )
-                      : null,
+                  colorFilter: ColorFilter.mode(
+                    colors.surface.withValues(alpha: .36),
+                    BlendMode.srcOver,
+                  ),
                 ),
               ),
               child: Column(
@@ -658,7 +656,13 @@ class _DirectoryListState extends State<LocalCareChat> {
                               IconButton(
                                 onPressed: _picking ? null : _pickDocument,
                                 tooltip: _t('Attach document', 'پیوست سند'),
-                                icon: const Icon(Icons.attach_file_rounded),
+                                style: IconButton.styleFrom(
+                                  minimumSize: const Size(48, 48),
+                                ),
+                                icon: const Icon(
+                                  Icons.attach_file_rounded,
+                                  size: 23,
+                                ),
                               ),
                               Expanded(
                                 child: TextField(

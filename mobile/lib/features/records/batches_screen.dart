@@ -193,6 +193,7 @@ class _AddProductState extends State<_AddProduct> with ActionRunner {
         AppTextField(
           liftOnFocus: true,
           label: context.t('rec.batch.number'),
+          icon: 'box',
           controller: _batch,
         ),
         const SizedBox(height: Space.s3),
@@ -200,6 +201,7 @@ class _AddProductState extends State<_AddProduct> with ActionRunner {
           liftOnFocus: true,
           label: context.t('rec.batch.expiry'),
           hint: 'YYYY-MM-DD',
+          icon: 'calendar',
           controller: _expiry,
           keyboardType: TextInputType.datetime,
         ),

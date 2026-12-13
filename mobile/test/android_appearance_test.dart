@@ -136,7 +136,7 @@ void main() {
               expect(find.text('دستیار متصل نیست'), findsOneWidget);
               await tester.tap(find.text('حساب'));
               await tester.pumpAndSettle();
-              expect(find.text('med smarter'), findsOneWidget);
+              expect(find.text('AI medsmarter'), findsOneWidget);
               // Rendering errors fail this test automatically.
               return;
             }

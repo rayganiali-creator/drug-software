@@ -357,6 +357,15 @@ class _AssistantConnectionScreenState extends State<AssistantConnectionScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Icon(
+                _knowledge == null
+                    ? Icons.link_off_outlined
+                    : Icons.link_rounded,
+                color: _knowledge == null
+                    ? context.colors.textSecondary
+                    : context.colors.onSuccessContainer,
+              ),
+              const SizedBox(height: 6),
               Text(
                 _knowledge == null
                     ? _t(context, 'Not connected', 'متصل نیست')
@@ -448,7 +457,7 @@ class _AssistantConnectionScreenState extends State<AssistantConnectionScreen> {
               flex: 2,
               child: FilledButton.icon(
                 onPressed: _busy ? null : _train,
-                icon: const Icon(Icons.auto_awesome),
+                icon: const Icon(Icons.link_rounded),
                 label: Text(
                   _knowledge == null
                       ? _t(context, 'Connect and train', 'اتصال و آموزش')

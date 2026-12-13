@@ -577,7 +577,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           decoration: InputDecoration(
             alignLabelWithHint: true,
             filled: true,
-            fillColor: context.colors.surface,
+            fillColor: context.colors.surfaceElevated,
             labelText: _t('How are you feeling today?', 'امروز حالت چطور است؟'),
           ),
         ),
@@ -685,7 +685,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   Widget _app() => MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'med smarter',
+    title: 'AI medsmarter',
     locale: Locale(_english ? 'en' : 'fa'),
     supportedLocales: const [Locale('fa'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -1742,7 +1742,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   Widget _welcome(BuildContext context) => Column(
     children: [
-      const SizedBox(height: 18),
+      const SizedBox(height: 42),
       DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
@@ -1757,7 +1757,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 radius: 22,
                 backgroundColor: context.colors.primaryContainer,
                 foregroundColor: context.colors.primaryInk,
-                child: const Icon(Icons.health_and_safety_outlined, size: 25),
+                child: const Icon(Icons.monitor_heart_outlined, size: 28),
               ),
               const SizedBox(height: 8),
               GestureDetector(
@@ -1776,7 +1776,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                   'Medication reminders and care-team follow-up',
                   'یادآوری مصرف دارو و ارتباط با تیم درمان',
                 ),
-                style: context.text.caption,
+                style: context.text.bodySmall,
                 textAlign: TextAlign.center,
               ),
             ],
@@ -1809,7 +1809,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   );
 
   ButtonStyle _compactButton() => const ButtonStyle(
-    minimumSize: WidgetStatePropertyAll(Size(44, 36)),
+    minimumSize: WidgetStatePropertyAll(Size(48, 40)),
     padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
     tapTargetSize: MaterialTapTargetSize.padded,
   );
@@ -2020,7 +2020,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           child: _referenceStrip(
             context,
             Icons.medication_outlined,
-            'med smarter',
+            'AI medsmarter',
           ),
         ),
         const SizedBox(height: 12),
@@ -2176,9 +2176,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   }) {
     final tile = ListTile(
       contentPadding: const EdgeInsetsDirectional.only(start: 8, end: 10),
-      minTileHeight: 54,
+      minTileHeight: 52,
       leading: Icon(icon, size: 22, color: context.colors.primaryInk),
-      title: Text(label, style: context.text.body),
+      title: Text(label, style: context.text.label),
       trailing: Icon(
         Icons.navigate_next,
         size: 20,
@@ -2395,8 +2395,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                         paletteColors(palette, _dark).$3,
                       ])
                         Container(
-                          width: 9,
-                          height: 14,
+                          width: 14,
+                          height: 18,
                           decoration: BoxDecoration(
                             color: color,
                             border: Border.all(color: context.colors.border),
@@ -3283,7 +3283,7 @@ class _HoldToDeleteState extends State<_HoldToDelete>
                       Text(
                         widget.hint,
                         textAlign: TextAlign.center,
-                        style: context.text.caption,
+                        style: context.text.bodySmall,
                       ),
                     ],
                   ),

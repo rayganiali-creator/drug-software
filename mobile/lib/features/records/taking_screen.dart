@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../api/records_client.dart';
+import '../../components/app_icon.dart';
 import '../../components/buttons.dart';
 import '../../components/containers.dart';
 import '../../components/display.dart';
@@ -162,6 +163,7 @@ class _DoseRowState extends State<_DoseRow> with ActionRunner {
         AppListTile(
           title: '${s['medicationName']}',
           meta: context.fmt.time(time),
+          leading: const AppIcon('clock', size: 20),
           trailing: queued != null && queued.state != QueueState.synced
               ? AppBadge(
                   text: context.t('off.state.${queued.state.name}'),
@@ -191,18 +193,18 @@ class _DoseRowState extends State<_DoseRow> with ActionRunner {
         Padding(
           padding: const EdgeInsetsDirectional.only(
             start: Space.s4,
-            bottom: Space.s2,
+            end: Space.s4,
+            bottom: Space.s3,
           ),
           child: Wrap(
             spacing: Space.s2,
+            runSpacing: Space.s1,
             children: [
               AppButton(
                 label: context.t('rec.intake.markTaken'),
                 compactLabel: true,
                 size: ButtonSize.sm,
-                variant: status == 'Taken'
-                    ? ButtonVariant.tonal
-                    : ButtonVariant.ghost,
+                variant: ButtonVariant.secondary,
                 loading: busy,
                 onPressed: () => act(() => _report(s, 'Taken'), widget.onDone),
               ),

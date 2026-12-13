@@ -6,6 +6,7 @@ import '../../components/screen.dart';
 import '../../core/app_scope.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.g.dart';
+import '../../ui/medsmarter_ui_kit.dart';
 
 class _Dest {
   const _Dest(this.icon, this.labelKey, {this.ai = false});
@@ -73,135 +74,24 @@ class _BottomBar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelect;
   @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final navScale = MediaQuery.textScalerOf(context).scale(11) / 11;
-    final navHeight =
-        (LayoutTokens.bottomNavHeight + ((navScale - 1).clamp(0, 1) * 32))
-            .toDouble();
-    return Semantics(
-      key: const Key('bottom-bar'),
-      container: true,
-      label: context.t('nav.primary'),
-      child: Container(
-        decoration: BoxDecoration(
-          color: c.secondary,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(color: c.border),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.45),
-              blurRadius: 26,
-              spreadRadius: -8,
-              offset: const Offset(0, -8),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          top: false,
-          // Labels are tiny and the bar is fixed-height: cap text scaling here only.
-          child: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 2.0,
-            child: SizedBox(
-              height: navHeight,
-              child: Row(
-                children: [
-                  for (var i = 0; i < _dests.length; i++)
-                    Expanded(
-                      child: Semantics(
-                        button: true,
-                        selected: i == index,
-                        label: context.t(_dests[i].labelKey),
-                        excludeSemantics: true,
-                        onTap: () => onSelect(i),
-                        child: InkWell(
-                          onTap: () => onSelect(i),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _dests[i].ai
-                                  ? Transform.translate(
-                                      offset: const Offset(0, -10),
-                                      child: Container(
-                                        width: 48,
-                                        height: 48,
-                                        decoration: BoxDecoration(
-                                          color: c.accent,
-                                          shape: BoxShape.circle,
-                                          boxShadow: [
-                                            ...context.elevation(3),
-                                            BoxShadow(
-                                              color: c.accent.withValues(
-                                                alpha: 0.35,
-                                              ),
-                                              blurRadius: 18,
-                                              spreadRadius: -2,
-                                            ),
-                                          ],
-                                          border: i == index
-                                              ? Border.all(
-                                                  color: c.accent.withValues(
-                                                    alpha: 0.35,
-                                                  ),
-                                                  width: 3,
-                                                )
-                                              : null,
-                                        ),
-                                        child: Center(
-                                          child: AppIcon(
-                                            _dests[i].icon,
-                                            color: c.onAccent,
-                                          ),
-                                        ),
-                                      ),
-                                    )
-                                  : Container(
-                                      width: 56,
-                                      height: 30,
-                                      decoration: BoxDecoration(
-                                        color: i == index
-                                            ? c.primaryContainer
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(15),
-                                      ),
-                                      child: Center(
-                                        child: AppIcon(
-                                          _dests[i].icon,
-                                          color: i == index
-                                              ? c.onPrimaryContainer
-                                              : c.onSecondary,
-                                        ),
-                                      ),
-                                    ),
-                              Transform.translate(
-                                offset: Offset(0, _dests[i].ai ? -10 : 0),
-                                child: Text(
-                                  context.t(_dests[i].labelKey),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.text.caption.copyWith(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: i == index
-                                        ? c.primaryHover
-                                        : c.onSecondary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+  Widget build(BuildContext context) => Semantics(
+    key: const Key('bottom-bar'),
+    container: true,
+    label: context.t('nav.primary'),
+    child: MedBottomNavBar(
+      currentIndex: index,
+      onTap: onSelect,
+      items: [
+        for (final dest in _dests)
+          MedNavItem(
+            label: context.t(dest.labelKey),
+            icon: Icons.circle_outlined,
+            activeIcon: Icons.circle_outlined,
+            artwork: dest.icon,
           ),
-        ),
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }
 
 class _Rail extends StatelessWidget {

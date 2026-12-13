@@ -123,7 +123,12 @@ class _CareRowState extends State<_CareRow> with ActionRunner {
         AppListTile(
           title:
               '${widget.row['providerName'] ?? context.t('rec.care.organization')}',
-          meta: context.t('rec.care.kind.${rel['kind']}'),
+          meta: switch (rel['kind']) {
+            'Physician' || 'Treating' => context.t('rec.care.kind.Treating'),
+            'Pharmacist' ||
+            'Dispensing' => context.t('rec.care.kind.Dispensing'),
+            _ => null,
+          },
           trailing: AppBadge(
             text: context.t('rec.care.status.$status'),
             tone: _careTone[status] ?? Tone.neutral,

@@ -212,12 +212,6 @@ class _AssessmentView extends StatelessWidget {
     ];
     final cov = a.coverage;
     final children = <Widget>[
-      if (context.app.locale.languageCode == 'fa')
-        AlertCard(
-          title: context.t('sf.fa.unreviewed.title'),
-          body: context.t('sf.fa.unreviewed.body'),
-          tone: Tone.neutral,
-        ),
       AppCard(
         title: context.t('sf.status.$status'),
         child: Column(
@@ -256,6 +250,12 @@ class _AssessmentView extends StatelessWidget {
           ],
         ),
       ),
+      if (context.app.locale.languageCode == 'fa')
+        AlertCard(
+          title: context.t('sf.fa.unreviewed.title'),
+          body: context.t('sf.fa.unreviewed.body'),
+          tone: Tone.neutral,
+        ),
       if (a.outdated)
         AlertCard(
           title: context.t('sf.outdated.title'),

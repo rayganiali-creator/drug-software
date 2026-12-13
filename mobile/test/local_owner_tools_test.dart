@@ -82,7 +82,7 @@ void main() {
     await tester.tap(find.text('حساب'));
     await tester.pumpAndSettle();
     for (var i = 0; i < 7; i++) {
-      await tester.tap(find.text('med smarter'));
+      await tester.tap(find.text('AI medsmarter'));
     }
     await tester.pumpAndSettle();
     expect(find.text('ساخت کد آزمایشی مدیر'), findsOneWidget);

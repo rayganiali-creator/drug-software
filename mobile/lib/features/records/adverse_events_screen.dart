@@ -158,6 +158,7 @@ class _AdverseEventsScreenState extends State<AdverseEventsScreen>
           children: [
             AppTextField(
               label: context.t('adr.form.what'),
+              liftOnFocus: true,
               controller: _what,
               minLines: 3,
               maxLines: 6,
@@ -168,6 +169,7 @@ class _AdverseEventsScreenState extends State<AdverseEventsScreen>
               label: _onset == null
                   ? context.t('adr.form.when')
                   : '${_onset!.year}-${_onset!.month.toString().padLeft(2, '0')}-${_onset!.day.toString().padLeft(2, '0')}',
+              iconStart: 'calendar',
               variant: ButtonVariant.secondary,
               onPressed: () async {
                 final now = DateTime.now();
@@ -201,6 +203,7 @@ class _AdverseEventsScreenState extends State<AdverseEventsScreen>
               ),
             AppTextField(
               label: context.t('adr.form.medName'),
+              liftOnFocus: true,
               controller: _medicine,
             ),
             const SizedBox(height: Space.s2),

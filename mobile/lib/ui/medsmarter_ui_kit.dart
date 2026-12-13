@@ -586,8 +586,11 @@ class MedBottomNavBar extends StatelessWidget {
     final surface = scheme.secondary;
     final divider = scheme.onSecondary.withValues(alpha: .14);
     final activeInk = scheme.primary;
+    final activeText =
+        Theme.of(context).extension<AppTokens>()?.colors.primaryInk ??
+        scheme.onSecondary;
     final inactiveInk = scheme.onSecondary.withValues(alpha: .82);
-    final activeTile = activeInk.withValues(alpha: .13);
+    final activeTile = activeInk.withValues(alpha: .22);
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 160);
@@ -609,7 +612,7 @@ class MedBottomNavBar extends StatelessWidget {
               children: List.generate(items.length, (i) {
                 final active = i == currentIndex;
                 final item = items[i];
-                final ink = active ? activeInk : inactiveInk;
+                final ink = active ? activeText : inactiveInk;
                 final label = Text(
                   item.label,
                   textAlign: TextAlign.center,
@@ -617,7 +620,7 @@ class MedBottomNavBar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: MedTheme.fontFamily,
-                    fontSize: 11,
+                    fontSize: 11.5,
                     height: 1.2,
                     fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                     color: ink,
@@ -637,8 +640,8 @@ class MedBottomNavBar extends StatelessWidget {
                           children: [
                             AnimatedContainer(
                               duration: duration,
-                              height: 2,
-                              width: active ? 20 : 0,
+                              height: 3,
+                              width: active ? 30 : 0,
                               decoration: BoxDecoration(
                                 color: activeInk,
                                 borderRadius: BorderRadius.circular(1),
@@ -647,8 +650,8 @@ class MedBottomNavBar extends StatelessWidget {
                             const SizedBox(height: 5),
                             AnimatedContainer(
                               duration: duration,
-                              width: 36,
-                              height: 28,
+                              width: 44,
+                              height: 30,
                               decoration: BoxDecoration(
                                 color: active ? activeTile : Colors.transparent,
                                 borderRadius: BorderRadius.circular(8),

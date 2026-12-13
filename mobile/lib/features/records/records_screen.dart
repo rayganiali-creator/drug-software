@@ -164,27 +164,42 @@ class _Profile extends StatelessWidget {
     final age = profile['ageYears'] as num?;
     return RecSection(
       title: context.t('rec.profile.title'),
-      child: Column(
-        children: [
-          AppListTile(
-            title: context.t('rec.profile.year'),
-            meta: profile['yearOfBirth'] == null
-                ? context.t('rec.fresh.never')
-                : context.fmt.number(profile['yearOfBirth'] as num),
-          ),
-          AppListTile(
-            title: context.t('patient.age'),
-            meta: age == null
-                ? context.t('rec.fresh.never')
-                : context.fmt.number(age),
-          ),
-          AppListTile(
-            title: context.t('rec.profile.sex'),
-            meta: sex == null
-                ? context.t('rec.fresh.never')
-                : context.t('rec.sex.$sex'),
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.all(Space.s4),
+        child: Wrap(
+          spacing: Space.s6,
+          runSpacing: Space.s4,
+          children: [
+            for (final (label, value) in [
+              (
+                context.t('rec.profile.year'),
+                profile['yearOfBirth'] == null
+                    ? context.t('rec.fresh.never')
+                    : context.fmt.number(profile['yearOfBirth'] as num),
+              ),
+              (
+                context.t('patient.age'),
+                age == null
+                    ? context.t('rec.fresh.never')
+                    : context.fmt.number(age),
+              ),
+              (
+                context.t('rec.profile.sex'),
+                sex == null
+                    ? context.t('rec.fresh.never')
+                    : context.t('rec.sex.$sex'),
+              ),
+            ])
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(label, style: context.text.bodySmall),
+                  Text(value, style: context.text.h4),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -157,22 +157,35 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
                 ],
               ),
               const Divider(),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.lock_outline, color: colors.textSecondary),
-                title: Text(
-                  _nameQuery.trim().isEmpty || _searchByCode
-                      ? _t(
-                          'No connected patients',
-                          'هنوز بیمار مرتبطی وجود ندارد',
-                        )
-                      : _t('No matching patients', 'بیمار منطبقی پیدا نشد'),
-                  style: context.text.h4,
-                ),
-                subtitle: Text(
-                  _t(
-                    'Medication records require permission from the patient and confirmation by the care service.',
-                    'مشاهدهٔ پروندهٔ دارویی به اجازهٔ خود بیمار و تأیید آن توسط سرویس درمان نیاز دارد.',
+              Card(
+                margin: EdgeInsets.zero,
+                color: colors.surface,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 5,
+                  ),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      Icons.lock_outline,
+                      color: colors.textSecondary,
+                    ),
+                    title: Text(
+                      _nameQuery.trim().isEmpty || _searchByCode
+                          ? _t(
+                              'No connected patients',
+                              'هنوز بیمار مرتبطی وجود ندارد',
+                            )
+                          : _t('No matching patients', 'بیمار منطبقی پیدا نشد'),
+                      style: context.text.h4,
+                    ),
+                    subtitle: Text(
+                      _t(
+                        'Medication records require permission from the patient and confirmation by the care service.',
+                        'مشاهدهٔ پروندهٔ دارویی به اجازهٔ خود بیمار و تأیید آن توسط سرویس درمان نیاز دارد.',
+                      ),
+                    ),
                   ),
                 ),
               ),
