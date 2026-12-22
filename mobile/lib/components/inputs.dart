@@ -63,7 +63,7 @@ class _AppTextFieldState extends State<AppTextField> {
     final c = context.colors;
     OutlineInputBorder outline(Color color, [double w = 1]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(Radii.md),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: color, width: w),
         );
     final field = TextField(
@@ -81,7 +81,11 @@ class _AppTextFieldState extends State<AppTextField> {
         hintText: widget.hint,
         helperText: widget.error == null ? widget.hint : null,
         errorText: widget.error,
-        labelStyle: context.text.label.copyWith(color: c.textSecondary),
+        labelStyle: context.text.body.copyWith(color: c.textSecondary),
+        floatingLabelStyle: context.text.body.copyWith(
+          color: _focused ? c.primary : c.textSecondary,
+          fontWeight: FontWeight.w600,
+        ),
         hintStyle: context.text.body.copyWith(color: c.textMuted),
         floatingLabelBehavior: FloatingLabelBehavior.always,
         prefixIcon: widget.icon == null
@@ -99,25 +103,25 @@ class _AppTextFieldState extends State<AppTextField> {
               ),
         prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         filled: true,
-        fillColor: widget.liftOnFocus && _focused
+        fillColor: _focused
             ? c.surfaceElevated
-            : c.surface,
+            : Color.lerp(c.surface, c.surfaceSunken, .42),
         contentPadding: const EdgeInsetsDirectional.symmetric(
           horizontal: Space.s3,
-          vertical: Space.s3,
+          vertical: 16,
         ),
-        border: outline(c.borderControl),
-        enabledBorder: outline(c.borderControl),
-        focusedBorder: outline(widget.liftOnFocus ? c.primary : c.focusRing, 2),
+        border: outline(c.border),
+        enabledBorder: outline(Color.lerp(c.border, c.borderControl, .55)!),
+        focusedBorder: outline(c.primary, 2),
         errorBorder: outline(c.danger),
         focusedErrorBorder: outline(c.danger, 2),
       ),
     );
-    // The field is a dim, sunken well that lifts a soft neon rim on focus.
+
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(Radii.md),
-      shadowColor: c.scrim.withValues(alpha: .28),
+      borderRadius: BorderRadius.circular(14),
+      shadowColor: c.primary.withValues(alpha: .15),
       elevation: widget.liftOnFocus && _focused
           ? 4
           : widget.raised
@@ -189,8 +193,8 @@ class AppSelect<T> extends StatelessWidget {
           return Material(
             color: Colors.transparent,
             elevation: focused ? 4 : 0,
-            borderRadius: BorderRadius.circular(Radii.md),
-            shadowColor: c.scrim.withValues(alpha: .28),
+            borderRadius: BorderRadius.circular(14),
+            shadowColor: c.primary.withValues(alpha: .15),
             child: Press3D(
               flat: true,
               radius: Radii.md,
@@ -208,22 +212,26 @@ class AppSelect<T> extends StatelessWidget {
                   filled: true,
                   fillColor: focused ? c.surfaceElevated : c.surface,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Radii.md),
+                    borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide(
-                      color: focused ? c.primary : c.borderControl,
+                      color: focused
+                          ? c.primary
+                          : Color.lerp(c.border, c.borderControl, .6)!,
                       width: focused ? 2 : 1,
                     ),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Radii.md),
+                    borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide(
-                      color: focused ? c.primary : c.borderControl,
+                      color: focused
+                          ? c.primary
+                          : Color.lerp(c.border, c.borderControl, .6)!,
                       width: focused ? 2 : 1,
                     ),
                   ),
                   contentPadding: const EdgeInsetsDirectional.symmetric(
                     horizontal: Space.s3,
-                    vertical: Space.s1,
+                    vertical: Space.s2,
                   ),
                 ),
                 child: DropdownButtonHideUnderline(
@@ -231,7 +239,7 @@ class AppSelect<T> extends StatelessWidget {
                     value: value,
                     isExpanded: true,
                     dropdownColor: c.surfaceElevated,
-                    borderRadius: BorderRadius.circular(Radii.md),
+                    borderRadius: BorderRadius.circular(14),
                     icon: AppIcon(
                       'chevronDown',
                       size: IconSizes.sm,
@@ -386,7 +394,7 @@ class AppSegmented<T> extends StatelessWidget {
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
           color: c.surfaceSunken,
-          borderRadius: BorderRadius.circular(Radii.md),
+          borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
               color: c.textPrimary.withValues(alpha: 0.06),

@@ -394,6 +394,7 @@ class DrugDetailScreen extends StatelessWidget {
   final String id;
   @override
   Widget build(BuildContext context) => ScreenScaffold(
+    screenIcon: Icons.medication_outlined,
     title: context.t('kn.title'),
     leading: AppIconButton(
       icon: 'chevronLeft',

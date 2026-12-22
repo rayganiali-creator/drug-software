@@ -1,3 +1,5 @@
+import '../../ui/care_art.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../design/theme.dart';
@@ -35,31 +37,51 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final compact = MediaQuery.sizeOf(context).height < 710;
     return SafeArea(
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+            padding: EdgeInsets.fromLTRB(18, compact ? 6 : 18, 18, 28),
             children: [
-              Text(
-                widget.showProfile
-                    ? _t('Home', 'خانه')
-                    : _t('Patients', 'بیماران'),
-                style: context.text.h1,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.showProfile
+                          ? _t('Home', 'خانه')
+                          : _t('Patients', 'بیماران'),
+                      style: context.text.h1,
+                    ),
+                  ),
+                  CareArt(Motif.search, width: compact ? 62 : 100),
+                ],
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: compact ? 6 : 16),
               Card(
                 margin: EdgeInsets.zero,
                 color: colors.surface,
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(compact ? 10 : 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        _t('Patient search', 'جست‌وجوی بیمار'),
-                        style: context.text.h3,
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.person_search_outlined,
+                            color: colors.primaryInk,
+                            size: 26,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _t('Patient search', 'جست‌وجوی بیمار'),
+                              style: context.text.h3,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 10),
                       Wrap(
@@ -119,10 +141,13 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
                 ),
               ),
               if (widget.showProfile) ...[
-                const SizedBox(height: 12),
-                Divider(color: colors.border),
+                SizedBox(height: compact ? 10 : 22),
                 ListTile(
-                  contentPadding: EdgeInsets.zero,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                  tileColor: colors.primaryContainer,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   leading: CircleAvatar(
                     backgroundColor: colors.primaryContainer,
                     foregroundColor: colors.primaryInk,
@@ -131,6 +156,7 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
                   title: Text(widget.name, style: context.text.h3),
                   subtitle: Text(widget.role),
                 ),
+                SizedBox(height: compact ? 5 : 12),
                 Text(
                   '${widget.affiliationLabel}: ${widget.affiliation.isEmpty ? _t('Not set', 'ثبت نشده') : widget.affiliation}',
                 ),
@@ -144,7 +170,7 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
                   ),
                 ),
               ],
-              const SizedBox(height: 22),
+              SizedBox(height: compact ? 10 : 22),
               Row(
                 children: [
                   Expanded(
@@ -163,7 +189,7 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
-                    vertical: 5,
+                    vertical: 16,
                   ),
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,

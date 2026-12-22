@@ -31,6 +31,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final app = context.app;
     return ScreenScaffold(
+      screenIcon: Icons.badge_outlined,
       title: context.t('nav.profile'),
       children: [
         const SampleDataNotice(

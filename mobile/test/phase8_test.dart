@@ -396,6 +396,13 @@ void main() {
   });
 
   group('scheduled checks card', () {
+    Future<void> expandChecks(WidgetTester tester) async {
+      final section = find.byType(ExpansionTile).first;
+      await tester.ensureVisible(section);
+      await tester.tap(section);
+      await tester.pumpAndSettle();
+    }
+
     http.Response Function(http.Request) safety(Map<String, dynamic> mon) =>
         (r) {
           if (r.url.path.contains('/safety/monitoring')) {
@@ -414,6 +421,7 @@ void main() {
       (tester) async {
         final log = <String>[];
         await open(tester, '/profile/safety', safety(monitoring()), log: log);
+        await expandChecks(tester);
         expect(find.text('Scheduled checks are off'), findsOneWidget);
         expect(
           find.textContaining('not continuous or real-time monitoring'),
@@ -453,6 +461,7 @@ void main() {
             ),
           ),
         );
+        await expandChecks(tester);
         expect(
           find.text(
             'The background runner is switched off on this system, so nothing runs by itself.',
@@ -482,6 +491,7 @@ void main() {
         safety(monitoring()),
         locale: const Locale('fa'),
       );
+      await expandChecks(tester);
       expect(find.text('بررسی زمان‌بندی‌شده خاموش است'), findsOneWidget);
       expect(find.textContaining(RegExp(r'\bsf\.mon\.')), findsNothing);
     });

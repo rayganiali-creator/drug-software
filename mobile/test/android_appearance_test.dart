@@ -15,6 +15,11 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       await tester.pumpWidget(LocalAccountApp(prefs: prefs));
       await tester.pumpAndSettle();
+      expect(
+        Theme.of(tester.element(find.byKey(const ValueKey('local-tab-0'))))
+            .brightness,
+        Brightness.light,
+      );
       await tester.tap(find.byKey(const ValueKey('local-tab-4')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Settings'));
@@ -26,7 +31,7 @@ void main() {
       final names = ['midnight', 'charcoal', 'honey', 'nude'];
       const backgrounds = [
         (Color(0xFFF7F8FB), Color(0xFF131624)),
-        (Color(0xFFF7F8F7), Color(0xFF111212)),
+        (Color(0xFFF2F6FC), Color(0xFF0B1527)),
         (Color(0xFFFAF6F0), Color(0xFF1B1410)),
         (Color(0xFFF5F0EA), Color(0xFF1C1918)),
       ];
@@ -36,7 +41,7 @@ void main() {
           find.descendant(of: chip, matching: find.text('${index + 1}')),
           findsOneWidget,
         );
-        for (final dark in [false, true]) {
+        for (final dark in [true, false]) {
           await tester.tap(find.byTooltip(dark ? 'Dark' : 'Light'));
           await tester.pumpAndSettle();
           if (!tester.widget<ChoiceChip>(chip).selected) {

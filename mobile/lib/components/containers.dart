@@ -68,7 +68,10 @@ class AppCard extends StatelessWidget {
                       if (subtitle != null)
                         Text(
                           subtitle!,
-                          style: context.text.caption.copyWith(color: tc?.fg),
+                          style: context.text.bodySmall.copyWith(
+                            height: 1.6,
+                            color: tc?.fg ?? c.textSecondary,
+                          ),
                         ),
                     ],
                   ),
@@ -92,7 +95,7 @@ class AppCard extends StatelessWidget {
       child: Press3D(
         onTap: onTap,
         baseColor: tc?.bg ?? (ai ? c.accentContainer : null),
-        radius: 12,
+        radius: 18,
         depth: 3,
         child: padded,
       ),

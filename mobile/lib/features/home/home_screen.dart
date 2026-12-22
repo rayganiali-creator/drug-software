@@ -1,3 +1,5 @@
+import '../../ui/care_art.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -150,6 +152,8 @@ class _HomeBody extends StatelessWidget {
             ],
           ),
         ),
+        if (MediaQuery.sizeOf(context).width >= 380)
+          const CareArt(Motif.planner, width: 74),
       ],
     );
 

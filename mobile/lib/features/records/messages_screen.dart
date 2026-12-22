@@ -31,6 +31,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
   int _gen = 0;
   @override
   Widget build(BuildContext context) => ScreenScaffold(
+    screenIcon: Icons.forum_outlined,
     title: context.t('rec.messages.title'),
     subtitle: context.t('rec.messages.sub'),
     children: [

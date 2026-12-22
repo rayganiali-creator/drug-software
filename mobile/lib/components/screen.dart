@@ -1,3 +1,5 @@
+import '../ui/care_art.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -123,12 +125,18 @@ class ScreenScaffold extends StatelessWidget {
             children: [
               if (leading != null) leading!,
               if (screenIcon case final icon?) ...[
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: colors.primaryContainer,
-                  foregroundColor: colors.onPrimaryContainer,
-                  child: Icon(icon, size: 20),
-                ),
+                CareArt(switch (icon) {
+                  Icons.badge_outlined => Motif.identity,
+                  Icons.shield_outlined => Motif.safety,
+                  Icons.health_and_safety_outlined => Motif.report,
+                  Icons.folder_open_rounded => Motif.record,
+                  Icons.verified_user_outlined => Motif.shield,
+                  Icons.event_note_outlined => Motif.history,
+                  Icons.inventory_2_outlined => Motif.parcel,
+                  Icons.medication_outlined => Motif.medicine,
+                  Icons.forum_outlined => Motif.message,
+                  _ => Motif.journal,
+                }, width: width < 360 ? 62 : 84),
                 const SizedBox(width: 12),
               ],
               Expanded(
@@ -142,10 +150,16 @@ class ScreenScaffold extends StatelessWidget {
           ),
           if (subtitle != null) ...[
             const SizedBox(height: 6),
-            Text(subtitle!, style: context.text.body),
+            Text(
+              subtitle!,
+              style: context.text.body.copyWith(
+                height: 1.65,
+                color: colors.textSecondary,
+              ),
+            ),
           ],
           const SizedBox(height: 8),
-          if (showHeaderDivider) Divider(height: 1, color: colors.border),
+          if (showHeaderDivider) const SizedBox(height: 6),
         ],
       ),
     );

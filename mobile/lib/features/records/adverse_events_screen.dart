@@ -259,6 +259,7 @@ class _DetailState extends State<AdverseEventDetailScreen> with ActionRunner {
 
   @override
   Widget build(BuildContext context) => ScreenScaffold(
+    screenIcon: Icons.health_and_safety_outlined,
     title: context.t('adr.title.detail'),
     children: [
       RecordsLoader<Json>(

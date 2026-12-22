@@ -25,6 +25,7 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
   Widget build(BuildContext context) {
     final id = context.app.data.currentPatientId;
     return ScreenScaffold(
+      screenIcon: Icons.medication_outlined,
       title: context.t('nav.medications'),
       subtitle: context.t('med.pageSub'),
       children: [
@@ -119,6 +120,7 @@ class MedicationDetailScreen extends StatelessWidget {
                 final med = d.$1.where((m) => m.drug.id == drugId).firstOrNull;
                 if (med == null) {
                   return ScreenScaffold(
+                    screenIcon: Icons.medication_outlined,
                     title: context.t('med.notFound'),
                     leading: AppIconButton(
                       icon: 'chevronLeft',
@@ -142,6 +144,7 @@ class MedicationDetailScreen extends StatelessWidget {
                     .where((x) => x.drugA.id == drugId || x.drugB.id == drugId)
                     .toList();
                 return ScreenScaffold(
+                  screenIcon: Icons.medication_outlined,
                   title: context.loc(med.drug.name),
                   subtitle: context.loc(med.drug.category),
                   leading: AppIconButton(

@@ -150,12 +150,18 @@ AppPalette paletteFromName(String name) => AppPalette.values.firstWhere(
 
 Color paletteSwatch(AppPalette palette) => paletteColors(palette, false).$3;
 
-/// Clean flat control style (no heavy drop shadows).
+/// Subtle elevation that settles into the surface on press.
 ButtonStyle tactileControlStyle(ColorScheme scheme, {double rest = 0}) =>
-    const ButtonStyle(
-      elevation: WidgetStatePropertyAll(0),
-      shadowColor: WidgetStatePropertyAll(Colors.transparent),
-      animationDuration: Duration(milliseconds: 120),
+    ButtonStyle(
+      elevation: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.pressed) ||
+                states.contains(WidgetState.disabled)
+            ? 0.0
+            : rest,
+      ),
+      shadowColor: WidgetStatePropertyAll(scheme.shadow.withValues(alpha: .22)),
+      animationDuration: const Duration(milliseconds: 150),
     );
 
 enum AppSection {
@@ -200,16 +206,16 @@ AppColors _numberedColors(AppPalette palette, bool dark) {
       0xFFE85A71,
     ),
     (AppPalette.charcoal, true) => (
-      0xFF111212,
-      0xFF1A1C1B,
-      0xFF161817,
-      0xFF2EA063,
-      0xFFF0F2F1,
-      0xFF969E99,
-      0xFF2A2E2C,
-      0xFFFFFFFF,
-      0xFF2EA063,
-      0xFF2EA063,
+      0xFF0B1527,
+      0xFF14243C,
+      0xFF101F34,
+      0xFF84CBFF,
+      0xFFF1F7FF,
+      0xFFB0C4DC,
+      0xFF2B415F,
+      0xFF092549,
+      0xFF84CBFF,
+      0xFF84CBFF,
     ),
     (AppPalette.honey, false) => (
       0xFFFAF6F0,
@@ -248,16 +254,16 @@ AppColors _numberedColors(AppPalette palette, bool dark) {
       0xFFD9415B,
     ),
     (AppPalette.charcoal, false) => (
-      0xFFF7F8F7,
+      0xFFF2F6FC,
       0xFFFFFFFF,
-      0xFFEEF1EF,
-      0xFF1F7A4C,
-      0xFF16201B,
-      0xFF58655E,
-      0xFFE1E6E3,
+      0xFFE8F0FB,
+      0xFF1758BC,
+      0xFF102951,
+      0xFF516683,
+      0xFFDCE6F4,
       0xFFFFFFFF,
-      0xFF1F7A4C,
-      0xFF1F7A4C,
+      0xFF1758BC,
+      0xFF1758BC,
     ),
     (AppPalette.honey, true) => (
       0xFF1B1410,
@@ -422,7 +428,10 @@ ThemeData buildTheme(
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
-      titleTextStyle: t(TypeScale.h3, color: c.textPrimary),
+      titleTextStyle: t(
+        TypeScale.h3,
+        color: c.textPrimary,
+      ).copyWith(fontWeight: FontWeight.w700),
       iconTheme: IconThemeData(color: c.textPrimary, size: 22),
       actionsIconTheme: IconThemeData(color: c.textPrimary, size: 22),
     ),
@@ -451,10 +460,10 @@ ThemeData buildTheme(
       constraints: const BoxConstraints(minWidth: 280, maxWidth: 440),
       elevation: 0,
       surfaceTintColor: Colors.transparent,
-      titleTextStyle: t(TypeScale.h3),
-      contentTextStyle: t(TypeScale.bodySmall),
+      titleTextStyle: t(TypeScale.h3, color: c.textPrimary),
+      contentTextStyle: t(TypeScale.body, color: c.textSecondary),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(22),
         side: BorderSide(color: c.border, width: 1),
       ),
     ),
@@ -470,41 +479,41 @@ ThemeData buildTheme(
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(0, 46),
-        disabledBackgroundColor: c.disabled,
-        disabledForegroundColor: c.textMuted,
+        minimumSize: const Size(0, 48),
+        disabledBackgroundColor: c.surfaceSunken,
+        disabledForegroundColor: c.textSecondary,
         textStyle: t(TypeScale.button),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ).merge(tactileControlStyle(scheme)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      ).merge(tactileControlStyle(scheme, rest: 2)),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        minimumSize: const Size(0, 46),
+        minimumSize: const Size(0, 48),
         backgroundColor: c.primary,
         foregroundColor: c.onPrimary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ).merge(tactileControlStyle(scheme)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      ).merge(tactileControlStyle(scheme, rest: 2)),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 46),
+        minimumSize: const Size(0, 48),
         backgroundColor: c.surface,
-        foregroundColor: c.textPrimary,
-        side: BorderSide(color: c.border, width: 1),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        foregroundColor: c.primaryInk,
+        side: BorderSide(color: c.borderControl, width: 1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       ).merge(tactileControlStyle(scheme)),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         foregroundColor: c.textPrimary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: c.primaryInk,
         textStyle: t(TypeScale.button),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -534,20 +543,36 @@ ThemeData buildTheme(
       ),
     ),
     inputDecorationTheme: InputDecorationThemeData(
-      contentPadding: const EdgeInsetsDirectional.fromSTEB(14, 14, 14, 14),
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 19, 16, 19),
       filled: true,
-      fillColor: c.surface,
+      fillColor: WidgetStateColor.resolveWith(
+        (states) => states.contains(WidgetState.focused)
+            ? c.surfaceElevated
+            : c.surface,
+      ),
+      prefixIconColor: c.primaryInk,
+      hintStyle: t(TypeScale.body, color: c.textSecondary),
+      labelStyle: t(TypeScale.body, color: c.textSecondary),
+      floatingLabelStyle: t(
+        TypeScale.body,
+        color: c.primaryInk,
+      ).copyWith(fontWeight: FontWeight.w600),
+      errorMaxLines: 3,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(color: c.border),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(
+          color: Color.lerp(c.border, c.borderControl, .55)!,
+        ),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(color: c.border),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(
+          color: Color.lerp(c.border, c.borderControl, .55)!,
+        ),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(color: c.focusRing, width: 1.5),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: c.primary, width: 2.2),
       ),
     ),
     textTheme: TextTheme(

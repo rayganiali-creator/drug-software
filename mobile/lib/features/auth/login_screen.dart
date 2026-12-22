@@ -25,6 +25,7 @@ class LoginScreen extends StatelessWidget {
           const SafeArea(bottom: false, child: DemoBanner()),
           Expanded(
             child: ScreenScaffold(
+              screenIcon: Icons.verified_user_outlined,
               title: context.t('auth.title'),
               subtitle: context.t('auth.subtitle'),
               children: [

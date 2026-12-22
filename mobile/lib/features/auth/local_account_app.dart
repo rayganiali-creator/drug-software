@@ -1,3 +1,5 @@
+import '../../ui/care_art.dart';
+import '../../ui/dispensary_art.dart';
 import '../../ui/medsmarter_ui_kit.dart';
 
 import '../../components/glass_surface.dart';
@@ -159,7 +161,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   }
 
   late bool _english = widget.prefs?.getBool('local.english') ?? false;
-  late bool _dark = widget.prefs?.getBool('local.dark') ?? true;
+  late bool _dark = widget.prefs?.getBool('local.dark') ?? false;
   late AppPalette _palette = paletteFromName(
     widget.prefs?.getString('local.palette') ?? AppPalette.charcoal.name,
   );
@@ -407,6 +409,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                     decoration: InputDecoration(
                       filled: true,
                       fillColor: colors.surfaceSunken,
+                      prefixIcon: const Icon(Icons.person_outline_rounded),
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 11,
@@ -482,6 +485,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
+                Center(
+                  child: CareArt(
+                    Motif.history,
+                    width: dates.isEmpty ? 150 : 96,
+                  ),
+                ),
                 if (dates.isEmpty)
                   _panel(
                     context,
@@ -511,7 +520,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                   ),
                   const SizedBox(height: 8),
                   Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 16),
+                    padding: const EdgeInsetsDirectional.only(start: 8, end: 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -563,29 +572,56 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _panel(
-          context,
-          _t('Today', 'امروز'),
-          MaterialLocalizations.of(context).formatFullDate(DateTime.now()),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_t('Today', 'امروز'), style: context.text.h2),
+                  const SizedBox(height: 6),
+                  Text(
+                    MaterialLocalizations.of(context)
+                        .formatFullDate(DateTime.now()),
+                    style: context.text.body,
+                  ),
+                ],
+              ),
+            ),
+            CareArt(Motif.journal, width: 112 + _room(context) * 2),
+          ],
         ),
-        const SizedBox(height: 18),
+        SizedBox(height: 22 + _room(context)),
         TextField(
           controller: _checkIn,
+          style: context.text.body.copyWith(height: 1.75),
           maxLength: 500,
-          minLines: 4,
+          minLines: 5,
           maxLines: 5,
           decoration: InputDecoration(
             alignLabelWithHint: true,
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            contentPadding: EdgeInsets.fromLTRB(
+              20,
+              26 + _room(context),
+              20,
+              20 + _room(context),
+            ),
+
+            floatingLabelStyle: context.text.h3.copyWith(
+              color: context.colors.primaryInk,
+            ),
             filled: true,
             fillColor: context.colors.surfaceElevated,
             labelText: _t('How are you feeling today?', 'امروز حالت چطور است؟'),
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 10 + _room(context)),
         Align(
           alignment: Alignment.center,
-          child: FilledButton(
-            style: _compactButton(),
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size(206, 50)),
+            icon: const Icon(Icons.check_rounded, size: 20),
             onPressed: _savingCheckIn
                 ? null
                 : () async {
@@ -617,10 +653,10 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                       if (context.mounted) refresh(() {});
                     }
                   },
-            child: Text(_t('Save check-in', 'ذخیرهٔ وضعیت')),
+            label: Text(_t('Save check-in', 'ذخیرهٔ وضعیت')),
           ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 22 + _room(context)),
         _accountSection(context, _t('Previous entries', 'نوشته‌های قبلی')),
         OutlinedButton.icon(
           onPressed: () => _openHistory(context),
@@ -989,6 +1025,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             ),
             body: _pageList(
               children: [
+                const Center(child: CareArt(Motif.key, width: 118)),
                 _panel(
                   context,
                   _t('On this device only', 'فقط روی همین دستگاه'),
@@ -1018,12 +1055,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                     ),
                   ),
                 ),
-                OutlinedButton(
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.lock_outline),
                   onPressed: () {
                     setState(() => _isAdmin = false);
                     Navigator.of(context).pop();
                   },
-                  child: Text(_t('Lock the panel', 'قفل کردن پنل')),
+                  label: Text(_t('Lock the panel', 'قفل کردن پنل')),
                 ),
               ],
             ),
@@ -1042,6 +1081,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       (context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Center(child: CareArt(Motif.shield, width: 154)),
+          const SizedBox(height: 16),
           _panel(
             context,
             _t('You choose who can see your record', 'انتخاب افراد با شماست'),
@@ -1113,6 +1154,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         (context) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Center(
+              child: CareArt(
+                Motif.message,
+                width: _assistantMessages.isEmpty ? 168 : 88,
+              ),
+            ),
             if (_assistantMessages.isEmpty)
               _panel(
                 context,
@@ -1491,6 +1538,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     );
   }
 
+  // Spend spare vertical space on readable gaps, without crowding the keyboard.
+  double _room(BuildContext context) {
+    final free =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).bottom;
+    return ((free - 650) / 13).clamp(0.0, 20.0).toDouble();
+  }
+
   Widget _pageList({Key? key, required List<Widget> children}) => Center(
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 520),
@@ -1583,11 +1638,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               ? _t('Patients', 'بیماران')
               : _t('Workspace', 'میز کار'),
         ),
-        (2, Icons.forum_outlined, _t('Conversations', 'گفت‌وگو')),
       ],
       (3, Icons.smart_toy_outlined, _t('AI assistant', 'دستیار هوشمند')),
       if (_role == _Role.patient)
-        (5, Icons.forum_outlined, _t('Conversations', 'گفت‌وگو')),
+        (5, Icons.forum_outlined, _t('Conversations', 'گفت‌وگو'))
+      else
+        (2, Icons.forum_outlined, _t('Conversations', 'گفت‌وگو')),
       (4, Icons.person_outline, _t('Account', 'حساب')),
     ];
     return MedBottomNavBar(
@@ -1742,23 +1798,17 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   Widget _welcome(BuildContext context) => Column(
     children: [
-      const SizedBox(height: 42),
+      SizedBox(height: 28 + _room(context) * 2),
       DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          color: context.colors.surface,
-          border: Border.all(color: context.colors.border),
+          color: Colors.transparent,
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
           child: Column(
             children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: context.colors.primaryContainer,
-                foregroundColor: context.colors.primaryInk,
-                child: const Icon(Icons.monitor_heart_outlined, size: 28),
-              ),
+              const DispensaryArt(width: 220),
               const SizedBox(height: 8),
               GestureDetector(
                 excludeFromSemantics: true,
@@ -1766,7 +1816,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 child: Text(
                   'AI medsmarter',
                   textDirection: TextDirection.ltr,
-                  style: context.text.h2,
+                  style: context.text.h2.copyWith(fontSize: 34),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -1783,33 +1833,38 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           ),
         ),
       ),
-      const SizedBox(height: 14),
-      Wrap(
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        runSpacing: 4,
-        children: [
-          FilledButton.icon(
-            style: _compactButton(),
-            icon: const Icon(Icons.login_rounded, size: 17),
-            onPressed: () =>
-                _openPage(context, _t('Sign in', 'ورود'), _signInPage),
-            label: Text(_t('Sign in', 'ورود')),
-          ),
-          OutlinedButton.icon(
-            style: _compactButton(),
-            onPressed: () => setState(() => _showRoles = true),
-            icon: const Icon(Icons.person_add_alt_1_outlined, size: 17),
-            label: Text(_t('Create local profile', 'ساخت پروفایل روی گوشی')),
-          ),
-        ],
+      SizedBox(height: 14 + _room(context)),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 310),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FilledButton.icon(
+              style: _compactButton().copyWith(
+                minimumSize: const WidgetStatePropertyAll(Size(48, 50)),
+              ),
+              icon: const Icon(Icons.login_rounded, size: 17),
+              onPressed: () =>
+                  _openPage(context, _t('Sign in', 'ورود'), _signInPage),
+              label: Text(_t('Sign in', 'ورود')),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              style: _compactButton().copyWith(
+                minimumSize: const WidgetStatePropertyAll(Size(48, 50)),
+              ),
+              onPressed: () => setState(() => _showRoles = true),
+              icon: const Icon(Icons.person_add_alt_1_outlined, size: 17),
+              label: Text(_t('Create local profile', 'ساخت پروفایل روی گوشی')),
+            ),
+          ],
+        ),
       ),
     ],
   );
 
   ButtonStyle _compactButton() => const ButtonStyle(
-    minimumSize: WidgetStatePropertyAll(Size(48, 40)),
+    minimumSize: WidgetStatePropertyAll(Size(104, 46)),
     padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
     tapTargetSize: MaterialTapTargetSize.padded,
   );
@@ -1817,7 +1872,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   Widget _signInPage(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const SizedBox(height: 10),
+      const SizedBox(height: 20),
+      const Center(child: CareArt(Motif.shield, width: 146)),
+      const SizedBox(height: 18),
       Text(
         _t('Sign in to AI medsmarter', 'ورود به AI medsmarter'),
         style: context.text.h1,
@@ -1832,7 +1889,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         textAlign: TextAlign.center,
         style: context.text.body,
       ),
-      const SizedBox(height: 14),
+      SizedBox(height: 22 + _room(context)),
       TextField(
         enabled: false,
         decoration: InputDecoration(
@@ -1840,7 +1897,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           prefixIcon: const Icon(Icons.phone_android),
         ),
       ),
-      const SizedBox(height: 12),
+      SizedBox(height: 16 + _room(context)),
       TextField(
         enabled: false,
         obscureText: true,
@@ -1849,7 +1906,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           prefixIcon: const Icon(Icons.lock_outline),
         ),
       ),
-      const SizedBox(height: 12),
+      SizedBox(height: 16 + _room(context)),
       Align(
         child: FilledButton.icon(
           style: _compactButton(),
@@ -2159,10 +2216,16 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   Widget _accountSection(BuildContext context, String label) => Align(
     alignment: AlignmentDirectional.centerStart,
     child: Padding(
-      padding: const EdgeInsetsDirectional.only(top: 16, bottom: 6),
+      padding: const EdgeInsetsDirectional.only(top: 22, bottom: 8),
       child: Semantics(
         header: true,
-        child: Text(label, style: context.text.h4),
+        child: Text(
+          label,
+          style: context.text.h4.copyWith(
+            color: context.colors.primaryInk,
+            fontSize: 15,
+          ),
+        ),
       ),
     ),
   );
@@ -2175,7 +2238,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     bool boxed = false,
   }) {
     final tile = ListTile(
-      contentPadding: const EdgeInsetsDirectional.only(start: 8, end: 10),
+      contentPadding: const EdgeInsetsDirectional.only(start: 14, end: 12),
       minTileHeight: 52,
       leading: Icon(icon, size: 22, color: context.colors.primaryInk),
       title: Text(label, style: context.text.label),
@@ -2185,17 +2248,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         color: context.colors.textSecondary,
       ),
       onTap: open,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
     );
     if (!boxed) return tile;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 5),
       child: Material(
         color: context.colors.surface,
-        shape: RoundedRectangleBorder(
-          side: BorderSide(color: context.colors.border),
-          borderRadius: BorderRadius.circular(10),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
         child: tile,
       ),
     );
@@ -2212,14 +2272,19 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     final colors = context.colors;
     final photo = _profilePhoto;
     final avatar = CircleAvatar(
-      radius: 24,
-      backgroundColor: colors.primaryContainer,
+      radius: 30,
+      backgroundColor: colors.surface,
       foregroundColor: colors.primary,
       foregroundImage: photo,
       child: photo == null ? const Icon(Icons.person_outline_rounded) : null,
     );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 16, 8, 12),
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(18),
       child: Row(
         children: [
           if (onPhotoTap == null)
@@ -2252,6 +2317,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               ],
             ),
           ),
+          if (MediaQuery.sizeOf(context).width > 340)
+            CareArt(
+              onPhotoTap == null ? Motif.identity : Motif.shield,
+              width: 72,
+            ),
         ],
       ),
     );
@@ -2317,7 +2387,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             alignment: Alignment.center,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                minimumSize: const Size(168, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
               ),
               onPressed: () async {
                 await _editName(context);
@@ -2345,9 +2416,9 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 _t('Edit professional details', 'ویرایش اطلاعات حرفه‌ای'),
               ),
             ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16 + _room(context)),
           _verificationPanel(context, _role!),
-          const SizedBox(height: 20),
+          SizedBox(height: 20 + _room(context)),
           _accountSection(
             context,
             _t('Profile on this device', 'پروفایل در این دستگاه'),
@@ -2370,53 +2441,97 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   Widget _settingsPage(BuildContext context, StateSetter refresh) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      Center(child: CareArt(Motif.controls, width: 116 + _room(context))),
       _appearanceToolbar(
         context,
         onChanged: () => refresh(() {}),
         labeled: true,
       ),
-      const SizedBox(height: 24),
+      SizedBox(height: 18 + _room(context)),
       Text(_t('Color theme', 'رنگ‌بندی'), style: context.text.h3),
-      Wrap(
-        spacing: 8,
-        children: [
-          for (final palette in AppPalette.numbered)
-            ChoiceChip(
-              label: Wrap(
-                spacing: 7,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+      const SizedBox(height: 12),
+      LayoutBuilder(
+        builder: (context, box) => Wrap(
+          spacing: 10,
+          runSpacing: 14,
+          children: [
+            for (final palette in AppPalette.numbered)
+              SizedBox(
+                width: box.maxWidth < 280
+                    ? box.maxWidth
+                    : (box.maxWidth - 10) / 2,
+                child: ChoiceChip(
+                  showCheckmark: false,
+                  selectedColor: context.colors.primaryContainer,
+                  backgroundColor: context.colors.surface,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 10,
+                    horizontal: 6,
+                  ),
+                  side: BorderSide(
+                    color: _palette == palette
+                        ? context.colors.primary
+                        : Colors.transparent,
+                    width: 1.5,
+                  ),
+                  label: Row(
                     children: [
-                      for (final color in [
-                        paletteColors(palette, _dark).$1,
-                        paletteColors(palette, _dark).$2,
-                        paletteColors(palette, _dark).$3,
-                      ])
-                        Container(
-                          width: 14,
-                          height: 18,
-                          decoration: BoxDecoration(
-                            color: color,
-                            border: Border.all(color: context.colors.border),
+                      Text(
+                        palette.numberLabel(_english),
+                        style: context.text.h4,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(7),
+                          child: Row(
+                            children: [
+                              for (final swatch in [
+                                (paletteColors(palette, _dark).$1, 4),
+                                (paletteColors(palette, _dark).$2, 3),
+                                (paletteColors(palette, _dark).$3, 3),
+                              ])
+                                Expanded(
+                                  flex: swatch.$2,
+                                  child: Container(
+                                    height: 30,
+                                    decoration: BoxDecoration(
+                                      color: swatch.$1,
+                                      border: Border.all(
+                                        width: .5,
+                                        color: context.colors.border,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(
+                        _palette == palette
+                            ? Icons.check_circle_rounded
+                            : Icons.circle_outlined,
+                        size: 17,
+                        color: _palette == palette
+                            ? context.colors.primaryInk
+                            : context.colors.textSecondary,
+                      ),
                     ],
                   ),
-                  Text(palette.numberLabel(_english)),
-                ],
+                  selected: _palette == palette,
+                  onSelected: (_) {
+                    setState(() => _palette = palette);
+                    widget.prefs?.setString('local.palette', palette.name);
+                    refresh(() {});
+                  },
+                ),
               ),
-              selected: _palette == palette,
-              onSelected: (_) {
-                setState(() => _palette = palette);
-                widget.prefs?.setString('local.palette', palette.name);
-                refresh(() {});
-              },
-            ),
-        ],
+          ],
+        ),
       ),
-      const SizedBox(height: 16),
+      SizedBox(height: 18 + _room(context)),
       Text(_t('Text size', 'اندازهٔ نوشته'), style: context.text.h3),
       const SizedBox(height: 10),
       _panel(
@@ -2425,17 +2540,25 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         _t('Medication schedule', 'برنامهٔ مصرف دارو'),
       ),
 
-      Slider(
-        value: _scale,
-        min: 0.9,
-        max: 1.3,
-        divisions: 4,
-        label: '${(_scale * 100).round()}%',
-        onChanged: (value) {
-          setState(() => _scale = value);
-          widget.prefs?.setDouble('local.scale', value);
-          refresh(() {});
-        },
+      Row(
+        children: [
+          Text('A', style: context.text.caption),
+          Expanded(
+            child: Slider(
+              value: _scale,
+              min: 0.9,
+              max: 1.3,
+              divisions: 4,
+              label: '${(_scale * 100).round()}%',
+              onChanged: (value) {
+                setState(() => _scale = value);
+                widget.prefs?.setDouble('local.scale', value);
+                refresh(() {});
+              },
+            ),
+          ),
+          Text('A', style: context.text.h2),
+        ],
       ),
     ],
   );
@@ -2811,16 +2934,42 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       },
     );
     if (labeled) {
+      Widget line(IconData icon, String text, Widget options) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 21, color: colors.primaryInk),
+                const SizedBox(width: 8),
+                Flexible(child: Text(text, style: context.text.h4)),
+              ],
+            ),
+            options,
+          ],
+        ),
+      );
       return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _accountSection(context, _t('Language', 'زبان برنامه')),
-          group([language(false, 'فارسی'), language(true, 'EN')]),
-          _accountSection(context, _t('Display mode', 'حالت نمایش')),
-          group([
-            brightness(false, Icons.light_mode_outlined, _t('Light', 'روشن')),
-            brightness(true, Icons.dark_mode_outlined, _t('Dark', 'تیره')),
-          ]),
+          line(
+            Icons.language_outlined,
+            _t('Language', 'زبان برنامه'),
+            group([language(false, 'فارسی'), language(true, 'EN')]),
+          ),
+          line(
+            Icons.contrast_rounded,
+            _t('Display mode', 'حالت نمایش'),
+            group([
+              brightness(false, Icons.light_mode_outlined, _t('Light', 'روشن')),
+              brightness(true, Icons.dark_mode_outlined, _t('Dark', 'تیره')),
+            ]),
+          ),
         ],
       );
     }
@@ -2905,7 +3054,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         borderRadius: BorderRadius.circular(11),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -2949,16 +3098,23 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   Widget _panel(BuildContext context, String title, String body) =>
       DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: context.colors.border)),
+          color: context.colors.surface,
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(title, style: context.text.h4),
               const SizedBox(height: 8),
-              Text(body, style: context.text.body),
+              Text(
+                body,
+                style: context.text.body.copyWith(
+                  height: 1.65,
+                  color: context.colors.textSecondary,
+                ),
+              ),
             ],
           ),
         ),
@@ -2978,11 +3134,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       ),
       child: ListTile(
         dense: true,
-        minTileHeight: 44,
+        minTileHeight: 64,
         minVerticalPadding: 4,
         selected: selected,
         leading: CircleAvatar(
-          radius: 14,
+          radius: 21,
           backgroundColor: colors.accentContainer,
           foregroundColor: colors.onPrimaryContainer,
           child: Icon(_roleIcon(role), size: 20),
@@ -2991,7 +3147,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           role == _Role.industry
               ? _t('Industry', 'صنعت')
               : _t(role.en, role.fa),
-          style: context.text.label,
+          style: context.text.h4,
         ),
         trailing: Icon(
           selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
@@ -3016,25 +3172,55 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     String? example,
   }) => InputDecoration(
     labelText: label,
+    floatingLabelBehavior: FloatingLabelBehavior.always,
+    prefixIcon: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Icon(
+        example != null
+            ? Icons.badge_outlined
+            : label == _affiliationLabel
+            ? Icons.business_outlined
+            : Icons.person_outline_rounded,
+        size: 22,
+      ),
+    ),
     helperText: example == null
         ? null
         : _t('Enter $example', 'کد $example را وارد کنید'),
-    isDense: true,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+    filled: true,
+    fillColor: WidgetStateColor.resolveWith(
+      (states) => states.contains(WidgetState.focused)
+          ? context.colors.surface
+          : Color.lerp(
+              context.colors.surface,
+              context.colors.surfaceSunken,
+              .65,
+            )!,
+    ),
+    isDense: false,
+    helperMaxLines: 2,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(13),
       borderSide: BorderSide(color: context.colors.focusRing, width: 2),
     ),
   );
 
   List<Widget> _registration(BuildContext context) => [
+    Center(
+      child: CareArt(
+        _role == null ? Motif.team : Motif.identity,
+        width: 110 + _room(context) * 2,
+      ),
+    ),
+    SizedBox(height: 14 + _room(context) * .65),
     Text(
       _role == null
           ? _t('Choose your account type', 'نوع حساب خود را انتخاب کنید')
           : _t('Create your profile', 'ساخت پروفایل'),
       style: context.text.h1,
     ),
-    const SizedBox(height: 10),
+    SizedBox(height: 14 + _room(context) * .65),
     if (_role == null) ...[
       for (final choice in _publicRegistrationChoices)
         Center(
@@ -3043,11 +3229,13 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             child: _roleChoice(context, choice),
           ),
         ),
-      const SizedBox(height: 8),
+      SizedBox(height: 16 + _room(context) * .6),
       Align(
         alignment: Alignment.center,
         child: FilledButton.icon(
-          style: _compactButton(),
+          style: _compactButton().copyWith(
+            minimumSize: const WidgetStatePropertyAll(Size(180, 48)),
+          ),
           onPressed: _selectedRegistrationRole == null
               ? null
               : () => setState(() => _role = _selectedRegistrationRole),
@@ -3059,128 +3247,172 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 350),
-          child: Form(
-            key: _form,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(_t(_role!.en, _role!.fa), style: context.text.h3),
-                const SizedBox(height: 10),
-                TextFormField(
-                  controller: _nameField,
-                  maxLength: 80,
-                  buildCounter: (
-                    _, {
-                    required currentLength,
-                    required isFocused,
-                    maxLength,
-                  }) => null,
-                  decoration: _registrationInput(context, _t('Name', 'نام')),
-                  validator: (value) => (value ?? '').trim().isEmpty
-                      ? _t('Enter a name', 'نام را وارد کن')
-                      : null,
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _testIdField,
-                  decoration: _registrationInput(
-                    context,
-                    _t('Identity code', 'شناسهٔ هویت'),
-                    example: 'TEST-01',
-                  ),
-                  validator: (value) => value?.trim().toUpperCase() == 'TEST-01'
-                      ? null
-                      : _t('Enter TEST-01', 'TEST-01 را وارد کن'),
-                ),
-                if (_role != _Role.patient) ...[
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    controller: _affiliationField,
-                    maxLength: 100,
-                    buildCounter: (
-                      _, {
-                      required currentLength,
-                      required isFocused,
-                      maxLength,
-                    }) => null,
-                    decoration: _registrationInput(context, _affiliationLabel),
-                    validator: (value) => (value ?? '').trim().isEmpty
-                        ? _t('Fill in this field', 'این بخش را تکمیل کن')
-                        : null,
-                  ),
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    controller: _roleCodeField,
-                    decoration: _registrationInput(
-                      context,
-                      _roleIdentifierLabel,
-                      example: 'TEST-02',
+          child: Material(
+            elevation: 2,
+            shadowColor: context.colors.scrim.withValues(alpha: .16),
+            surfaceTintColor: Colors.transparent,
+            color: context.colors.surface,
+            borderRadius: BorderRadius.circular(22),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+              child: Form(
+                key: _form,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          _roleIcon(_role!),
+                          size: 23,
+                          color: context.colors.primaryInk,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _t(_role!.en, _role!.fa),
+                            style: context.text.h3,
+                          ),
+                        ),
+                      ],
                     ),
-                    validator: (value) =>
-                        value?.trim().toUpperCase() == 'TEST-02'
-                        ? null
-                        : _t('Enter TEST-02', 'TEST-02 را وارد کن'),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.center,
-                  child: FilledButton(
-                    style: _compactButton(),
-                    onPressed: _saving
-                        ? null
-                        : () async {
-                            if (!_form.currentState!.validate()) return;
-                            final name = _nameField.text.trim();
-                            final role = _role!;
-                            setState(() => _saving = true);
-                            try {
-                              final affiliation = role == _Role.patient
-                                  ? ''
-                                  : _affiliationField.text.trim();
-                              final saved = await _saveProfile(
-                                name,
-                                role,
-                                affiliation: affiliation,
-                              );
-                              if (!context.mounted) return;
-                              if (!saved) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      _t(
-                                        'Could not save profile',
-                                        'ذخیرهٔ پروفایل انجام نشد',
+                    SizedBox(height: 14 + _room(context) * .65),
+                    TextFormField(
+                      controller: _nameField,
+                      maxLength: 80,
+                      buildCounter: (
+                        _, {
+                        required currentLength,
+                        required isFocused,
+                        maxLength,
+                      }) => null,
+                      decoration: _registrationInput(
+                        context,
+                        _t('Name', 'نام'),
+                      ),
+                      validator: (value) => (value ?? '').trim().isEmpty
+                          ? _t('Enter a name', 'نام را وارد کن')
+                          : null,
+                    ),
+                    SizedBox(height: 16 + _room(context) * .6),
+                    TextFormField(
+                      controller: _testIdField,
+                      decoration: _registrationInput(
+                        context,
+                        _t('Identity code', 'شناسهٔ هویت'),
+                        example: 'TEST-01',
+                      ),
+                      validator: (value) =>
+                          value?.trim().toUpperCase() == 'TEST-01'
+                          ? null
+                          : _t('Enter TEST-01', 'TEST-01 را وارد کن'),
+                    ),
+                    if (_role != _Role.patient) ...[
+                      SizedBox(height: 16 + _room(context) * .6),
+                      TextFormField(
+                        controller: _affiliationField,
+                        maxLength: 100,
+                        buildCounter: (
+                          _, {
+                          required currentLength,
+                          required isFocused,
+                          maxLength,
+                        }) => null,
+                        decoration: _registrationInput(
+                          context,
+                          _affiliationLabel,
+                        ),
+                        validator: (value) => (value ?? '').trim().isEmpty
+                            ? _t('Fill in this field', 'این بخش را تکمیل کن')
+                            : null,
+                      ),
+                      SizedBox(height: 16 + _room(context) * .5),
+                      TextFormField(
+                        controller: _roleCodeField,
+                        decoration: _registrationInput(
+                          context,
+                          _roleIdentifierLabel,
+                          example: 'TEST-02',
+                        ),
+                        validator: (value) =>
+                            value?.trim().toUpperCase() == 'TEST-02'
+                            ? null
+                            : _t('Enter TEST-02', 'TEST-02 را وارد کن'),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.center,
+                      child: FilledButton.icon(
+                        icon: const Icon(
+                          Icons.person_add_alt_1_rounded,
+                          size: 19,
+                        ),
+                        style: _compactButton().copyWith(
+                          minimumSize: const WidgetStatePropertyAll(
+                            Size(180, 48),
+                          ),
+                        ),
+                        onPressed: _saving
+                            ? null
+                            : () async {
+                                if (!_form.currentState!.validate()) return;
+                                final name = _nameField.text.trim();
+                                final role = _role!;
+                                setState(() => _saving = true);
+                                try {
+                                  final affiliation = role == _Role.patient
+                                      ? ''
+                                      : _affiliationField.text.trim();
+                                  final saved = await _saveProfile(
+                                    name,
+                                    role,
+                                    affiliation: affiliation,
+                                  );
+                                  if (!context.mounted) return;
+                                  if (!saved) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          _t(
+                                            'Could not save profile',
+                                            'ذخیرهٔ پروفایل انجام نشد',
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                );
-                                return;
-                              }
-                              _testIdField.clear();
-                              _roleCodeField.clear();
-                              setState(() {
-                                _name = name;
-                                _affiliation = affiliation;
-                              });
-                            } finally {
-                              if (mounted) setState(() => _saving = false);
-                            }
-                          },
-                    child: Text(_t('Create profile', 'ساخت پروفایل')),
-                  ),
+                                    );
+                                    return;
+                                  }
+                                  _testIdField.clear();
+                                  _roleCodeField.clear();
+                                  setState(() {
+                                    _name = name;
+                                    _affiliation = affiliation;
+                                  });
+                                } finally {
+                                  if (mounted) setState(() => _saving = false);
+                                }
+                              },
+                        label: Text(_t('Create profile', 'ساخت پروفایل')),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.center,
+                      child: TextButton(
+                        style: _compactButton().copyWith(
+                          minimumSize: const WidgetStatePropertyAll(
+                            Size(180, 48),
+                          ),
+                        ),
+                        onPressed: _saving
+                            ? null
+                            : () => setState(() => _role = null),
+                        child: Text(_t('Change selection', 'تغییر انتخاب')),
+                      ),
+                    ),
+                  ],
                 ),
-                Align(
-                  alignment: Alignment.center,
-                  child: TextButton(
-                    style: _compactButton(),
-                    onPressed: _saving
-                        ? null
-                        : () => setState(() => _role = null),
-                    child: Text(_t('Change selection', 'تغییر انتخاب')),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

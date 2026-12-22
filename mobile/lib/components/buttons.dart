@@ -82,7 +82,12 @@ class AppButton extends StatelessWidget {
           AppIcon(iconStart!, size: IconSizes.sm, color: fg),
         if (loading || iconStart != null) const SizedBox(width: Space.s2),
         Flexible(
-          child: Text(label, style: style, overflow: TextOverflow.ellipsis),
+          child: Text(
+            label,
+            style: style,
+            textAlign: TextAlign.center,
+            softWrap: true,
+          ),
         ),
         if (iconEnd != null && !loading) ...[
           const SizedBox(width: Space.s2),
@@ -96,7 +101,7 @@ class AppButton extends StatelessWidget {
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         elevation: raised && enabled ? 2 : 0,
-        shadowColor: c.scrim.withValues(alpha: .28),
+        shadowColor: c.scrim.withValues(alpha: .13),
         child: Press3D(
           onTap: enabled ? onPressed : null,
           baseColor: bg,

@@ -1,3 +1,4 @@
+import '../../ui/care_art.dart';
 import '../../components/glass_surface.dart';
 
 import 'dart:convert';
@@ -347,6 +348,13 @@ class _AssistantConnectionScreenState extends State<AssistantConnectionScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
+      toolbarHeight: 74,
+      actions: const [
+        Padding(
+          padding: EdgeInsetsDirectional.only(end: 12),
+          child: CareArt(Motif.robot, width: 66),
+        ),
+      ],
       title: Text(_t(context, 'Server and assistant', 'اتصال سرور و دستیار')),
     ),
     body: ListView(

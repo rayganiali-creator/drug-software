@@ -1,3 +1,5 @@
+import '../ui/care_art.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -327,22 +329,27 @@ class _StateBody extends StatelessWidget {
     final tc = context.tone(tone);
     return Semantics(
       liveRegion: isAlert,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: Space.s10,
-          horizontal: Space.s6,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+        decoration: BoxDecoration(
+          color: context.colors.surface,
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(color: tc.bg, shape: BoxShape.circle),
-              child: Center(
-                child: AppIcon(icon, size: IconSizes.lg, color: tc.fg),
+            if (icon == "lock")
+              const CareArt(Motif.offline, width: 114)
+            else
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(color: tc.bg, shape: BoxShape.circle),
+                child: Center(
+                  child: AppIcon(icon, size: IconSizes.lg, color: tc.fg),
+                ),
               ),
-            ),
             const SizedBox(height: Space.s3),
             Text(title, style: context.text.h4, textAlign: TextAlign.center),
             if (body != null) ...[
@@ -350,6 +357,7 @@ class _StateBody extends StatelessWidget {
               Text(
                 body!,
                 style: context.text.bodySmall.copyWith(
+                  height: 1.7,
                   color: context.colors.textSecondary,
                 ),
                 textAlign: TextAlign.center,

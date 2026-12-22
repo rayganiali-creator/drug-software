@@ -1,3 +1,5 @@
+import '../../ui/care_art.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -79,13 +81,13 @@ class _RoleAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      width: 44,
-      height: 44,
+      width: 50,
+      height: 50,
       decoration: BoxDecoration(
         color: scheme.primaryContainer,
         shape: BoxShape.circle,
       ),
-      child: Icon(category.icon, size: 22, color: scheme.onPrimaryContainer),
+      child: Icon(category.icon, size: 22, color: scheme.primary),
     );
   }
 }
@@ -124,13 +126,13 @@ class LocalCareDirectory extends StatelessWidget {
         ? Icons.chevron_left_rounded
         : Icons.chevron_right_rounded;
     return Scaffold(
-      backgroundColor: colors.surface,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           children: [
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(22, 20, 22, 18),
+              padding: const EdgeInsetsDirectional.fromSTEB(4, 20, 4, 24),
               child: Row(
                 children: [
                   Expanded(
@@ -142,50 +144,61 @@ class LocalCareDirectory extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Icon(Icons.forum_outlined, size: 26, color: colors.primary),
+                  const CareArt(Motif.message, width: 118),
                 ],
               ),
             ),
-            Divider(height: 1, color: colors.outlineVariant),
+
             for (final category in categories)
-              ListTile(
-                minTileHeight: 72,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                leading: _RoleAvatar(category),
-                title: Text(
-                  category.label(english),
-                  style: theme.textTheme.titleMedium,
-                ),
-                trailing: Icon(
-                  chevron,
-                  size: 19,
-                  color: colors.onSurfaceVariant,
-                ),
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => LocalCareChat(
-                      category: category,
-                      english: english,
-                      prefs: prefs,
-                      drafts: drafts.putIfAbsent(category, () => []),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: ListTile(
+                  minTileHeight: 88,
+                  tileColor: colors.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                  leading: _RoleAvatar(category),
+                  title: Text(
+                    category.label(english),
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  trailing: Icon(
+                    chevron,
+                    size: 19,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => LocalCareChat(
+                        category: category,
+                        english: english,
+                        prefs: prefs,
+                        drafts: drafts.putIfAbsent(category, () => []),
+                      ),
                     ),
                   ),
                 ),
               ),
             if (openSupport case final open?) ...[
               Divider(
-                height: 1,
+                height: 28,
                 indent: 20,
                 endIndent: 20,
                 color: colors.outlineVariant,
               ),
               ListTile(
-                minTileHeight: 72,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                minTileHeight: 88,
+                tileColor: colors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14),
                 leading: const _RoleAvatar(CareDirectoryCategory.support),
                 title: Text(
                   _t('Contact support', 'تماس با پشتیبانی'),
-                  style: theme.textTheme.titleMedium,
+                  style: theme.textTheme.titleLarge,
                 ),
                 trailing: Icon(
                   chevron,
@@ -461,7 +474,13 @@ class _DirectoryListState extends State<LocalCareChat> {
         ],
         title: Row(
           children: [
-            _RoleAvatar(widget.category),
+            CareArt(switch (widget.category) {
+              CareDirectoryCategory.support => Motif.support,
+              CareDirectoryCategory.pharmacists => Motif.medicine,
+              CareDirectoryCategory.companies => Motif.parcel,
+              CareDirectoryCategory.patients => Motif.team,
+              CareDirectoryCategory.doctors => Motif.identity,
+            }, width: 54),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -649,7 +668,7 @@ class _DirectoryListState extends State<LocalCareChat> {
                       Expanded(
                         child: Material(
                           color: colors.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(24),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
@@ -697,7 +716,11 @@ class _DirectoryListState extends State<LocalCareChat> {
                       ),
                       const SizedBox(width: 8),
                       IconButton.filled(
-                        style: tactileControlStyle(colors),
+                        style: tactileControlStyle(colors).copyWith(
+                          minimumSize: const WidgetStatePropertyAll(
+                            Size.square(48),
+                          ),
+                        ),
                         onPressed:
                             document == null && _composer.text.trim().isEmpty
                             ? null

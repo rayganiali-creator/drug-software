@@ -1,3 +1,5 @@
+import '../../ui/care_art.dart';
+
 import 'dart:convert';
 import 'dart:math';
 
@@ -105,6 +107,7 @@ class _OwnerCodeDialogState extends State<_OwnerCodeDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    icon: const Center(child: CareArt(Motif.key, width: 76)),
     title: Text(
       _setup
           ? _t('Set a local test code', 'ساخت کد آزمایشی مدیر')
@@ -130,6 +133,7 @@ class _OwnerCodeDialogState extends State<_OwnerCodeDialog> {
             autocorrect: false,
             enabled: !_busy,
             decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.lock_outline),
               labelText: _t('Test code', 'کد آزمایشی'),
             ),
           ),
@@ -142,6 +146,7 @@ class _OwnerCodeDialogState extends State<_OwnerCodeDialog> {
               autocorrect: false,
               enabled: !_busy,
               decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.lock_reset_outlined),
                 labelText: _t('Repeat code', 'تکرار کد'),
               ),
             ),
@@ -246,6 +251,7 @@ class _SupportDraftScreenState extends State<SupportDraftScreen> {
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        const Center(child: CareArt(Motif.support, width: 110)),
         Text(
           _t(
             'Write a suggestion, complaint or bug report. To send it, share it with the developers using a messaging app or email.',
@@ -261,6 +267,8 @@ class _SupportDraftScreenState extends State<SupportDraftScreen> {
           enabled: !_busy,
           onChanged: (_) => setState(() => _status = null),
           decoration: InputDecoration(
+            alignLabelWithHint: true,
+            floatingLabelBehavior: FloatingLabelBehavior.always,
             labelText: _t('Your feedback', 'متن پیام شما'),
           ),
         ),

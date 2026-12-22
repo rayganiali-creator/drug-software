@@ -168,23 +168,18 @@ class RecSection extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: Space.s5),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: inset ? colors.surface : null,
-          borderRadius: inset ? BorderRadius.circular(12) : null,
-          border: inset || !ruled
-              ? null
-              : Border(top: BorderSide(color: colors.border)),
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(inset ? 18 : 16),
         ),
         child: Padding(
-          padding: inset
-              ? const EdgeInsets.all(Space.s4)
-              : const EdgeInsets.only(top: Space.s3),
+          padding: EdgeInsets.all(inset || ruled ? 16 : 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
                   if (icon case final name?) ...[
-                    AppIcon(name, size: 19, color: colors.primary),
+                    AppIcon(name, size: 22, color: colors.primaryInk),
                     const SizedBox(width: Space.s2),
                   ],
                   Expanded(
