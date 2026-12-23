@@ -1,6 +1,8 @@
+import '../../ui/field_frame.dart';
 import '../../ui/care_art.dart';
 import '../../ui/dispensary_art.dart';
 import '../../ui/medsmarter_ui_kit.dart';
+import '../../ui/clinical_art_frame.dart';
 
 import '../../components/glass_surface.dart';
 import '../../medsmarter_ui.dart' as supplied;
@@ -152,7 +154,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       if (context.mounted) {
         _noticeUnavailable(
           context,
-          _t('Could not save profile photo.', 'ذخیرهٔ عکس پروفایل انجام نشد.'),
+          _t('Could not save profile photo.', 'عکس پروفایل ذخیره نشد.'),
         );
       }
     } finally {
@@ -401,19 +403,16 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Text(_t('Name', 'نام'), style: dialogContext.text.label),
-                const SizedBox(height: 7),
-                Semantics(
+                FieldFrame(
                   label: _t('Name', 'نام'),
                   child: TextFormField(
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: colors.surfaceSunken,
                       prefixIcon: const Icon(Icons.person_outline_rounded),
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 11,
-                        vertical: 10,
+                        vertical: 14,
                       ),
                     ),
                     initialValue: draft,
@@ -497,7 +496,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                     _t('No records yet', 'هنوز سابقه‌ای ثبت نشده'),
                     _t(
                       'Saved check-ins and medication confirmations appear here.',
-                      'وضعیت‌های روزانه و مصرف دارو پس از ثبت اینجا نمایش داده می‌شوند.',
+                      'هنوز وضعیت روزانه یا مصرف دارویی ثبت نکرده‌اید.',
                     ),
                   ),
                 for (final date in dates) ...[
@@ -546,7 +545,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                               context,
                               _t(
                                 'Recorded as taken',
-                                'داروهای ثبت‌شده به‌عنوان مصرف‌شده',
+                                'داروهایی که مصرفشان را ثبت کرده‌اید',
                               ),
                               taken.join('\n'),
                             ),
@@ -592,28 +591,18 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           ],
         ),
         SizedBox(height: 22 + _room(context)),
-        TextField(
-          controller: _checkIn,
-          style: context.text.body.copyWith(height: 1.75),
-          maxLength: 500,
-          minLines: 5,
-          maxLines: 5,
-          decoration: InputDecoration(
-            alignLabelWithHint: true,
-            floatingLabelBehavior: FloatingLabelBehavior.always,
-            contentPadding: EdgeInsets.fromLTRB(
-              20,
-              26 + _room(context),
-              20,
-              20 + _room(context),
+        FieldFrame(
+          label: _t('Today’s note', 'یادداشت امروز'),
+          child: TextField(
+            controller: _checkIn,
+            style: context.text.body.copyWith(height: 1.75),
+            maxLength: 500,
+            minLines: 5,
+            maxLines: 5,
+            decoration: InputDecoration(
+              hintText: _t('How do you feel today?', 'امروز چه احساسی دارید؟'),
+              contentPadding: const EdgeInsets.all(16),
             ),
-
-            floatingLabelStyle: context.text.h3.copyWith(
-              color: context.colors.primaryInk,
-            ),
-            filled: true,
-            fillColor: context.colors.surfaceElevated,
-            labelText: _t('How are you feeling today?', 'امروز حالت چطور است؟'),
           ),
         ),
         SizedBox(height: 10 + _room(context)),
@@ -978,7 +967,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     return MedScaffold(
       extendBody: false,
       extendBodyBehindAppBar: false,
-      body: body,
+      body: MedTabEntrance(index: _tab, child: body),
       floatingActionButton: _tab == 2 && patient
           ? FloatingActionButton.small(
               heroTag: 'med-smarter-history',
@@ -1223,13 +1212,13 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           id: 'a${_assistantSeq++}',
           isUser: false,
           text: knowledge == null
-              ? 'برای پاسخ دادن، ابتدا در «اتصال سرور و دستیار» آدرس سرور و منبع آموزشی خود را وصل کنید.'
+              ? 'برای دریافت پاسخ، نشانی سرور و منبع آموزشی را در بخش «اتصال سرور و دستیار» وارد کنید.'
               : groundedReply(knowledge, question),
           time: time,
           sourceTitle: knowledge == null || source == null
               ? null
               : assistantSourceLabel(source),
-          disclaimerText: knowledge == null ? null : 'پاسخ فقط از منبع متصل‌شدهٔ شما استخراج شده است و جای مشاورهٔ پزشک یا داروساز را نمی‌گیرد.',
+          disclaimerText: knowledge == null ? null : 'این پاسخ فقط بر اساس منبعی است که متصل کرده‌اید و جای مشورت با پزشک یا داروساز را نمی‌گیرد.',
         ),
       );
     });
@@ -1808,7 +1797,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
           child: Column(
             children: [
-              const DispensaryArt(width: 220),
+              const ClinicalArtFrame(child: DispensaryArt(width: 214)),
               const SizedBox(height: 8),
               GestureDetector(
                 excludeFromSemantics: true,
@@ -1890,20 +1879,24 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         style: context.text.body,
       ),
       SizedBox(height: 22 + _room(context)),
-      TextField(
-        enabled: false,
-        decoration: InputDecoration(
-          labelText: _t('Mobile number', 'شمارهٔ موبایل'),
-          prefixIcon: const Icon(Icons.phone_android),
+      FieldFrame(
+        label: _t('Mobile number', 'شمارهٔ همراه'),
+        child: TextField(
+          enabled: false,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.phone_android),
+          ),
         ),
       ),
       SizedBox(height: 16 + _room(context)),
-      TextField(
-        enabled: false,
-        obscureText: true,
-        decoration: InputDecoration(
-          labelText: _t('Password', 'رمز عبور'),
-          prefixIcon: const Icon(Icons.lock_outline),
+      FieldFrame(
+        label: _t('Password', 'رمز عبور'),
+        child: TextField(
+          enabled: false,
+          obscureText: true,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.lock_outline),
+          ),
         ),
       ),
       SizedBox(height: 16 + _room(context)),
@@ -2240,8 +2233,19 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     final tile = ListTile(
       contentPadding: const EdgeInsetsDirectional.only(start: 14, end: 12),
       minTileHeight: 52,
-      leading: Icon(icon, size: 22, color: context.colors.primaryInk),
-      title: Text(label, style: context.text.label),
+      leading: CircleAvatar(
+        radius: 17,
+        backgroundColor: Color.lerp(
+          context.colors.surface,
+          context.colors.primary,
+          .09,
+        ),
+        child: Icon(icon, size: 20, color: context.colors.primaryInk),
+      ),
+      title: Text(
+        label,
+        style: context.text.label.copyWith(fontWeight: FontWeight.w600),
+      ),
       trailing: Icon(
         Icons.navigate_next,
         size: 20,
@@ -2280,8 +2284,15 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     );
     return Container(
       decoration: BoxDecoration(
-        color: colors.primaryContainer,
-        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.centerStart,
+          end: AlignmentDirectional.centerEnd,
+          colors: [
+            colors.primaryContainer,
+            Color.lerp(colors.surface, colors.primaryContainer, .22)!,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(22),
       ),
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(18),
@@ -2336,11 +2347,16 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(_affiliationLabel),
-        content: TextFormField(
-          decoration: InputDecoration(labelText: _affiliationLabel),
-          initialValue: draft,
-          onChanged: (value) => draft = value,
-          maxLength: 80,
+        content: Semantics(
+          label: _affiliationLabel,
+          child: TextFormField(
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.business_outlined),
+            ),
+            initialValue: draft,
+            onChanged: (value) => draft = value,
+            maxLength: 80,
+          ),
         ),
         actions: [
           TextButton(
@@ -2362,7 +2378,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     } else if (context.mounted) {
       _noticeUnavailable(
         context,
-        _t('Profile could not be saved.', 'ذخیرهٔ پروفایل انجام نشد.'),
+        _t('Profile could not be saved.', 'پروفایل ذخیره نشد.'),
       );
     }
   }
@@ -2593,7 +2609,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               _t('No medications recorded', 'دارویی ثبت نشده است'),
               _t(
                 'Add a medication to set its dose times.',
-                'دارو را اضافه کنید تا ساعت مصرف را تنظیم کنید.',
+                'ابتدا دارو را اضافه کنید. سپس ساعت مصرف را تعیین کنید.',
               ),
             ),
           for (final medicine in _medications)
@@ -2851,13 +2867,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(_t('Add medication', 'افزودن دارو')),
-        content: TextField(
-          autofocus: true,
-          maxLength: 100,
-          decoration: InputDecoration(
-            labelText: _t('Medication name', 'نام دارو'),
+        content: FieldFrame(
+          label: _t('Medication name', 'نام دارو'),
+          child: TextField(
+            autofocus: true,
+            maxLength: 100,
+            decoration: InputDecoration(),
+            onChanged: (value) => name = value.trim(),
           ),
-          onChanged: (value) => name = value.trim(),
         ),
         actions: [
           TextButton(
@@ -3051,7 +3068,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(17),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -3171,8 +3188,6 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     String label, {
     String? example,
   }) => InputDecoration(
-    labelText: label,
-    floatingLabelBehavior: FloatingLabelBehavior.always,
     prefixIcon: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Icon(
@@ -3184,42 +3199,34 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         size: 22,
       ),
     ),
-    helperText: example == null
-        ? null
-        : _t('Enter $example', 'کد $example را وارد کنید'),
-    filled: true,
-    fillColor: WidgetStateColor.resolveWith(
-      (states) => states.contains(WidgetState.focused)
-          ? context.colors.surface
-          : Color.lerp(
-              context.colors.surface,
-              context.colors.surfaceSunken,
-              .65,
-            )!,
-    ),
-    isDense: false,
-    helperMaxLines: 2,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(13),
-      borderSide: BorderSide(color: context.colors.focusRing, width: 2),
-    ),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
   );
 
   List<Widget> _registration(BuildContext context) => [
-    Center(
-      child: CareArt(
-        _role == null ? Motif.team : Motif.identity,
-        width: 110 + _room(context) * 2,
+    if (_role == null) ...[
+      Center(child: CareArt(Motif.team, width: 110 + _room(context) * 2)),
+      SizedBox(height: 14 + _room(context) * .65),
+      Text(
+        _t('Choose your account type', 'نوع حساب خود را انتخاب کنید'),
+        style: context.text.h1,
       ),
-    ),
-    SizedBox(height: 14 + _room(context) * .65),
-    Text(
-      _role == null
-          ? _t('Choose your account type', 'نوع حساب خود را انتخاب کنید')
-          : _t('Create your profile', 'ساخت پروفایل'),
-      style: context.text.h1,
-    ),
+    ] else
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 350),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _t('Create your profile', 'ساخت پروفایل'),
+                  style: context.text.h1,
+                ),
+              ),
+              const CareArt(Motif.identity, width: 82),
+            ],
+          ),
+        ),
+      ),
     SizedBox(height: 14 + _room(context) * .65),
     if (_role == null) ...[
       for (final choice in _publicRegistrationChoices)
@@ -3277,41 +3284,11 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                       ],
                     ),
                     SizedBox(height: 14 + _room(context) * .65),
-                    TextFormField(
-                      controller: _nameField,
-                      maxLength: 80,
-                      buildCounter: (
-                        _, {
-                        required currentLength,
-                        required isFocused,
-                        maxLength,
-                      }) => null,
-                      decoration: _registrationInput(
-                        context,
-                        _t('Name', 'نام'),
-                      ),
-                      validator: (value) => (value ?? '').trim().isEmpty
-                          ? _t('Enter a name', 'نام را وارد کن')
-                          : null,
-                    ),
-                    SizedBox(height: 16 + _room(context) * .6),
-                    TextFormField(
-                      controller: _testIdField,
-                      decoration: _registrationInput(
-                        context,
-                        _t('Identity code', 'شناسهٔ هویت'),
-                        example: 'TEST-01',
-                      ),
-                      validator: (value) =>
-                          value?.trim().toUpperCase() == 'TEST-01'
-                          ? null
-                          : _t('Enter TEST-01', 'TEST-01 را وارد کن'),
-                    ),
-                    if (_role != _Role.patient) ...[
-                      SizedBox(height: 16 + _room(context) * .6),
-                      TextFormField(
-                        controller: _affiliationField,
-                        maxLength: 100,
+                    FieldFrame(
+                      label: _t('Name', 'نام'),
+                      child: TextFormField(
+                        controller: _nameField,
+                        maxLength: 80,
                         buildCounter: (
                           _, {
                           required currentLength,
@@ -3320,24 +3297,77 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                         }) => null,
                         decoration: _registrationInput(
                           context,
-                          _affiliationLabel,
+                          _t('Name', 'نام'),
                         ),
                         validator: (value) => (value ?? '').trim().isEmpty
-                            ? _t('Fill in this field', 'این بخش را تکمیل کن')
+                            ? _t('Enter a name', 'نام را وارد کنید')
                             : null,
                       ),
-                      SizedBox(height: 16 + _room(context) * .5),
-                      TextFormField(
-                        controller: _roleCodeField,
+                    ),
+                    SizedBox(height: 16 + _room(context) * .6),
+                    FieldFrame(
+                      label: _t('Identity code', 'شناسهٔ هویت'),
+                      note: _t(
+                        'Enter TEST-01',
+                        'کد \u2066TEST-01\u2069 را وارد کنید.',
+                      ),
+                      child: TextFormField(
+                        controller: _testIdField,
                         decoration: _registrationInput(
                           context,
-                          _roleIdentifierLabel,
-                          example: 'TEST-02',
+                          _t('Identity code', 'شناسهٔ هویت'),
+                          example: 'TEST-01',
                         ),
                         validator: (value) =>
-                            value?.trim().toUpperCase() == 'TEST-02'
+                            value?.trim().toUpperCase() == 'TEST-01'
                             ? null
-                            : _t('Enter TEST-02', 'TEST-02 را وارد کن'),
+                            : _t('Enter TEST-01', 'TEST-01 را وارد کنید'),
+                      ),
+                    ),
+                    if (_role != _Role.patient) ...[
+                      SizedBox(height: 16 + _room(context) * .6),
+                      FieldFrame(
+                        label: _affiliationLabel,
+                        child: TextFormField(
+                          controller: _affiliationField,
+                          maxLength: 100,
+                          buildCounter: (
+                            _, {
+                            required currentLength,
+                            required isFocused,
+                            maxLength,
+                          }) => null,
+                          decoration: _registrationInput(
+                            context,
+                            _affiliationLabel,
+                          ),
+                          validator: (value) => (value ?? '').trim().isEmpty
+                              ? _t(
+                                  'Fill in this field',
+                                  'این بخش را تکمیل کنید',
+                                )
+                              : null,
+                        ),
+                      ),
+                      SizedBox(height: 16 + _room(context) * .5),
+                      FieldFrame(
+                        label: _roleIdentifierLabel,
+                        note: _t(
+                          'Enter TEST-02',
+                          'کد \u2066TEST-02\u2069 را وارد کنید.',
+                        ),
+                        child: TextFormField(
+                          controller: _roleCodeField,
+                          decoration: _registrationInput(
+                            context,
+                            _roleIdentifierLabel,
+                            example: 'TEST-02',
+                          ),
+                          validator: (value) =>
+                              value?.trim().toUpperCase() == 'TEST-02'
+                              ? null
+                              : _t('Enter TEST-02', 'TEST-02 را وارد کنید'),
+                        ),
                       ),
                     ],
                     const SizedBox(height: 12),
@@ -3376,7 +3406,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                                         content: Text(
                                           _t(
                                             'Could not save profile',
-                                            'ذخیرهٔ پروفایل انجام نشد',
+                                            'پروفایل ذخیره نشد',
                                           ),
                                         ),
                                       ),

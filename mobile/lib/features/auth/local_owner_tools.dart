@@ -1,3 +1,4 @@
+import '../../ui/field_frame.dart';
 import '../../ui/care_art.dart';
 
 import 'dart:convert';
@@ -124,30 +125,34 @@ class _OwnerCodeDialogState extends State<_OwnerCodeDialog> {
                 'این کد فقط پنل آزمایشی همین دستگاه را باز می‌کند.',
               ),
             ),
-          TextField(
-            controller: _code,
-            autofocus: true,
-            obscureText: true,
-            maxLength: 64,
-            enableSuggestions: false,
-            autocorrect: false,
-            enabled: !_busy,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.lock_outline),
-              labelText: _t('Test code', 'کد آزمایشی'),
-            ),
-          ),
-          if (_setup)
-            TextField(
-              controller: _confirmation,
+          FieldFrame(
+            label: _t('Test code', 'کد آزمایشی'),
+            child: TextField(
+              controller: _code,
+              autofocus: true,
               obscureText: true,
               maxLength: 64,
               enableSuggestions: false,
               autocorrect: false,
               enabled: !_busy,
               decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.lock_reset_outlined),
-                labelText: _t('Repeat code', 'تکرار کد'),
+                prefixIcon: const Icon(Icons.lock_outline),
+              ),
+            ),
+          ),
+          if (_setup)
+            FieldFrame(
+              label: _t('Repeat code', 'تکرار کد'),
+              child: TextField(
+                controller: _confirmation,
+                obscureText: true,
+                maxLength: 64,
+                enableSuggestions: false,
+                autocorrect: false,
+                enabled: !_busy,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.lock_reset_outlined),
+                ),
               ),
             ),
           if (_error case final String error)
@@ -255,21 +260,23 @@ class _SupportDraftScreenState extends State<SupportDraftScreen> {
         Text(
           _t(
             'Write a suggestion, complaint or bug report. To send it, share it with the developers using a messaging app or email.',
-            'پیشنهاد، انتقاد یا گزارش مشکل را بنویسید. برای رساندن پیام به سازندگان، آن را از طریق پیام‌رسان یا ایمیل با آن‌ها به اشتراک بگذارید.',
+            'پیام خود را بنویسید. برای ارسال به پشتیبانی، آن را از طریق ایمیل یا پیام‌رسان به اشتراک بگذارید.',
           ),
         ),
         const SizedBox(height: 16),
-        TextField(
-          controller: _draft,
-          minLines: 4,
-          maxLines: 10,
-          maxLength: 3000,
-          enabled: !_busy,
-          onChanged: (_) => setState(() => _status = null),
-          decoration: InputDecoration(
-            alignLabelWithHint: true,
-            floatingLabelBehavior: FloatingLabelBehavior.always,
-            labelText: _t('Your feedback', 'متن پیام شما'),
+        FieldFrame(
+          label: _t('Your feedback', 'متن پیام شما'),
+          child: TextField(
+            controller: _draft,
+            minLines: 4,
+            maxLines: 10,
+            maxLength: 3000,
+            enabled: !_busy,
+            onChanged: (_) => setState(() => _status = null),
+            decoration: InputDecoration(
+              alignLabelWithHint: true,
+              floatingLabelBehavior: FloatingLabelBehavior.always,
+            ),
           ),
         ),
         const SizedBox(height: 12),

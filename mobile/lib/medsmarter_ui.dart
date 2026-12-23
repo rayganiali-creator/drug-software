@@ -1,3 +1,4 @@
+import 'ui/field_frame.dart';
 import 'ui/care_art.dart';
 import 'ui/dispensary_art.dart';
 import 'components/glass_surface.dart';
@@ -1005,6 +1006,7 @@ class _PuffyButtonState extends State<PuffyButton> {
           horizontal: widget.compact ? 12 : 16,
           vertical: 8,
         ),
+        transformAlignment: Alignment.center,
         transform: Matrix4.identity()
           ..translate(0.0, _pressed ? 2.0 : 0.0)
           ..scale(_pressed ? 0.98 : 1.0),
@@ -1684,79 +1686,143 @@ class PatientHomeScreen extends StatelessWidget {
                             const SizedBox(width: 12),
                             SizedBox(
                               width: 86,
-                              child: LinearProgressIndicator(
-                                value: loggedCount / todayDoses.length,
-                                minHeight: 5,
-                                borderRadius: BorderRadius.circular(5),
-                                backgroundColor: c.mintSoft,
+                              child: TweenAnimationBuilder<double>(
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 320),
+                                curve: Curves.easeOutCubic,
+                                tween: Tween(
+                                  end: loggedCount / todayDoses.length,
+                                ),
+                                builder: (context, value, _) =>
+                                    LinearProgressIndicator(
+                                      value: value,
+                                      minHeight: 5,
+                                      borderRadius: BorderRadius.circular(5),
+                                      backgroundColor: c.mintSoft,
+                                    ),
                               ),
                             ),
                           ],
                         ),
                       ),
                     Column(
-                      children: todayDoses.map((d) {
+                      children: todayDoses.indexed.map((entry) {
+                        final (index, d) = entry;
+                        final pending = d.status == DoseLogStatus.notLogged;
+                        final marker = pending
+                            ? c.primary
+                            : d.status == DoseLogStatus.loggedDelayed
+                            ? c.amber
+                            : c.primary;
+
                         return InkWell(
                           borderRadius: BorderRadius.circular(10),
                           onTap: () => onLogDoseTap(d),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 12,
-                            ),
-                            child: Row(
-                              children: [
-                                SizedBox(
-                                  width: 62,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      d.scheduledTime,
-                                      textDirection: TextDirection.ltr,
-                                      style: t.titleMedium?.copyWith(
-                                        fontSize: 19,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: IntrinsicHeight(
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 58,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        d.scheduledTime,
+                                        textDirection: TextDirection.ltr,
+                                        style: t.titleMedium?.copyWith(
+                                          fontSize: 19,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsetsDirectional.only(
-                                    start: 8,
-                                  ),
-                                  child: Icon(
-                                    d.status == DoseLogStatus.notLogged
-                                        ? Icons.schedule_rounded
-                                        : Icons.check_circle_outline_rounded,
-                                    size: 20,
-                                    color: c.primary,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                  const SizedBox(width: 6),
+                                  Column(
                                     children: [
-                                      DirectionalText(
-                                        d.medicationName,
-                                        style: t.titleMedium,
+                                      Expanded(
+                                        child: Container(
+                                          width: 2,
+                                          color: index == 0 ? null : c.divider,
+                                        ),
                                       ),
-                                      Wrap(
-                                        spacing: 8,
-                                        crossAxisAlignment:
-                                            WrapCrossAlignment.center,
-                                        children: [
-                                          Text(
-                                            '${d.doseLabel} · ${d.form.labelFa}',
-                                            style: t.bodyMedium,
-                                          ),
-                                        ],
+                                      AnimatedContainer(
+                                        duration:
+                                            MediaQuery.disableAnimationsOf(
+                                              context,
+                                            )
+                                            ? Duration.zero
+                                            : const Duration(milliseconds: 240),
+                                        width: 26,
+                                        height: 26,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: pending ? c.mintSoft : marker,
+                                        ),
+                                        child: Icon(
+                                          pending
+                                              ? Icons.schedule_rounded
+                                              : Icons.check_rounded,
+                                          color: pending ? marker : c.onPrimary,
+                                          size: 17,
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Container(
+                                          width: 2,
+                                          color: index == todayDoses.length - 1
+                                              ? null
+                                              : c.divider,
+                                        ),
                                       ),
                                     ],
                                   ),
-                                ),
-                                _statusPill(d.status, d.delayMinutes, c),
-                              ],
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      child: Wrap(
+                                        alignment: WrapAlignment.spaceBetween,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        spacing: 6,
+                                        children: [
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              DirectionalText(
+                                                d.medicationName,
+                                                style: t.titleMedium,
+                                              ),
+                                              Wrap(
+                                                spacing: 8,
+                                                crossAxisAlignment:
+                                                    WrapCrossAlignment.center,
+                                                children: [
+                                                  Text(
+                                                    '${d.doseLabel} · ${d.form.labelFa}',
+                                                    style: t.bodyMedium,
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                          _statusPill(
+                                            d.status,
+                                            d.delayMinutes,
+                                            c,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         );
@@ -1779,12 +1845,8 @@ class PatientHomeScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              AppIcon(
-                                'assistantChat',
-                                size: 29,
-                                color: c.primary,
-                              ),
-                              const SizedBox(height: 12),
+                              const CareArt(Motif.robot, width: 56),
+                              const SizedBox(height: 6),
                               Text(
                                 'گفت‌وگو با دستیار هوشمند',
                                 style: t.titleSmall,
@@ -1809,11 +1871,7 @@ class PatientHomeScreen extends StatelessWidget {
                             children: [
                               Row(
                                 children: [
-                                  Icon(
-                                    Icons.forum_outlined,
-                                    size: 29,
-                                    color: c.primary,
-                                  ),
+                                  const CareArt(Motif.message, width: 56),
                                   if (unreadMessagesCount > 0)
                                     Padding(
                                       padding: const EdgeInsetsDirectional.only(
@@ -1891,6 +1949,62 @@ class PatientHomeScreen extends StatelessWidget {
   }
 }
 
+class _DoseScene extends StatelessWidget {
+  const _DoseScene({super.key, required this.width});
+  final double width;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0.0, end: 1.0),
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 520),
+    child: DispensaryArt(width: width * .87),
+    builder: (context, t, art) {
+      final rise = 1 - Curves.easeOutBack.transform(t);
+      return SizedBox.square(
+        dimension: width,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Transform.scale(
+              scale: 1 - .16 * rise,
+              child: FractionallySizedBox(
+                widthFactor: .9,
+                heightFactor: .9,
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(0xffd6f5f6),
+                  ),
+                ),
+              ),
+            ),
+            for (final angle in [-.86, .64, 2.14])
+              Transform.rotate(
+                angle: angle + rise * .54,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color(0xff91efd8),
+                    ),
+                  ),
+                ),
+              ),
+            Transform.translate(
+              offset: Offset(0, width * .14 * rise),
+              child: Transform.rotate(angle: .16 * rise, child: art),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
 class _GlassDoseCard extends StatelessWidget {
   const _GlassDoseCard({required this.dose, required this.onLog});
 
@@ -1903,7 +2017,13 @@ class _GlassDoseCard extends StatelessWidget {
     final colors = theme.colorScheme;
     final text = theme.textTheme;
     final dark = theme.brightness == Brightness.dark;
-    final ink = colors.onSurface;
+    const ink = Colors.white;
+    final navy = Color.lerp(
+      const Color(0xff09244b),
+      colors.primary,
+      dark ? .10 : .32,
+    )!;
+    const mint = Color(0xff91efd8);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 650),
@@ -1911,10 +2031,10 @@ class _GlassDoseCard extends StatelessWidget {
           margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
           decoration: BoxDecoration(
-            color: Color.lerp(
-              colors.surface,
-              colors.primary,
-              dark ? .13 : .115,
+            gradient: LinearGradient(
+              begin: AlignmentDirectional.centerStart,
+              end: AlignmentDirectional.bottomEnd,
+              colors: [navy, Color.lerp(navy, const Color(0xff147b87), .45)!],
             ),
             borderRadius: BorderRadius.circular(24),
           ),
@@ -1929,9 +2049,7 @@ class _GlassDoseCard extends StatelessWidget {
                       children: [
                         Text(
                           'نوبت بعدی دارو',
-                          style: text.titleSmall?.copyWith(
-                            color: colors.primary,
-                          ),
+                          style: text.titleSmall?.copyWith(color: mint),
                         ),
                         Text(
                           dose.scheduledTime,
@@ -1945,19 +2063,29 @@ class _GlassDoseCard extends StatelessWidget {
                         ),
                         DirectionalText(
                           dose.medicationName,
-                          style: text.titleLarge,
+                          style: text.titleLarge?.copyWith(color: ink),
                         ),
-                        Text(dose.doseLabel, style: text.bodyMedium),
+                        Text(
+                          dose.doseLabel,
+                          style: text.bodyMedium?.copyWith(color: ink),
+                        ),
                       ],
                     ),
                   ),
-                  DispensaryArt(
+                  _DoseScene(
+                    key: ValueKey((dose.scheduledTime, dose.medicationName)),
                     width: MediaQuery.sizeOf(context).width < 360 ? 94 : 128,
                   ),
                 ],
               ),
               const SizedBox(height: 14),
               FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: mint,
+                  foregroundColor: const Color(0xff072c40),
+                  disabledForegroundColor: Colors.white70,
+                  disabledBackgroundColor: Colors.white12,
+                ),
                 onPressed: dose.status == DoseLogStatus.loggedOnTime
                     ? null
                     : onLog,
@@ -2076,26 +2204,20 @@ class _MedicationsListScreenState extends State<MedicationsListScreen> {
                       children: [
                         for (final filter in _MedicationFilter.values)
                           ChoiceChip(
-                            label: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  bottom: BorderSide(
-                                    width: 2,
-                                    color: _filter == filter
-                                        ? c.primary
-                                        : Colors.transparent,
-                                  ),
-                                ),
-                              ),
-                              child: Text(filter.label),
-                            ),
+                            label: Text(filter.label),
                             showCheckmark: false,
-                            selectedColor: Colors.transparent,
-                            backgroundColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            selectedColor: Theme.of(context)
+                                .colorScheme
+                                .primary,
+                            backgroundColor: c.surface,
                             side: BorderSide.none,
                             labelStyle: t.titleSmall?.copyWith(
-                              color: _filter == filter ? c.primary : c.muted,
+                              color: _filter == filter
+                                  ? Theme.of(context).colorScheme.onPrimary
+                                  : c.muted,
                             ),
                             selected: _filter == filter,
                             onSelected: (_) => setState(() => _filter = filter),
@@ -2151,9 +2273,26 @@ class _MedicationsListScreenState extends State<MedicationsListScreen> {
                                   ],
                                 ),
                               ),
-                              Text(
-                                m.reminderEnabled ? 'فعال' : 'خاموش',
-                                style: t.labelSmall?.copyWith(color: c.muted),
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    m.reminderEnabled
+                                        ? Icons.notifications_active_outlined
+                                        : Icons.notifications_off_outlined,
+                                    size: 18,
+                                    color: m.reminderEnabled
+                                        ? c.primary
+                                        : c.muted,
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    m.reminderEnabled ? 'فعال' : 'خاموش',
+                                    style: t.labelSmall?.copyWith(
+                                      color: c.muted,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -2276,22 +2415,23 @@ class _MedicationDetailAndFormScreenState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text('نام دارو', style: t.titleSmall),
-                            const SizedBox(height: 8),
-                            TextField(
-                              controller: _nameCtrl,
-                              decoration: InputDecoration(
-                                hintText: 'اینجا بنویسید',
-                                prefixIcon: Icon(
-                                  Icons.medication_outlined,
-                                  size: 22,
-                                  color: c.primary,
-                                ),
-                                fillColor: c.bgList,
-                                filled: true,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 15,
+                            FieldFrame(
+                              label: 'نام دارو',
+                              child: TextField(
+                                controller: _nameCtrl,
+                                decoration: InputDecoration(
+                                  hintText: 'نام روی بسته را بنویسید',
+                                  prefixIcon: Icon(
+                                    Icons.medication_outlined,
+                                    size: 22,
+                                    color: c.primary,
+                                  ),
+
+                                  filled: true,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 15,
+                                  ),
                                 ),
                               ),
                             ),
@@ -2867,7 +3007,7 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
                         Text('دستیار متصل نیست', style: t.titleLarge),
                         const SizedBox(height: 6),
                         Text(
-                          'ارتباط با سرویس آنلاین برقرار نشد. اینترنت خود را بررسی کرده و دوباره تلاش کنید.',
+                          'اتصال به دستیار برقرار نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.',
                           style: t.bodyMedium,
                           textAlign: TextAlign.center,
                         ),
@@ -2935,7 +3075,7 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
                                   ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'سلام! می‌توانید درباره عوارض، تداخل‌های دارویی یا نحوه مصرف داروها بپرسید.',
+                                  'دربارهٔ روش مصرف، عوارض یا تداخل داروها چه سؤالی دارید؟',
                                   style: t.bodyLarge?.copyWith(height: 1.6),
                                 ),
                                 const SizedBox(height: 16),
@@ -2965,8 +3105,7 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
                                                 child: Row(
                                                   children: [
                                                     Icon(
-                                                      Icons
-                                                          .chat_bubble_outline_rounded,
+                                                      Icons.forum_outlined,
                                                       size: 18,
                                                       color: c.primary,
                                                     ),
@@ -3110,7 +3249,7 @@ class _SmartAssistantScreenState extends State<SmartAssistantScreen> {
                                   controller: _ctrl,
                                   onSubmitted: (_) => _send(),
                                   decoration: const InputDecoration(
-                                    hintText: 'سؤال خود را بنویسید...',
+                                    hintText: 'سؤال خود را بنویسید',
                                     filled: false,
                                     enabledBorder: InputBorder.none,
                                     focusedBorder: InputBorder.none,
@@ -3431,7 +3570,7 @@ class _CareTeamChatDetailScreenState extends State<CareTeamChatDetailScreen> {
                         controller: _ctrl,
                         onSubmitted: (_) => _send(),
                         decoration: const InputDecoration(
-                          hintText: 'پیام...',
+                          hintText: 'پیام بنویسید',
                           border: InputBorder.none,
                         ),
                       ),
@@ -3988,7 +4127,7 @@ class _AdverseEventReportScreenState extends State<AdverseEventReportScreen> {
                 style: Theme.of(context).appBarTheme.titleTextStyle,
               ),
               Text(
-                'دارو و جزئیات عارضه را وارد کنید',
+                'نام دارو و شرح عارضه را بنویسید',
                 style: t.labelSmall?.copyWith(
                   color: Theme.of(context).appBarTheme.foregroundColor
                       ?.withValues(alpha: 0.83),
@@ -4059,20 +4198,25 @@ class _AdverseEventReportScreenState extends State<AdverseEventReportScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          child: TextField(
-                            controller: _descCtrl,
-                            maxLines: 4,
-                            style: t.bodyLarge?.copyWith(height: 1.7),
-                            decoration: const InputDecoration(
-                              floatingLabelBehavior:
-                                  FloatingLabelBehavior.always,
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 24,
+                          child: FieldFrame(
+                            label: 'شرح عارضه',
+                            child: TextField(
+                              controller: _descCtrl,
+                              maxLines: 4,
+                              style: t.bodyLarge?.copyWith(height: 1.7),
+                              decoration: const InputDecoration(
+                                floatingLabelBehavior:
+                                    FloatingLabelBehavior.always,
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 14,
+                                ),
+
+                                hintText:
+                                    'چه علائمی داشتید و از چه زمانی شروع شدند؟',
+                                hintMaxLines: 2,
+                                alignLabelWithHint: true,
                               ),
-                              labelText: 'شرح عارضه',
-                              hintText: 'علائم و زمان بروز را بنویسید...',
-                              alignLabelWithHint: true,
                             ),
                           ),
                         ),
@@ -4088,9 +4232,9 @@ class _AdverseEventReportScreenState extends State<AdverseEventReportScreen> {
                     st == AdverseEventSubmissionState.draftSaved
                         ? '✏️ پیش‌نویس ذخیره شد (هنوز ارسال نشده است).'
                         : (st == AdverseEventSubmissionState.submitted
-                              ? '✓ گزارش با تأیید سرویس ثبت و ارسال شد.'
+                              ? 'سرویس، ثبت و ارسال گزارش را تأیید کرد.'
                               : (widget.reportState.errorMessage ??
-                                    '⚠️ خطا در ارسال گزارش؛ دوباره تلاش کنید.')),
+                                    'گزارش ارسال نشد. دوباره تلاش کنید.')),
                     style: TextStyle(
                       fontFamily: MedSmarterTheme.fontFamily,
                       fontSize: 12.5,

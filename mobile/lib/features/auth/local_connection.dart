@@ -1,3 +1,4 @@
+import '../../ui/field_frame.dart';
 import '../../ui/care_art.dart';
 import '../../components/glass_surface.dart';
 
@@ -246,7 +247,11 @@ class _AssistantConnectionScreenState extends State<AssistantConnectionScreen> {
         : _server.text.trim();
     if (address.isEmpty) {
       _message(
-        _t(context, 'Enter an address first.', 'ابتدا یک آدرس وارد کنید.'),
+        _t(
+          context,
+          'Enter an address first.',
+          'ابتدا نشانی سرور را وارد کنید.',
+        ),
       );
       return;
     }
@@ -259,7 +264,7 @@ class _AssistantConnectionScreenState extends State<AssistantConnectionScreen> {
             : _t(
                 context,
                 'Server did not answer. Check the address and the network.',
-                'سرور پاسخ نداد. آدرس و اینترنت را بررسی کنید.',
+                'سرور پاسخ نداد. نشانی سرور و اتصال اینترنت را بررسی کنید.',
               ),
       );
       if (ok) await _saveAddresses();
@@ -414,31 +419,39 @@ class _AssistantConnectionScreenState extends State<AssistantConnectionScreen> {
           ),
           tint: _knowledge == null ? null : context.colors.successContainer,
         ),
-        TextField(
-          controller: _server,
-          enabled: !_busy,
-          keyboardType: TextInputType.url,
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.dns_outlined),
-            labelText: _t(context, 'API / server address', 'آدرس API یا سرور'),
-            hintText: 'https://api.example.com',
+        FieldFrame(
+          label: _t(context, 'API / server address', 'نشانی API یا سرور'),
+          child: TextField(
+            controller: _server,
+            enabled: !_busy,
+            keyboardType: TextInputType.url,
+            textDirection: TextDirection.ltr,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.dns_outlined),
+
+              hintText: 'https://api.example.com',
+            ),
           ),
         ),
         const SizedBox(height: 12),
-        TextField(
-          controller: _source,
-          enabled: !_busy,
-          keyboardType: TextInputType.url,
-          maxLines: 2,
-          minLines: 1,
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.menu_book_outlined),
-            labelText: _t(
-              context,
-              'Knowledge source on your server',
-              'منبع آموزش روی سرور شما',
+        FieldFrame(
+          label: _t(
+            context,
+            'Knowledge source on your server',
+            'نشانی منبع آموزشی روی سرور',
+          ),
+          child: TextField(
+            controller: _source,
+            enabled: !_busy,
+            keyboardType: TextInputType.url,
+            maxLines: 2,
+            minLines: 1,
+            textDirection: TextDirection.ltr,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.menu_book_outlined),
+
+              hintText: 'https://example.com/knowledge.json',
             ),
-            hintText: 'https://example.com/knowledge.json',
           ),
         ),
         const SizedBox(height: 8),

@@ -160,7 +160,20 @@ ButtonStyle tactileControlStyle(ColorScheme scheme, {double rest = 0}) =>
             ? 0.0
             : rest,
       ),
-      shadowColor: WidgetStatePropertyAll(scheme.shadow.withValues(alpha: .22)),
+      backgroundBuilder: (context, states, child) {
+        final down = states.contains(WidgetState.pressed);
+        return AnimatedSlide(
+          offset: Offset(0, down ? 0.035 : 0),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 125),
+          curve: Curves.easeOut,
+          child: child,
+        );
+      },
+      shadowColor: WidgetStatePropertyAll(
+        scheme.primary.withValues(alpha: .21),
+      ),
       animationDuration: const Duration(milliseconds: 150),
     );
 
@@ -426,7 +439,8 @@ ThemeData buildTheme(
       backgroundColor: c.background,
       foregroundColor: c.textPrimary,
       elevation: 0,
-      scrolledUnderElevation: 0,
+      scrolledUnderElevation: 1,
+      shadowColor: c.primary.withValues(alpha: .13),
       surfaceTintColor: Colors.transparent,
       titleTextStyle: t(
         TypeScale.h3,
@@ -458,9 +472,13 @@ ThemeData buildTheme(
     dialogTheme: DialogThemeData(
       backgroundColor: c.surfaceElevated,
       constraints: const BoxConstraints(minWidth: 280, maxWidth: 440),
-      elevation: 0,
+      elevation: 6,
+      shadowColor: c.textPrimary.withValues(alpha: .16),
       surfaceTintColor: Colors.transparent,
-      titleTextStyle: t(TypeScale.h3, color: c.textPrimary),
+      titleTextStyle: t(
+        TypeScale.h3,
+        color: c.textPrimary,
+      ).copyWith(fontWeight: FontWeight.w700),
       contentTextStyle: t(TypeScale.body, color: c.textSecondary),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
@@ -474,7 +492,7 @@ ThemeData buildTheme(
       modalBarrierColor: Colors.black.withValues(alpha: 0.42),
       dragHandleColor: c.borderControl,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -543,15 +561,39 @@ ThemeData buildTheme(
       ),
     ),
     inputDecorationTheme: InputDecorationThemeData(
-      contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 19, 16, 19),
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(15, 15, 15, 15),
       filled: true,
       fillColor: WidgetStateColor.resolveWith(
         (states) => states.contains(WidgetState.focused)
-            ? c.surfaceElevated
-            : c.surface,
+            ? Color.lerp(c.surface, c.primary, .042)!
+            : Color.lerp(c.surface, c.textPrimary, .018)!,
       ),
-      prefixIconColor: c.primaryInk,
-      hintStyle: t(TypeScale.body, color: c.textSecondary),
+      prefixIconColor: WidgetStateColor.resolveWith(
+        (states) => states.contains(WidgetState.focused)
+            ? c.primaryInk
+            : c.textSecondary,
+      ),
+      hintStyle: t(
+        TypeScale.body,
+        color: c.textSecondary,
+      ).copyWith(fontSize: 14, fontWeight: FontWeight.w400, height: 1.55),
+      helperMaxLines: 4,
+      helperStyle: t(
+        TypeScale.caption,
+        color: c.textSecondary,
+      ).copyWith(height: 1.55),
+      errorStyle: t(
+        TypeScale.caption,
+        color: c.onDangerContainer,
+      ).copyWith(height: 1.55),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: c.danger),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: c.danger, width: 1.8),
+      ),
       labelStyle: t(TypeScale.body, color: c.textSecondary),
       floatingLabelStyle: t(
         TypeScale.body,
@@ -559,20 +601,20 @@ ThemeData buildTheme(
       ).copyWith(fontWeight: FontWeight.w600),
       errorMaxLines: 3,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(
-          color: Color.lerp(c.border, c.borderControl, .55)!,
+          color: Color.lerp(c.border, c.borderControl, .84)!,
         ),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(
-          color: Color.lerp(c.border, c.borderControl, .55)!,
+          color: Color.lerp(c.border, c.borderControl, .84)!,
         ),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: c.primary, width: 2.2),
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: c.primaryInk, width: 1.7),
       ),
     ),
     textTheme: TextTheme(

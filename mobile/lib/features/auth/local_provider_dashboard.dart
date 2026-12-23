@@ -1,3 +1,4 @@
+import '../../ui/field_frame.dart';
 import '../../ui/care_art.dart';
 
 import 'package:flutter/material.dart';
@@ -102,24 +103,27 @@ class _LocalProviderDashboardState extends State<LocalProviderDashboard> {
                       ),
                       const SizedBox(height: 12),
                       if (_searchByCode)
-                        TextFormField(
-                          enabled: false,
-                          decoration: InputDecoration(
-                            prefixIcon: const Icon(Icons.badge_outlined),
-                            labelText: _t('National ID', 'کد ملی بیمار'),
-                            helperText: _t(
-                              'Available after the care service is connected.',
-                              'پس از اتصال سرویس درمان فعال می‌شود.',
+                        FieldFrame(
+                          label: _t('National ID', 'کد ملی بیمار'),
+                          child: TextFormField(
+                            enabled: false,
+                            decoration: InputDecoration(
+                              prefixIcon: const Icon(Icons.badge_outlined),
+
+                              helperText: _t(
+                                'Available after the care service is connected.',
+                                'برای جست‌وجو با کد ملی، اتصال به سرویس درمان لازم است.',
+                              ),
+                              helperMaxLines: 3,
                             ),
-                            helperMaxLines: 3,
                           ),
                         )
                       else
                         Material(
                           elevation: 2,
-                          shadowColor: colors.scrim.withValues(alpha: .24),
+                          shadowColor: colors.primary.withValues(alpha: .18),
                           color: colors.surface,
-                          borderRadius: BorderRadius.circular(9),
+                          borderRadius: BorderRadius.circular(14),
                           child: TextFormField(
                             initialValue: _nameQuery,
                             onChanged: (value) =>
@@ -240,10 +244,8 @@ class _RaisedChoice extends StatelessWidget {
     return OutlinedButton(
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
-        backgroundColor: selected ? colors.primaryContainer : null,
-        foregroundColor: selected
-            ? colors.onPrimaryContainer
-            : colors.textSecondary,
+        backgroundColor: selected ? colors.primary : colors.surface,
+        foregroundColor: selected ? colors.onPrimary : colors.textSecondary,
         side: BorderSide(color: selected ? colors.primary : colors.border),
       ),
       child: Semantics(selected: selected, child: Text(label)),

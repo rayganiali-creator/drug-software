@@ -1,3 +1,4 @@
+import '../../ui/field_frame.dart';
 import '../../components/glass_surface.dart';
 
 import 'package:flutter/material.dart';
@@ -338,13 +339,15 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        TextField(
-          controller: _amount,
-          enabled: !_saving,
-          maxLength: 60,
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.medication_outlined),
-            labelText: _text(context, 'Dose amount', 'مقدار مصرف'),
+        FieldFrame(
+          label: _text(context, 'Dose amount', 'مقدار مصرف'),
+          child: TextField(
+            controller: _amount,
+            enabled: !_saving,
+            maxLength: 60,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.medication_outlined),
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -986,18 +989,19 @@ class CareMessagesScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        TextFormField(
-                          initialValue: drafts[label],
-                          onChanged: (value) => drafts[label] = value,
-                          minLines: 3,
-                          maxLines: 6,
-                          maxLength: 500,
-                          decoration: InputDecoration(
-                            labelText: _text(
-                              context,
-                              'Message draft',
-                              'پیش‌نویس پیام',
-                            ),
+                        FieldFrame(
+                          label: _text(
+                            context,
+                            'Message draft',
+                            'پیش‌نویس پیام',
+                          ),
+                          child: TextFormField(
+                            initialValue: drafts[label],
+                            onChanged: (value) => drafts[label] = value,
+                            minLines: 3,
+                            maxLines: 6,
+                            maxLength: 500,
+                            decoration: InputDecoration(),
                           ),
                         ),
                       ],

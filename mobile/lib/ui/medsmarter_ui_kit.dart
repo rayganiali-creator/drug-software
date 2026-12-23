@@ -210,9 +210,9 @@ class MedGlassCard extends StatelessWidget {
           boxShadow: surface == scheme.surface && borderRadius >= 12
               ? [
                   BoxShadow(
-                    color: scheme.shadow.withValues(alpha: .055),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
+                    color: scheme.primary.withValues(alpha: .065),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
                   ),
                 ]
               : null,
@@ -305,7 +305,12 @@ class _MedPrimaryButtonState extends State<MedPrimaryButton> {
       child: AnimatedOpacity(
         duration: duration,
         opacity: _pressed ? 0.86 : 1.0,
-        child: Container(
+        child: AnimatedContainer(
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          transformAlignment: Alignment.center,
+          transform: Matrix4.translationValues(0, _pressed ? 1.4 : 0, 0)
+            ..scaleByDouble(_pressed ? .98 : 1, _pressed ? .98 : 1, 1, 1),
           width: widget.fullWidth ? double.infinity : null,
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -559,7 +564,11 @@ class MedBottomNavBar extends StatelessWidget {
                                   curve: Curves.easeOutCubic,
                                   transform: Matrix4.translationValues(
                                     0,
-                                    assistant ? -5 : 0,
+                                    assistant
+                                        ? (active ? -8 : -5)
+                                        : active
+                                        ? -2
+                                        : 0,
                                     0,
                                   ),
                                   width: assistant
@@ -592,17 +601,24 @@ class MedBottomNavBar extends StatelessWidget {
                                         : null,
                                   ),
                                   alignment: Alignment.center,
-                                  child: item.artwork != null
-                                      ? AppIcon(
-                                          item.artwork!,
-                                          size: assistant ? 29 : 24,
-                                          color: face,
-                                        )
-                                      : Icon(
-                                          active ? item.activeIcon : item.icon,
-                                          size: 24,
-                                          color: ink,
-                                        ),
+                                  child: AnimatedScale(
+                                    duration: timing,
+                                    curve: Curves.easeOutBack,
+                                    scale: active ? 1.10 : 1,
+                                    child: item.artwork != null
+                                        ? AppIcon(
+                                            item.artwork!,
+                                            size: assistant ? 29 : 24,
+                                            color: face,
+                                          )
+                                        : Icon(
+                                            active
+                                                ? item.activeIcon
+                                                : item.icon,
+                                            size: 24,
+                                            color: ink,
+                                          ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -624,7 +640,7 @@ class MedBottomNavBar extends StatelessWidget {
                             const SizedBox(height: 3),
                             AnimatedContainer(
                               duration: timing,
-                              width: active ? 19 : 0,
+                              width: active ? 27 : 0,
                               height: 3,
                               decoration: BoxDecoration(
                                 color: ink,
@@ -702,7 +718,13 @@ class MedTextField extends StatelessWidget {
                 : null,
             suffixIcon: suffix,
             filled: true,
-            fillColor: scheme.surface,
+            fillColor: WidgetStateColor.resolveWith(
+              (s) => Color.lerp(
+                scheme.surface,
+                scheme.primary,
+                s.contains(WidgetState.focused) ? 0.075 : .025,
+              )!,
+            ),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 14,
@@ -974,8 +996,8 @@ class MedChatBubble extends StatelessWidget {
               style: TextStyle(
                 fontFamily: MedTheme.fontFamily,
                 color: isMe ? scheme.onPrimary : scheme.onSurface,
-                fontSize: 13.5,
-                height: 1.5,
+                fontSize: 15,
+                height: 1.6,
               ),
             ),
             if (timestamp != null) ...[
@@ -1085,4 +1107,52 @@ Future<T?> showMedGlassModal<T>({
       child: child,
     ),
   );
+}
+
+/// Move only the new page. The previous page never stays mounted for a fade.
+class MedTabEntrance extends StatefulWidget {
+  const MedTabEntrance({super.key, required this.index, required this.child});
+  final int index;
+  final Widget child;
+  @override
+  State<MedTabEntrance> createState() => _MedTabEntranceState();
+}
+
+class _MedTabEntranceState extends State<MedTabEntrance>
+    with SingleTickerProviderStateMixin {
+  late final _entry = AnimationController(
+    vsync: this,
+    value: 1,
+    duration: const Duration(milliseconds: 240),
+  );
+  @override
+  void didUpdateWidget(MedTabEntrance oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index) _entry.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _entry.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return AnimatedBuilder(
+      animation: _entry,
+      child: widget.child,
+      builder: (context, child) {
+        final remaining = still
+            ? 0.0
+            : 1 - Curves.easeOutCubic.transform(_entry.value);
+        return Transform.translate(
+          offset: Offset(0, 10 * remaining),
+          transformHitTests: false,
+          child: Opacity(opacity: 1 - .24 * remaining, child: child),
+        );
+      },
+    );
+  }
 }

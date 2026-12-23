@@ -87,7 +87,7 @@ class _RoleAvatar extends StatelessWidget {
         color: scheme.primaryContainer,
         shape: BoxShape.circle,
       ),
-      child: Icon(category.icon, size: 22, color: scheme.primary),
+      child: Icon(category.icon, size: 24, color: scheme.primary),
     );
   }
 }
@@ -153,7 +153,7 @@ class LocalCareDirectory extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: ListTile(
-                  minTileHeight: 88,
+                  minTileHeight: 76,
                   tileColor: colors.surface,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -162,7 +162,9 @@ class LocalCareDirectory extends StatelessWidget {
                   leading: _RoleAvatar(category),
                   title: Text(
                     category.label(english),
-                    style: theme.textTheme.titleLarge,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   trailing: Icon(
                     chevron,
@@ -189,7 +191,7 @@ class LocalCareDirectory extends StatelessWidget {
                 color: colors.outlineVariant,
               ),
               ListTile(
-                minTileHeight: 88,
+                minTileHeight: 76,
                 tileColor: colors.surface,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -198,7 +200,9 @@ class LocalCareDirectory extends StatelessWidget {
                 leading: const _RoleAvatar(CareDirectoryCategory.support),
                 title: Text(
                   _t('Contact support', 'تماس با پشتیبانی'),
-                  style: theme.textTheme.titleLarge,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 trailing: Icon(
                   chevron,
@@ -575,6 +579,15 @@ class _DirectoryListState extends State<LocalCareChat> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: bubble,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: colors.shadow.withValues(
+                                              alpha: .09,
+                                            ),
+                                            blurRadius: 6,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
                                         borderRadius:
                                             const BorderRadiusDirectional.only(
                                               topStart: Radius.circular(12),
@@ -643,7 +656,13 @@ class _DirectoryListState extends State<LocalCareChat> {
           DecoratedBox(
             decoration: BoxDecoration(
               color: colors.surface,
-              border: Border(top: BorderSide(color: colors.outlineVariant)),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.shadow.withValues(alpha: .12),
+                  blurRadius: 12,
+                  offset: const Offset(0, -2),
+                ),
+              ],
             ),
             child: SafeArea(
               top: false,
@@ -686,6 +705,9 @@ class _DirectoryListState extends State<LocalCareChat> {
                               Expanded(
                                 child: TextField(
                                   controller: _composer,
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    height: 1.55,
+                                  ),
                                   maxLength: 3000,
                                   minLines: 1,
                                   maxLines: 4,
@@ -693,7 +715,7 @@ class _DirectoryListState extends State<LocalCareChat> {
                                   decoration: InputDecoration(
                                     hintText: _t(
                                       'Write a message…',
-                                      'پیام بنویسید…',
+                                      'پیام بنویسید',
                                     ),
                                     counterText: '',
                                     filled: false,

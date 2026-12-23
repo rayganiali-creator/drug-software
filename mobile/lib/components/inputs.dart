@@ -1,3 +1,5 @@
+import '../ui/field_frame.dart';
+
 import 'package:flutter/material.dart';
 
 import '../design/theme.dart';
@@ -61,11 +63,8 @@ class _AppTextFieldState extends State<AppTextField> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    OutlineInputBorder outline(Color color, [double w = 1]) =>
-        OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: color, width: w),
-        );
+    final date = widget.keyboardType == TextInputType.datetime;
+    final multi = widget.maxLines > 1;
     final field = TextField(
       controller: widget.controller,
       focusNode: _focus,
@@ -74,20 +73,19 @@ class _AppTextFieldState extends State<AppTextField> {
       maxLines: widget.maxLines,
       keyboardType: widget.keyboardType,
       textInputAction: widget.textInputAction,
-      style: context.text.body,
+      textDirection: date ? TextDirection.ltr : null,
+      style: context.text.body.copyWith(
+        fontSize: 16,
+        height: multi ? 1.75 : 1.5,
+        fontWeight: FontWeight.w500,
+        fontFeatures: date ? const [FontFeature.tabularFigures()] : null,
+      ),
       cursorColor: c.primary,
       decoration: InputDecoration(
-        labelText: widget.label,
-        hintText: widget.hint,
-        helperText: widget.error == null ? widget.hint : null,
+        hintText: date || !multi ? widget.hint : null,
+        hintTextDirection: date ? TextDirection.ltr : null,
+        alignLabelWithHint: multi,
         errorText: widget.error,
-        labelStyle: context.text.body.copyWith(color: c.textSecondary),
-        floatingLabelStyle: context.text.body.copyWith(
-          color: _focused ? c.primary : c.textSecondary,
-          fontWeight: FontWeight.w600,
-        ),
-        hintStyle: context.text.body.copyWith(color: c.textMuted),
-        floatingLabelBehavior: FloatingLabelBehavior.always,
         prefixIcon: widget.icon == null
             ? null
             : Padding(
@@ -102,40 +100,65 @@ class _AppTextFieldState extends State<AppTextField> {
                 ),
               ),
         prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-        filled: true,
-        fillColor: _focused
-            ? c.surfaceElevated
-            : Color.lerp(c.surface, c.surfaceSunken, .42),
-        contentPadding: const EdgeInsetsDirectional.symmetric(
-          horizontal: Space.s3,
-          vertical: 16,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: multi ? 16 : 13,
         ),
-        border: outline(c.border),
-        enabledBorder: outline(Color.lerp(c.border, c.borderControl, .55)!),
-        focusedBorder: outline(c.primary, 2),
-        errorBorder: outline(c.danger),
-        focusedErrorBorder: outline(c.danger, 2),
       ),
     );
 
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(14),
-      shadowColor: c.primary.withValues(alpha: .15),
-      elevation: widget.liftOnFocus && _focused
-          ? 4
-          : widget.raised
-          ? 2
-          : 0,
-      child: Press3D(
-        flat: true,
-        radius: Radii.md,
-        depth: 2,
-        baseColor: c.surface,
-        neon: _focused ? c.focusRing : (widget.error == null ? null : c.danger),
-        neonStrength: 0.22,
-        child: field,
+    final surface = AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 160),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(13),
+        boxShadow: [
+          BoxShadow(
+            color:
+                (_focused
+                        ? (widget.error == null ? c.primary : c.danger)
+                        : Colors.transparent)
+                    .withValues(alpha: _focused ? .11 : 0),
+            blurRadius: 0,
+            spreadRadius: _focused ? 3 : 0,
+          ),
+        ],
       ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        shadowColor: c.primary.withValues(alpha: .22),
+        elevation: widget.liftOnFocus && _focused
+            ? 4
+            : widget.raised
+            ? 2
+            : 0,
+        child: Press3D(
+          flat: true,
+          radius: Radii.md,
+          depth: 2,
+          baseColor: c.surface,
+          neon: _focused
+              ? c.focusRing
+              : (widget.error == null ? null : c.danger),
+          neonStrength: 0.22,
+          child: field,
+        ),
+      ),
+    );
+    if (widget.label == null) return surface;
+    return FieldFrame(
+      label: widget.label!,
+      active: _focused,
+      child: surface,
+      note: date
+          ? (Localizations.localeOf(context).languageCode == 'fa'
+                ? 'تاریخ میلادی را به ترتیب سال، ماه و روز بنویسید.'
+                : 'Use the Gregorian year, month and day.')
+          : multi
+          ? widget.hint
+          : null,
     );
   }
 }
@@ -185,80 +208,81 @@ class AppSelect<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Focus(
-      canRequestFocus: false,
-      child: Builder(
-        builder: (context) {
-          final focused = liftOnFocus && Focus.of(context).hasFocus;
-          return Material(
-            color: Colors.transparent,
-            elevation: focused ? 4 : 0,
-            borderRadius: BorderRadius.circular(14),
-            shadowColor: c.primary.withValues(alpha: .15),
-            child: Press3D(
-              flat: true,
-              radius: Radii.md,
-              depth: 3,
-              baseColor: c.surface,
-              neon: c.focusRing,
-              neonStrength: 0.10,
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: label,
-                  labelStyle: context.text.label.copyWith(
-                    color: c.textSecondary,
-                  ),
-                  floatingLabelBehavior: FloatingLabelBehavior.always,
-                  filled: true,
-                  fillColor: focused ? c.surfaceElevated : c.surface,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(
-                      color: focused
-                          ? c.primary
-                          : Color.lerp(c.border, c.borderControl, .6)!,
-                      width: focused ? 2 : 1,
+    return FieldFrame(
+      label: label,
+      child: Focus(
+        canRequestFocus: false,
+        child: Builder(
+          builder: (context) {
+            final focused = liftOnFocus && Focus.of(context).hasFocus;
+            return Material(
+              color: Colors.transparent,
+              elevation: focused ? 4 : 0,
+              borderRadius: BorderRadius.circular(14),
+              shadowColor: c.primary.withValues(alpha: .15),
+              child: Press3D(
+                flat: true,
+                radius: Radii.md,
+                depth: 3,
+                baseColor: c.surface,
+                neon: c.focusRing,
+                neonStrength: 0.10,
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: focused ? c.surfaceElevated : c.surface,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: focused
+                            ? c.primary
+                            : Color.lerp(c.border, c.borderControl, .6)!,
+                        width: focused ? 2 : 1,
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: focused
+                            ? c.primary
+                            : Color.lerp(c.border, c.borderControl, .6)!,
+                        width: focused ? 2 : 1,
+                      ),
+                    ),
+                    contentPadding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: Space.s3,
+                      vertical: 3,
                     ),
                   ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(
-                      color: focused
-                          ? c.primary
-                          : Color.lerp(c.border, c.borderControl, .6)!,
-                      width: focused ? 2 : 1,
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<T>(
+                      value: value,
+                      isExpanded: true,
+                      dropdownColor: c.surfaceElevated,
+                      borderRadius: BorderRadius.circular(14),
+                      icon: AppIcon(
+                        'chevronDown',
+                        size: IconSizes.sm,
+                        color: c.textMuted,
+                      ),
+                      style: context.text.body,
+                      items: [
+                        for (final e in items.entries)
+                          DropdownMenuItem<T>(
+                            value: e.key,
+                            child: Text(e.value),
+                          ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) onChanged(v);
+                      },
                     ),
-                  ),
-                  contentPadding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: Space.s3,
-                    vertical: Space.s2,
-                  ),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<T>(
-                    value: value,
-                    isExpanded: true,
-                    dropdownColor: c.surfaceElevated,
-                    borderRadius: BorderRadius.circular(14),
-                    icon: AppIcon(
-                      'chevronDown',
-                      size: IconSizes.sm,
-                      color: c.textMuted,
-                    ),
-                    style: context.text.body,
-                    items: [
-                      for (final e in items.entries)
-                        DropdownMenuItem<T>(value: e.key, child: Text(e.value)),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) onChanged(v);
-                    },
                   ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

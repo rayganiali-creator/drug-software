@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'clinical_art_frame.dart';
+
 /// Decorative pharmacy still life. Never used as a dosage or form identifier.
 class DispensaryArt extends StatelessWidget {
   const DispensaryArt({super.key, required this.width});
@@ -85,9 +87,11 @@ class MedicineCase extends StatelessWidget {
   final double width;
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(
-      size: Size(width, width * .9),
-      painter: _CasePainter(Theme.of(context).colorScheme.primary),
+    child: ClinicalArtFrame(
+      child: CustomPaint(
+        size: Size(width, width * .9),
+        painter: _CasePainter(Theme.of(context).colorScheme.primary),
+      ),
     ),
   );
 }

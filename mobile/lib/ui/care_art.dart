@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'clinical_art_frame.dart';
+
 enum Motif {
   journal,
   planner,
@@ -33,8 +35,34 @@ class CareArt extends StatelessWidget {
       child: SizedBox(
         width: width,
         height: width * .8,
-        child: CustomPaint(
-          painter: _Art(motif, Theme.of(context).colorScheme.primary),
+        child: ClinicalArtFrame(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : Duration(milliseconds: motif == Motif.robot ? 660 : 330),
+            builder: (context, t, child) {
+              final lift =
+                  1 - Curves.easeOutBack.transform((t * 1.5).clamp(0.0, 1.0));
+              final blink = motif == Motif.robot
+                  ? (1 - (t - .72).abs() * 6).clamp(0.0, 1.0)
+                  : 0.0;
+              return Transform.translate(
+                offset: Offset(0, width * .09 * lift),
+                child: Transform.rotate(
+                  angle: -.07 * lift,
+                  child: CustomPaint(
+                    size: Size(width, width * .8),
+                    painter: _Art(
+                      motif,
+                      Theme.of(context).colorScheme.primary,
+                      blink,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     ),
@@ -42,12 +70,15 @@ class CareArt extends StatelessWidget {
 }
 
 class _Art extends CustomPainter {
-  const _Art(this.motif, this.accent);
+  const _Art(this.motif, this.accent, this.blink);
+  final double blink;
   final Motif motif;
   final Color accent;
   @override
   bool shouldRepaint(_Art oldDelegate) =>
-      oldDelegate.motif != motif || oldDelegate.accent != accent;
+      oldDelegate.blink != blink ||
+      oldDelegate.motif != motif ||
+      oldDelegate.accent != accent;
   @override
   void paint(Canvas c, Size size) {
     const ink = Color(0xff12315d),
@@ -299,7 +330,7 @@ class _Art extends CustomPainter {
         box(34, 29, 92, 61, 24, white);
         box(44, 41, 72, 39, 17, ink);
         for (final x in [63.0, 97.0]) {
-          box(x - 4, 52, 8, 12, 4, foam);
+          box(x - 4, 52 + 5 * blink, 8, 12 - 10 * blink, 4, foam);
         }
         p
           ..style = PaintingStyle.stroke

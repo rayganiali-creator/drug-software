@@ -116,8 +116,20 @@ class ScreenScaffold extends StatelessWidget {
         ? LayoutTokens.gutterMedium
         : LayoutTokens.gutterCompact;
     final colors = context.colors;
-    final header = Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(0, 4, 0, 8),
+    final header = Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.centerStart,
+          end: AlignmentDirectional.centerEnd,
+          colors: [
+            Color.lerp(colors.surface, colors.primary, .10)!,
+            colors.surface,
+          ],
+        ),
+      ),
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 10, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -142,7 +154,12 @@ class ScreenScaffold extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   header: true,
-                  child: Text(title, style: context.text.h2),
+                  child: Text(
+                    title,
+                    style: context.text.h2.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
               ...actions,

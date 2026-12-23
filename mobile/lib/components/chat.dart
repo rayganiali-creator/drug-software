@@ -246,8 +246,15 @@ class MessageComposer extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: c.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: c.borderControl),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: c.primary.withValues(alpha: .075),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+            border: Border.all(color: c.border),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
