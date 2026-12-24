@@ -1,0 +1,8 @@
+*
+!Dockerfile
+!server.py
+!knowledge.py
+!editor.py
+!cloud.py
+!requirements.txt
+!gunicorn-26.2.0-py3-none-any.whl

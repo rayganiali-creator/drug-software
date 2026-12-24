@@ -1,0 +1,158 @@
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../features/auth/local_care.dart';
+
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/widgets.dart';
+import 'package:http/http.dart' as http;
+
+part 'monitor.dart';
+
+const pilotOrigin = String.fromEnvironment('PILOT_ORIGIN');
+const hasPilot = pilotOrigin != '';
+typedef JsonMap = Map<String, dynamic>;
+
+class PilotError implements Exception {
+  const PilotError(this.status);
+  final int status;
+}
+
+class PilotSession extends ChangeNotifier {
+  PilotSession({this.origin = pilotOrigin, http.Client? client})
+    : _client = client ?? http.Client();
+  final String origin;
+  late final monitor = CareMonitor(this);
+  final http.Client _client;
+  String? _token;
+  JsonMap? user;
+  int _generation = 0;
+  Timer? _expiry;
+  Timer? _idle;
+  AppLifecycleListener? _lifecycle;
+  void _pause() {
+    _idle?.cancel();
+    _idle = Timer(const Duration(minutes: 5), () => logout(automatic: true));
+  }
+
+  final drafts = <String, String>{};
+  final answers = <String>[];
+
+  Future<JsonMap> _request(String path, JsonMap data, String? token) async {
+    final base = Uri.parse(origin);
+    if (base.scheme != 'https' ||
+        base.host.isEmpty ||
+        base.userInfo.isNotEmpty ||
+        base.hasQuery ||
+        base.hasFragment ||
+        base.port != 443 ||
+        !['', '/'].contains(base.path))
+      throw const PilotError(503);
+    final req = http.Request('POST', base.resolve('/v1/$path'))
+      ..followRedirects = false
+      ..headers['Content-Type'] = 'application/json'
+      ..bodyBytes = utf8.encode(jsonEncode(data));
+    if (token != null) req.headers['Authorization'] = 'Bearer $token';
+    final res = await _client.send(req).timeout(const Duration(seconds: 20));
+    final bytes = <int>[];
+    await for (final part in res.stream.timeout(const Duration(seconds: 10))) {
+      if (bytes.length + part.length > 300000) throw const PilotError(502);
+      bytes.addAll(part);
+    }
+    if (res.statusCode != 200) throw PilotError(res.statusCode);
+    return jsonDecode(utf8.decode(bytes)) as JsonMap;
+  }
+
+  Future<void> login(String phone, String code, String role) async {
+    final id = ++_generation;
+    final result = await _request('login', {
+      'phone': phone,
+      'code': code,
+      'role': role,
+    }, null);
+    if (id != _generation) return;
+    if (result['user']['role'] != role) throw const PilotError(403);
+    drafts.clear();
+    answers.clear();
+    _token = result['token'] as String;
+    user = result['user'] as JsonMap;
+    _expiry?.cancel();
+    _lifecycle ??= AppLifecycleListener(
+      onPause: _pause,
+      onResume: () => _idle?.cancel(),
+    );
+    _expiry = Timer(const Duration(hours: 8), () => logout(automatic: true));
+    monitor.start();
+    notifyListeners();
+  }
+
+  Future<JsonMap> call(String path, JsonMap data) async {
+    final token = _token;
+    if (token == null) throw const PilotError(401);
+    try {
+      final result = await _request(path, data, token);
+      if (_token != token) throw const PilotError(401);
+      return result;
+    } on PilotError catch (e) {
+      if (e.status == 401 && token == _token) logout();
+      rethrow;
+    }
+  }
+
+  Future<void> _revoke(String token) async {
+    try {
+      await _request('logout', {}, token);
+    } catch (_) {
+      /* Server expiry remains enforced. */
+    }
+  }
+
+  Future<void> setAlerts(bool enabled, bool english) async {
+    final who = user;
+    final response = await call('subscribe', {'enabled': enabled});
+    if (user != who) return;
+    await _alerts.invokeMethod('team', {
+      'origin': origin,
+      'key': response['key'] ?? '',
+      'english': english,
+    });
+  }
+
+  void logout({bool automatic = false}) {
+    if (!automatic && ['physician', 'pharmacist'].contains(user?['role'])) {
+      unawaited(notification('clearTeam', false));
+      if (_token != null)
+        unawaited(
+          _request('subscribe', {
+            'enabled': false,
+          }, _token).then<void>((_) {}).catchError((Object _) {}),
+        );
+    }
+
+    monitor.stop();
+    final old = _token;
+    _generation++;
+    _idle?.cancel();
+    _expiry?.cancel();
+    _token = null;
+    user = null;
+    drafts.clear();
+    answers.clear();
+    if (old != null) unawaited(_revoke(old));
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    monitor.stop();
+    monitor.state.dispose();
+    _generation++;
+    _idle?.cancel();
+    _expiry?.cancel();
+    _lifecycle?.dispose();
+    _client.close();
+    super.dispose();
+  }
+}

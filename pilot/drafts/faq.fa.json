@@ -1,0 +1,533 @@
+{
+  "faq": [
+    {
+      "questions": [
+        "تداخل دارویی چیست؟",
+        "تداخل دارویی یعنی چی؟"
+      ],
+      "text": "گاهی داروی دیگر، غذا یا نوشیدنی اثر یک دارو را تغییر می‌دهد. بعضی بیماری‌ها هم می‌توانند مصرف داروی خاصی را پرخطر کنند.",
+      "source": "FDA · Drug Interactions https://www.fda.gov/drugs/resources-you-drugs/drug-interactions-what-you-should-know",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "قبل از شروع داروی جدید چه اطلاعاتی به پزشک بدهم؟",
+        "برای بررسی تداخل چه چیزهایی را به داروساز بگویم؟"
+      ],
+      "text": "فهرست داروهای نسخه‌ای و بدون نسخه، ویتامین‌ها، مکمل‌ها و فرآورده‌های گیاهی مصرفی‌تان را به پزشک یا داروساز نشان دهید.",
+      "source": "FDA · Drug Interactions https://www.fda.gov/drugs/resources-you-drugs/drug-interactions-what-you-should-know",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "چرا باید ماده مؤثره دارو را بخوانم؟",
+        "چطور مصرف تکراری یک ماده دارویی را تشخیص بدهم؟"
+      ],
+      "text": "دو محصول با نام‌های متفاوت ممکن است مادهٔ مؤثرهٔ یکسانی داشته باشند. پیش از مصرف هم‌زمان، نام و مقدار مواد مؤثره را روی هر دو بسته بررسی کنید. اگر مطمئن نیستید از داروساز بپرسید.",
+      "source": "FDA · Drug Interactions https://www.fda.gov/drugs/resources-you-drugs/drug-interactions-what-you-should-know",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "غذا هم با دارو تداخل دارد؟",
+        "آیا نوشیدنی‌ها روی دارو اثر دارند؟"
+      ],
+      "text": "بله، بعضی غذاها و نوشیدنی‌ها روی اثر دارو تأثیر می‌گذارند. برای نمونه، الکل همراه بعضی داروها می‌تواند خواب‌آلودگی ایجاد کند یا سرعت واکنش را کاهش دهد.",
+      "source": "FDA · Drug Interactions https://www.fda.gov/drugs/resources-you-drugs/drug-interactions-what-you-should-know",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "استامینوفن برای چیست؟",
+        "استامینوفن چه کاربردی دارد؟"
+      ],
+      "text": "استامینوفن برای تسکین موقت درد و پایین آوردن تب به کار می‌رود. برخی داروهای ترکیبی هم استامینوفن دارند.",
+      "source": "FDA · Acetaminophen https://www.fda.gov/drugs/information-drug-class/acetaminophen",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "چرا مقدار کل استامینوفن مهم است؟",
+        "مصرف بیش از حد استامینوفن چه خطری دارد؟"
+      ],
+      "text": "مصرف بیش از حد استامینوفن می‌تواند به نارسایی کبد و حتی مرگ منجر شود. اگر احتمال می‌دهید بیش از حد مصرف کرده‌اید، فوراً با اورژانس یا مرکز مسمومیت تماس بگیرید.",
+      "source": "FDA · Acetaminophen https://www.fda.gov/drugs/information-drug-class/acetaminophen",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "آنتی‌بیوتیک برای سرماخوردگی خوب است؟",
+        "آنتی بیوتیک برای آنفولانزا اثر دارد؟"
+      ],
+      "text": "آنتی‌بیوتیک‌ها روی ویروس‌های عامل سرماخوردگی و آنفلوانزا اثر ندارند. غلیظ یا رنگی شدن ترشحات بینی هم به‌تنهایی دلیل نیاز به آنتی‌بیوتیک نیست.",
+      "source": "CDC · Antibiotic Use https://www.cdc.gov/antibiotic-use/about/index.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "آنتی‌بیوتیک باقی‌مانده را برای دفعه بعد نگه دارم؟",
+        "می‌توانم آنتی بیوتیک قبلی را برای بیماری جدید مصرف کنم؟"
+      ],
+      "text": "آنتی‌بیوتیک باقی‌مانده را برای بیماری بعدی نگه ندارید. انتخاب داروی نامناسب ممکن است درمان درست را عقب بیندازد و عارضه ایجاد کند.",
+      "source": "CDC · Antibiotic Use https://www.cdc.gov/antibiotic-use/about/index.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "می‌توانم آنتی‌بیوتیک فرد دیگری را مصرف کنم؟",
+        "آنتی‌بیوتیکم را به کسی بدهم؟"
+      ],
+      "text": "خیر. آنتی‌بیوتیکی که برای شخص دیگری تجویز شده ممکن است برای شما مناسب نباشد. داروی خودتان را هم به دیگران ندهید.",
+      "source": "CDC · Antibiotic Use https://www.cdc.gov/antibiotic-use/about/index.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "دارو را در حمام نگه دارم؟",
+        "کمد حمام برای دارو مناسب است؟"
+      ],
+      "text": "گرما و رطوبت حمام ممکن است به دارو آسیب بزند. دارو را در بسته‌بندی اصلی و طبق شرایط نگهداری روی برچسب بگذارید.",
+      "source": "MedlinePlus · Storing your medicines https://medlineplus.gov/ency/patientinstructions/000534.htm",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "درپوش ایمنی برای محافظت از کودک کافی است؟",
+        "داروها را چطور از دسترس کودک دور کنم؟"
+      ],
+      "text": "بعضی کودکان می‌توانند درپوش ایمنی را باز کنند. دارو را در کمد قفل‌دار، دور از دید و دسترس کودک نگه دارید.",
+      "source": "MedlinePlus · Medicine safety and children https://medlineplus.gov/ency/patientinstructions/000619.htm",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "شربت کودک را با قاشق آشپزخانه بدهم؟",
+        "شربت کودک را با چه چیزی اندازه بگیرم؟"
+      ],
+      "text": "قاشق آشپزخانه اندازهٔ دقیقی ندارد. از سرنگ خوراکی یا پیمانهٔ مدرج دارو استفاده کنید. اگر مقدار تجویزشده روشن نیست، پیش از دادن دارو از پزشک یا داروساز بپرسید.",
+      "source": "MedlinePlus · Medicine safety and children https://medlineplus.gov/ency/patientinstructions/000619.htm",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "متفورمین برای چیست؟",
+        "متفورمین چه کاربردی دارد؟"
+      ],
+      "text": "متفورمین به کنترل قند خون در دیابت نوع ۲ کمک می‌کند.",
+      "source": "MedlinePlus · Metformin https://medlineplus.gov/druginfo/meds/a696005.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "می‌توانم متفورمین آهسته‌رهش را نصف کنم؟",
+        "متفورمین پیوسته رهش را می‌شود خرد کرد؟"
+      ],
+      "text": "قرص متفورمین آهسته‌رهش را کامل ببلعید. آن را نصف نکنید، نجوید و خرد نکنید.",
+      "source": "MedlinePlus · Metformin https://medlineplus.gov/druginfo/meds/a696005.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "چرا با متفورمین آزمایش کلیه می‌دهم؟",
+        "عملکرد کلیه چه ربطی به متفورمین دارد؟"
+      ],
+      "text": "پزشک پیش از شروع درمان و در طول آن عملکرد کلیه را بررسی می‌کند. اگر بیماری کلیوی دارید، حتماً به پزشک بگویید.",
+      "source": "MedlinePlus · Metformin https://medlineplus.gov/druginfo/meds/a696005.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "قبل از تصویربرداری با ماده حاجب مصرف متفورمین را بگویم؟",
+        "برای سی تی اسکن با تزریق باید بگویم متفورمین می‌خورم؟"
+      ],
+      "text": "بله. پیش از تصویربرداری به پزشک و تیم تصویربرداری اطلاع دهید. پزشک تعیین می‌کند آیا لازم است مصرف دارو موقتاً متوقف شود و چه زمانی از سر گرفته شود.",
+      "source": "MedlinePlus · Metformin https://medlineplus.gov/druginfo/meds/a696005.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "اگر یک نوبت متفورمین را فراموش کردم چه کنم؟",
+        "برای جبران متفورمین فراموش شده دو برابر بخورم؟"
+      ],
+      "text": "اگر به نوبت بعدی نزدیک شده‌اید، نوبت فراموش‌شده را کنار بگذارید. در غیر این صورت به محض یادآوری آن را مصرف کنید. برای جبران، مقدار دارو را دو برابر نکنید.",
+      "source": "MedlinePlus · Metformin https://medlineplus.gov/druginfo/meds/a696005.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "لووتیروکسین برای چیست؟",
+        "لووتیروکسین در کم کاری تیروئید چه می‌کند؟"
+      ],
+      "text": "در کم‌کاری تیروئید، لووتیروکسین کمبود هورمون تیروئید را جبران می‌کند.",
+      "source": "MedlinePlus · Levothyroxine https://medlineplus.gov/druginfo/meds/a682461.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "لووتیروکسین را کی بخورم؟",
+        "لووتیروکسین را قبل از صبحانه بخورم؟"
+      ],
+      "text": "معمولاً لووتیروکسین را ناشتا، ۳۰ تا ۶۰ دقیقه پیش از صبحانه مصرف می‌کنند. دستور نسخهٔ خودتان را رعایت کنید.",
+      "source": "MedlinePlus · Levothyroxine https://medlineplus.gov/druginfo/meds/a682461.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "فاصله لووتیروکسین و فروس سولفات چقدر باشد؟",
+        "آیا سولفات آهن جذب لووتیروکسین را تغییر می‌دهد؟"
+      ],
+      "text": "فروس سولفات می‌تواند جذب لووتیروکسین را کم کند. بین مصرف این دو دست‌کم ۴ ساعت فاصله بگذارید.",
+      "source": "MedlinePlus · Levothyroxine https://medlineplus.gov/druginfo/meds/a682461.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "لووتیروکسین و کلسیم کربنات را با هم بخورم؟",
+        "فاصله کربنات کلسیم با لووتیروکسین چقدر است؟"
+      ],
+      "text": "کربنات کلسیم را دست‌کم ۴ ساعت پیش از لووتیروکسین یا ۴ ساعت پس از آن مصرف کنید.",
+      "source": "MedlinePlus · Levothyroxine https://medlineplus.gov/druginfo/meds/a682461.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "لووتیروکسین برای کاهش وزن مناسب است؟",
+        "برای لاغری لووتیروکسین بخورم؟"
+      ],
+      "text": "خیر. از لووتیروکسین برای کاهش وزن استفاده نکنید. مصرف آن با این هدف می‌تواند خطرناک باشد.",
+      "source": "MedlinePlus · Levothyroxine https://medlineplus.gov/druginfo/meds/a682461.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "لیزینوپریل برای چیست؟",
+        "لیزینوپریل برای فشار خون استفاده می‌شود؟"
+      ],
+      "text": "یکی از کاربردهای لیزینوپریل درمان فشار خون بالاست. ممکن است پزشک آن را به‌تنهایی یا همراه داروی دیگری تجویز کند.",
+      "source": "MedlinePlus · Lisinopril https://medlineplus.gov/druginfo/meds/a692051.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "لیزینوپریل با نمک پتاسیم سازگار است؟",
+        "وقتی لیزینوپریل می‌خورم می‌توانم از نمک رژیمی استفاده کنم؟"
+      ],
+      "text": "برچسب جایگزین نمک را بخوانید. اگر پتاسیم دارد، پیش از استفاده با پزشک مشورت کنید.",
+      "source": "MedlinePlus · Lisinopril https://medlineplus.gov/druginfo/meds/a692051.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "لیزینوپریل باعث سرفه می‌شود؟",
+        "سرفه از عوارض لیزینوپریل است؟"
+      ],
+      "text": "سرفه از عوارض احتمالی لیزینوپریل است. اگر شدید است یا برطرف نمی‌شود به پزشک اطلاع دهید. تورم زبان یا گلو و دشواری تنفس نیاز به رسیدگی اورژانسی دارند.",
+      "source": "MedlinePlus · Lisinopril https://medlineplus.gov/druginfo/meds/a692051.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "در بارداری می‌توانم لیزینوپریل بخورم؟",
+        "هنگام مصرف لیزینوپریل باردار شدم چه کنم؟"
+      ],
+      "text": "لیزینوپریل می‌تواند به جنین آسیب بزند. در بارداری آن را مصرف نکنید و اگر در حین درمان باردار شده‌اید، فوراً با پزشک تماس بگیرید.",
+      "source": "MedlinePlus · Lisinopril https://medlineplus.gov/druginfo/meds/a692051.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "آملودیپین برای چیست؟",
+        "آملودیپین چه کاربردی دارد؟"
+      ],
+      "text": "آملودیپین برای درمان فشار خون بالا و برخی انواع آنژین قلبی تجویز می‌شود.",
+      "source": "MedlinePlus · Amlodipine https://medlineplus.gov/druginfo/meds/a692044.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "آملودیپین را همراه غذا بخورم؟",
+        "آملودیپین باید ناشتا مصرف شود؟"
+      ],
+      "text": "می‌توانید آملودیپین را با غذا یا بدون غذا مصرف کنید. سعی کنید هر روز در ساعت ثابتی آن را بخورید.",
+      "source": "MedlinePlus · Amlodipine https://medlineplus.gov/druginfo/meds/a692044.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "فشارم طبیعی شده آملودیپین را قطع کنم؟",
+        "وقتی حالم خوب است باز هم آملودیپین بخورم؟"
+      ],
+      "text": "طبیعی بودن فشار خون ممکن است نتیجهٔ درمان باشد. بدون مشورت با پزشک مصرف آملودیپین را قطع نکنید.",
+      "source": "MedlinePlus · Amlodipine https://medlineplus.gov/druginfo/meds/a692044.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "ایبوپروفن ممکن است خونریزی معده بدهد؟",
+        "ایبوپروفن به معده آسیب می‌زند؟"
+      ],
+      "text": "ایبوپروفن ممکن است باعث زخم یا خونریزی گوارشی شود. در صورت استفراغ خونی یا مدفوع سیاه و قیری، مصرف را متوقف کنید و فوراً کمک پزشکی بگیرید.",
+      "source": "MedlinePlus · Ibuprofen https://medlineplus.gov/druginfo/meds/a682159.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "ایبوپروفن در نیمه دوم بارداری مجاز است؟",
+        "از هفته بیستم بارداری می‌توانم ایبوپروفن بخورم؟"
+      ],
+      "text": "از حدود هفتهٔ بیستم بارداری به بعد، ایبوپروفن را فقط با دستور مشخص پزشک مصرف کنید. این دارو در این دوره می‌تواند برای جنین مشکل ایجاد کند.",
+      "source": "MedlinePlus · Ibuprofen https://medlineplus.gov/druginfo/meds/a682159.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "دیفن هیدرامین خواب آور است؟",
+        "بعد از مصرف دیفن هیدرامین رانندگی کنم؟"
+      ],
+      "text": "دیفن‌هیدرامین ممکن است شما را خواب‌آلود کند. تا وقتی اثرش را روی خودتان نمی‌دانید رانندگی نکنید. در صورت خواب‌آلودگی هم رانندگی نکنید.",
+      "source": "MedlinePlus · Diphenhydramine https://medlineplus.gov/druginfo/meds/a682539.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "برای خواباندن کودک دیفن هیدرامین بدهم؟",
+        "دیفن هیدرامین برای خواب بچه خوب است؟"
+      ],
+      "text": "برای خواباندن کودک از دیفن‌هیدرامین استفاده نکنید.",
+      "source": "MedlinePlus · Diphenhydramine https://medlineplus.gov/druginfo/meds/a682539.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "مصرف الکل با دیفن هیدرامین چه مشکلی دارد؟",
+        "می‌شود با دیفن هیدرامین الکل مصرف کرد؟"
+      ],
+      "text": "الکل می‌تواند خواب‌آلودگی ناشی از دیفن‌هیدرامین را بیشتر کند. هنگام مصرف این دارو از نوشیدنی الکلی پرهیز کنید.",
+      "source": "MedlinePlus · Diphenhydramine https://medlineplus.gov/druginfo/meds/a682539.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "چرا باید مکمل آهن را دور از کودک نگه دارم؟",
+        "اگر کودک اتفاقی قرص آهن بخورد چه کنم؟"
+      ],
+      "text": "مصرف اتفاقی مقدار زیاد آهن در کودکان می‌تواند کشنده باشد. اگر احتمال می‌دهید کودک آهن اضافی خورده، فوراً با اورژانس یا مرکز اطلاع‌رسانی داروها و سموم تماس بگیرید.",
+      "source": "MedlinePlus · Iron Supplements https://medlineplus.gov/druginfo/meds/a682778.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "مولتی ویتامین و قرص آهن ممکن است آهن تکراری داشته باشند؟",
+        "مکمل آهن را با مولتی ویتامین آهن دار بخورم؟"
+      ],
+      "text": "برخی مولتی‌ویتامین‌ها هم آهن دارند. اگر آهن برایتان تجویز شده، قبل از مصرف مکمل دیگری که آهن دارد مقدار کل را با داروساز بررسی کنید.",
+      "source": "MedlinePlus · Iron Supplements https://medlineplus.gov/druginfo/meds/a682778.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "کربنات کلسیم برای چیست؟",
+        "کلسیم کربنات چه کاربردی دارد؟"
+      ],
+      "text": "کربنات کلسیم هم به‌عنوان مکمل کلسیم و هم در بعضی فرآورده‌ها به‌عنوان ضداسید برای تسکین سوزش معده به کار می‌رود.",
+      "source": "MedlinePlus · Calcium Carbonate https://medlineplus.gov/druginfo/meds/a601032.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "قرص جویدنی کربنات کلسیم را کامل ببلعم؟",
+        "کلسیم کربنات جویدنی را چطور بخورم؟"
+      ],
+      "text": "اگر روی بسته «جویدنی» نوشته شده، قرص را پیش از بلع کاملاً بجوید و بعد یک لیوان آب بنوشید.",
+      "source": "MedlinePlus · Calcium Carbonate https://medlineplus.gov/druginfo/meds/a601032.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "قرص سفوروکسیم را می‌توان خرد کرد؟",
+        "سفوروکسیم را بجوم یا ببلعم؟"
+      ],
+      "text": "قرص سفوروکسیم را کامل ببلعید. خرد کردن آن مزهٔ بسیار تلخی ایجاد می‌کند. اگر بلع قرص دشوار است از داروساز راهنمایی بگیرید.",
+      "source": "MedlinePlus · Cefuroxime https://medlineplus.gov/druginfo/meds/a601206.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "سفوروکسیم برای چیست؟",
+        "سفوروکسیم چه نوع دارویی است؟"
+      ],
+      "text": "سفوروکسیم آنتی‌بیوتیکی برای درمان برخی عفونت‌های باکتریایی است. برای سرماخوردگی ویروسی کاربرد ندارد.",
+      "source": "MedlinePlus · Cefuroxime https://medlineplus.gov/druginfo/meds/a601206.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "فلوکستین چقدر طول می‌کشد اثر کند؟",
+        "اثر کامل فلوکستین چه زمانی مشخص می‌شود؟"
+      ],
+      "text": "ممکن است ۴ تا ۵ هفته یا بیشتر طول بکشد تا اثر کامل فلوکستین را احساس کنید. مقدار آن را خودسرانه تغییر ندهید.",
+      "source": "MedlinePlus · Fluoxetine https://medlineplus.gov/druginfo/meds/a689006.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "فلوکستین را می‌توان ناگهانی قطع کرد؟",
+        "حالم بهتر شده فلوکستین را قطع کنم؟"
+      ],
+      "text": "قطع ناگهانی فلوکستین ممکن است علائم قطع دارو ایجاد کند. حتی اگر حالتان بهتر شده، دربارهٔ قطع و نحوهٔ کاهش دارو با پزشک صحبت کنید.",
+      "source": "MedlinePlus · Fluoxetine https://medlineplus.gov/druginfo/meds/a689006.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "فلوکستین را باید همراه غذا مصرف کنم؟",
+        "فلوکستین را ناشتا می‌شود خورد؟"
+      ],
+      "text": "فلوکستین را می‌توان با غذا یا بدون غذا مصرف کرد. برنامهٔ مصرف به نوع فرآورده و نسخهٔ شما بستگی دارد.",
+      "source": "MedlinePlus · Fluoxetine https://medlineplus.gov/druginfo/meds/a689006.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "بعد از شروع لاموتریژین دانه پوستی زده‌ام چه کنم؟",
+        "راش پوستی با لاموتریژین مهم است؟"
+      ],
+      "text": "بله. اگر هنگام مصرف لاموتریژین دچار بثورات پوستی، تاول، پوسته‌ریزی یا زخم دردناک دهان یا اطراف چشم شدید، فوراً با پزشک تماس بگیرید. این واکنش ممکن است جدی باشد.",
+      "source": "MedlinePlus · Lamotrigine https://medlineplus.gov/druginfo/meds/a695007.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "راش لاموتریژین فقط روزهای اول رخ می‌دهد؟",
+        "تا چه زمانی احتمال واکنش پوستی جدی با لاموتریژین وجود دارد؟"
+      ],
+      "text": "واکنش‌های شدید پوستی بیشتر در هفته‌های دوم تا هشتم دیده می‌شوند، اما در هر زمان ممکن‌اند. هر بثورات تازه را فوراً به پزشک اطلاع دهید.",
+      "source": "MedlinePlus · Lamotrigine https://medlineplus.gov/druginfo/meds/a695007.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "برای تب کودک آسپرین بدهم؟",
+        "آسپرین برای تب نوجوان مبتلا به آنفلوانزا مناسب است؟"
+      ],
+      "text": "بدون نظر پزشک به کودک یا نوجوان آسپرین ندهید. به‌ویژه در برخی بیماری‌های ویروسی، خطر سندرم ری وجود دارد که می‌تواند به مغز و کبد آسیب بزند.",
+      "source": "MedlinePlus · Aspirin https://medlineplus.gov/druginfo/meds/a682878.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "سیلدنافیل و نیتروگلیسیرین را با هم مصرف کنم؟",
+        "آیا نیتروگلیسیرین با سیلدنافیل تداخل دارد؟"
+      ],
+      "text": "این دو دارو نباید با هم مصرف شوند. اگر بعد از مصرف سیلدنافیل درد قفسهٔ سینه دارید، فوراً با اورژانس تماس بگیرید و زمان آخرین مصرف را بگویید.",
+      "source": "MedlinePlus · Sildenafil https://medlineplus.gov/druginfo/meds/a699015.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "questions": [
+        "سیلدنافیل میل جنسی را افزایش می‌دهد؟",
+        "سیلدنافیل اختلال نعوظ را درمان قطعی می‌کند؟"
+      ],
+      "text": "سیلدنافیل برای کمک به نعوظ تجویز می‌شود. میل جنسی را افزایش نمی‌دهد و علت اختلال نعوظ را برطرف نمی‌کند.",
+      "source": "MedlinePlus · Sildenafil https://medlineplus.gov/druginfo/meds/a699015.html",
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    }
+  ],
+  "pairs": []
+}

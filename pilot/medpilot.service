@@ -1,0 +1,27 @@
+[Unit]
+Description=MedSmarter invite-only messaging demo
+After=network.target
+[Service]
+User=medpilot
+Group=medpilot
+WorkingDirectory=/opt/medpilot
+EnvironmentFile=/etc/medpilot.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+StateDirectory=medpilot
+StateDirectoryMode=0700
+UMask=0077
+ExecStartPre=/usr/bin/python3 server.py init
+ExecStart=/usr/bin/gunicorn --bind 127.0.0.1:8765 --workers 1 --threads 6 --timeout 35 --limit-request-line 1024 --limit-request-fields 32 server:application
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LimitCORE=0
+MemoryMax=320M
+[Install]
+WantedBy=multi-user.target

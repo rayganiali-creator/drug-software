@@ -14,7 +14,8 @@ import 'common.dart';
 /// "My health record": what was last updated, the basic profile and the lists of conditions, allergies and symptoms.
 /// Everything is optional and entered by the person; nothing is guessed.
 class RecordsScreen extends StatefulWidget {
-  const RecordsScreen({super.key});
+  const RecordsScreen({super.key, this.client});
+  final RecordsClient? client;
   @override
   State<RecordsScreen> createState() => _RecordsScreenState();
 }
@@ -25,7 +26,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final api = context.app.records;
+    final api = widget.client ?? context.app.records;
     return ScreenScaffold(
       title: context.t('rec.records.title'),
       screenIcon: Icons.folder_open_rounded,
@@ -41,11 +42,11 @@ class _RecordsScreenState extends State<RecordsScreen> {
             }
           },
           builder: (context, profile, reload) => profile == null
-              ? _NoRecord(onCreated: _refresh)
+              ? _NoRecord(client: api, onCreated: _refresh)
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _Freshness(key: ValueKey('fresh$_gen')),
+                    _Freshness(client: api, key: ValueKey('fresh$_gen')),
                     _Profile(profile: profile),
                     _ListCard(
                       key: ValueKey('cond$_gen'),
@@ -96,7 +97,8 @@ class _RecordsScreenState extends State<RecordsScreen> {
 }
 
 class _NoRecord extends StatefulWidget {
-  const _NoRecord({required this.onCreated});
+  const _NoRecord({required this.onCreated, required this.client});
+  final RecordsClient client;
   final VoidCallback onCreated;
   @override
   State<_NoRecord> createState() => _NoRecordState();
@@ -113,7 +115,7 @@ class _NoRecordState extends State<_NoRecord> with ActionRunner {
         action: AppButton(
           label: context.t('rec.noRecord.create'),
           loading: busy,
-          onPressed: () => act(context.app.records.ensureOwn, widget.onCreated),
+          onPressed: () => act(widget.client.ensureOwn, widget.onCreated),
         ),
       ),
       failureAlert(),
@@ -122,10 +124,11 @@ class _NoRecordState extends State<_NoRecord> with ActionRunner {
 }
 
 class _Freshness extends StatelessWidget {
-  const _Freshness({super.key});
+  const _Freshness({super.key, required this.client});
+  final RecordsClient client;
   @override
   Widget build(BuildContext context) => RecordsLoader<List<Json>>(
-    load: context.app.records.freshness,
+    load: client.freshness,
     builder: (context, rows, _) => RecSection(
       title: context.t('rec.fresh.title'),
       subtitle: context.t('rec.fresh.sub'),

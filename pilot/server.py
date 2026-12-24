@@ -1,0 +1,666 @@
+"""Single-host, invitation-only demo. Serve behind the bundled Caddy configuration."""
+
+import argparse
+import knowledge
+import hashlib
+import json
+import os
+import re
+import secrets
+import sqlite3
+import time
+import unicodedata
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlsplit
+from http.client import HTTPSConnection
+
+DB = os.getenv("PILOT_DB", "/var/lib/medpilot/data.db")
+ROLES = ("patient", "physician", "pharmacist", "industry", "admin")
+TTL = 8 * 3600
+os.umask(0o077)
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users(
+ id TEXT PRIMARY KEY, role TEXT NOT NULL, name TEXT NOT NULL, phone TEXT UNIQUE NOT NULL,
+ credential TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS sessions(
+ hash TEXT PRIMARY KEY, uid TEXT UNIQUE REFERENCES users, expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS grants(
+ patient TEXT REFERENCES users, peer TEXT REFERENCES users, PRIMARY KEY(patient,peer));
+CREATE TABLE IF NOT EXISTS devices(uid TEXT PRIMARY KEY REFERENCES users,keyhash TEXT UNIQUE, expires INTEGER);
+CREATE TABLE IF NOT EXISTS profiles(uid TEXT PRIMARY KEY REFERENCES users,owner TEXT,data TEXT,updated INTEGER);
+CREATE TABLE IF NOT EXISTS shares(patient TEXT REFERENCES profiles(uid) ON DELETE CASCADE,peer TEXT REFERENCES users,PRIMARY KEY(patient,peer));
+CREATE TABLE IF NOT EXISTS messages(
+ id INTEGER PRIMARY KEY, sender TEXT REFERENCES users, recipient TEXT REFERENCES users,
+ body TEXT NOT NULL, created INTEGER NOT NULL, nonce TEXT NOT NULL, UNIQUE(sender,nonce));
+CREATE INDEX IF NOT EXISTS thread ON messages(sender,recipient,id);
+CREATE TABLE IF NOT EXISTS limits(k TEXT PRIMARY KEY, n INTEGER NOT NULL, until_ts INTEGER NOT NULL);
+"""
+
+
+class Error(Exception):
+    def __init__(self, status):
+        self.status = status
+
+
+@contextmanager
+def transaction():
+    db = sqlite3.connect(DB, timeout=4)
+    db.row_factory = sqlite3.Row
+    try:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA secure_delete=ON")
+        db.execute("BEGIN IMMEDIATE")
+        yield db
+        db.commit()
+    finally:
+        db.close()
+
+
+def init():
+    with transaction() as db:
+        db.executescript(SCHEMA)
+
+
+def now():
+    return int(time.time())
+
+
+def digest(value):
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def clean(value, maximum):
+    if not isinstance(value, str) or not 0 < len(value.strip()) <= maximum:
+        raise Error(400)
+    if any(
+        unicodedata.category(c) in ("Cc", "Cs", "Cf") and c not in "\n\r\t\u200c"
+        for c in value
+    ):
+        raise Error(400)
+    return value.strip()
+
+
+def normalize(value):
+    digits = "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩يك"
+    return " ".join(
+        value.casefold()
+        .translate(str.maketrans(digits, "01234567890123456789یک"))
+        .split()
+    )
+
+
+def number(value):
+    value = re.sub(r"[ ()-]", "", normalize(value))
+    return re.sub(r"^(?:\+98|0098)", "0", value)
+
+
+def public(row):
+    return {k: row[k] for k in ("id", "role", "name")}
+
+
+def manage(action, phone, role=None, name=None, peer=None):
+    phone = number(phone)
+    if not re.fullmatch(r"09[0-9]{9}", phone):
+        raise ValueError("Expected Iranian mobile number")
+    code = secrets.token_urlsafe(24)
+    with transaction() as db:
+        user = db.execute("SELECT * FROM users WHERE phone=?", (phone,)).fetchone()
+        if action == "add":
+            if (
+                user
+                or role not in ROLES
+                or db.execute("SELECT count(*) FROM users WHERE enabled").fetchone()[0]
+                >= 10
+            ):
+                raise ValueError("Duplicate, invalid role, or 10 active accounts")
+            db.execute(
+                "INSERT INTO users VALUES(?,?,?,?,?,1)",
+                (secrets.token_hex(12), role, clean(name, 60), phone, digest(code)),
+            )
+            return code
+        if not user:
+            raise ValueError("Unknown user")
+        uid = user["id"]
+        if action in ("grant", "revoke"):
+            other = db.execute(
+                "SELECT * FROM users WHERE phone=? AND enabled", (number(peer),)
+            ).fetchone()
+            if (
+                not other
+                or user["role"] != "patient"
+                or other["role"] not in ROLES[1:4]
+            ):
+                raise ValueError("Expected a patient and a professional")
+            sql = (
+                "INSERT OR IGNORE INTO grants VALUES(?,?)"
+                if action == "grant"
+                else "DELETE FROM grants WHERE patient=? AND peer=?"
+            )
+            db.execute(sql, (uid, other["id"]))
+            if action == "revoke":
+                db.execute(
+                    "DELETE FROM shares WHERE patient=? AND peer=?", (uid, other["id"])
+                )
+            return
+        if action not in ("rotate", "disable"):
+            raise ValueError("Unknown action")
+        if action == "rotate" and not user["enabled"]:
+            raise ValueError("Disabled account")
+        db.execute("DELETE FROM sessions WHERE uid=?", (uid,))
+        db.execute(
+            "UPDATE users SET credential=?,enabled=? WHERE id=?",
+            (digest(code), action == "rotate", uid),
+        )
+        db.execute("DELETE FROM profiles WHERE uid=?", (uid,))
+        db.execute("DELETE FROM shares WHERE peer=?", (uid,))
+        db.execute("DELETE FROM devices WHERE uid=?", (uid,))
+        if action == "disable":
+            db.execute("DELETE FROM grants WHERE patient=? OR peer=?", (uid, uid))
+        else:
+            return code
+
+
+def limit(key, maximum, seconds):
+    # Commit separately so rejected logins and upstream errors still count.
+    with transaction() as db:
+        stamp = now()
+        db.execute("DELETE FROM limits WHERE until_ts<=?", (stamp,))
+        count = db.execute(
+            "INSERT INTO limits VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n",
+            (key, stamp + seconds),
+        ).fetchone()[0]
+        if count > maximum:
+            raise Error(429)
+
+
+def allowed(db, me, other):
+    if not other or not other["enabled"] or me["id"] == other["id"]:
+        return False
+    if "admin" in (me["role"], other["role"]):
+        return True
+    if me["role"] == other["role"]:
+        return False
+    if "patient" not in (me["role"], other["role"]):
+        return True
+    patient, peer = (me, other) if me["role"] == "patient" else (other, me)
+    return bool(
+        db.execute(
+            "SELECT 1 FROM grants WHERE patient=? AND peer=?",
+            (patient["id"], peer["id"]),
+        ).fetchone()
+    )
+
+
+def care(db, me, route, d, session):
+    uid = me["id"]
+    patient = me["role"] == "patient"
+    if not patient and (route != "care" or me["role"] not in ROLES[1:3]):
+        raise Error(403)
+    if route in ("consent", "share") and type(d.get("allow")) != bool:
+        raise Error(400)
+    if route == "consent":
+        db.execute("DELETE FROM profiles WHERE uid=?", (uid,))
+        if d["allow"]:
+            db.execute("INSERT INTO profiles VALUES(?,?,NULL,?)", (uid, session, now()))
+    if route == "sync":
+        p = d.get("profile")
+        if (
+            not isinstance(p, dict)
+            or set(p) - {"clinical"} != {"name", "medications", "history", "status"}
+            or not isinstance(p["medications"], list)
+            or len(p["medications"]) > 60
+        ):
+            raise Error(400)
+        if "clinical" in p:
+            chart = p["clinical"]
+            if not isinstance(chart, dict) or set(chart) != set(FIELDS):
+                raise Error(400)
+            for group, field in FIELDS.items():
+                values = chart[group]
+                if not isinstance(values, list) or len(values) > 50:
+                    raise Error(400)
+                flag = "status" if group == "Conditions" else "severity"
+                for row in values:
+                    if not isinstance(row, dict) or set(row) != {field, "id", flag}:
+                        raise Error(400)
+                    clean(row[field], 200)
+                    clean(row["id"], 50)
+                    if row[flag] not in (
+                        ["Active"]
+                        if flag == "status"
+                        else ["Mild", "Moderate", "Severe"]
+                    ):
+                        raise Error(400)
+        for m in p["medications"]:
+            if not isinstance(m, dict) or set(m) != {"drug", "details"}:
+                raise Error(400)
+            clean(m["drug"], 180)
+            if not isinstance(json.loads(clean(m["details"], 2048)), dict):
+                raise Error(400)
+        for k in ("name", "history", "status"):
+            if not isinstance(p[k], str):
+                raise Error(400)
+        if not db.execute(
+            "UPDATE profiles SET data=?,updated=? WHERE uid=? AND owner=?",
+            (json.dumps(p, ensure_ascii=False), now(), uid, session),
+        ).rowcount:
+            raise Error(403)
+    providers = [
+        dict(public(u), shared=bool(u["shared"]))
+        for u in db.execute(
+            """SELECT u.*,s.peer AS shared FROM users u JOIN grants g ON u.id=g.peer LEFT JOIN shares s ON s.peer=g.peer AND s.patient=g.patient WHERE g.patient=? AND u.enabled AND u.role IN ('physician','pharmacist')""",
+            (uid,),
+        )
+    ]
+    if route == "share":
+        peer = d.get("peer")
+        if not any(x["id"] == peer for x in providers):
+            raise Error(403)
+        if d["allow"]:
+            if not db.execute(
+                "SELECT 1 FROM profiles WHERE uid=? AND owner=? AND data IS NOT NULL",
+                (uid, session),
+            ).fetchone():
+                raise Error(403)
+            db.execute("INSERT OR IGNORE INTO shares VALUES(?,?)", (uid, peer))
+        else:
+            db.execute("DELETE FROM shares WHERE patient=? AND peer=?", (uid, peer))
+        return {}
+    rows = db.execute(
+        """SELECT p.*,u.name FROM profiles p JOIN users u ON u.id=p.uid WHERE u.enabled AND (p.uid=? OR EXISTS(SELECT 1 FROM shares s JOIN grants g USING(patient,peer) WHERE s.patient=p.uid AND s.peer=?))""",
+        (uid, uid),
+    ).fetchall()
+    rules = knowledge.lookup()
+    if os.getenv("DEMO_ALERTS") == "1":
+        rules.append(
+            dict(
+                drugs=["Demo A", "Demo B"],
+                level="danger",
+                text="آزمون اعلان با دو نام ساختگی",
+                source="DEMO ONLY",
+            )
+        )
+    result = dict(
+        enabled=bool(patient and rows),
+        syncing=bool(patient and rows and rows[0]["owner"] == session),
+        providers=providers,
+        records=[],
+        alerts=[],
+        rules=len(rules),
+        subscribed=bool(
+            db.execute(
+                "SELECT 1 FROM devices WHERE uid=? AND expires>?", (uid, now())
+            ).fetchone()
+        ),
+    )
+    for row in rows:
+        if not row["data"]:
+            continue
+        p = json.loads(row["data"])
+        meds = {normalize(m["drug"]) for m in p["medications"]}
+        record = dict(name=row["name"], id=row["uid"], updated=row["updated"])
+        if route == "record" or (route == "care" and d.get("patient") == row["uid"]):
+            return dict(record, profile=p)
+        result["records"].append(record)
+        for rule in rules:
+            if (patient or rule["level"] == "danger") and all(
+                normalize(x) in meds for x in rule["drugs"]
+            ):
+                result["alerts"].append(
+                    dict(
+                        record,
+                        level=rule["level"],
+                        text=" + ".join(rule["drugs"])
+                        + "\n"
+                        + rule["text"]
+                        + "\n"
+                        + rule["source"],
+                    )
+                )
+    if "patient" in d or route == "record":
+        raise Error(403)
+    return result
+
+
+FIELDS = {"Conditions": "name", "Allergies": "substance", "Symptoms": "text"}
+TOPICS = {
+    "Conditions": [
+        "بیماری‌های من",
+        "بیماری های من",
+        "چه بیماری هایی دارم",
+        "my conditions",
+    ],
+    "Allergies": [
+        "حساسیت‌های من",
+        "آلرژی های من",
+        "به چه چیزهایی حساسیت دارم",
+        "my allergies",
+    ],
+    "Symptoms": ["علائم من", "نشانه های من", "علایم من", "my symptoms"],
+}
+
+
+def answer(db, me, q, session):
+    key = knowledge.norm(q)
+    selected = [
+        g
+        for g, aliases in TOPICS.items()
+        if key in [knowledge.norm(a) for a in aliases]
+        or key in ("پرونده سلامت من", "پرونده من", "my health record")
+    ]
+    if selected:
+        profile = care(db, me, "record", {}, session)["profile"]
+        en = key.startswith("my ")
+        if "clinical" not in profile:
+            return {
+                "answer": (
+                    "Record not synced." if en else "پروندهٔ سلامت هنوز همگام نشده است."
+                )
+            }
+        lines = [
+            "Patient-entered record" if en else "طبق آخرین پرونده ثبت‌شده توسط بیمار"
+        ]
+        for group in selected:
+            entries = []
+            for row in profile["clinical"][group]:
+                sev = row.get("severity")
+                label = (
+                    sev
+                    if en
+                    else {"Mild": "خفیف", "Moderate": "متوسط", "Severe": "شدید"}.get(
+                        sev
+                    )
+                )
+                entries.append(
+                    row[FIELDS[group]] + (" (" + label + ")" if label else "")
+                )
+            lines.append(
+                (group if en else TOPICS[group][0])
+                + " — "
+                + (", ".join(entries) or ("No entries" if en else "موردی ثبت نشده"))
+            )
+        return {"answer": "\n".join(lines)}
+    if key in (
+        "داروهای من",
+        "my medications",
+        "تداخل داروهای من",
+        "my interactions",
+        "وضعیت من",
+        "my status",
+    ):
+        p = care(db, me, "record", {}, session)["profile"]
+        if key in ("داروهای من", "my medications"):
+            text = ", ".join(m["drug"] for m in p["medications"])
+        elif key in ("وضعیت من", "my status"):
+            text = p["status"]
+        else:
+            text = (
+                "\n".join(
+                    x["text"] for x in care(db, me, "care", {}, session)["alerts"]
+                )
+                + "\nبررسی محدود است. نبود هشدار به معنی ایمنی نیست. / Limited coverage."
+            )
+        return {"answer": (text or "—") + "\nپرونده ثبت‌شده / Saved record"}
+    items = knowledge.lookup(q)
+    if not items:
+        return {
+            "answer": "فقط به پرسش‌های پزشکی و دارویی موجود در منبع پاسخ می‌دهم. پاسخی پیدا نشد. / No matching medical source."
+        }
+    item = items[0]
+    return {"answer": item["text"] + "\n" + item["source"]}
+
+
+def suggest(question):
+    uid = "editor"
+    endpoint, key, model = (os.getenv(k, "") for k in ("AI_URL", "AI_KEY", "AI_MODEL"))
+    url = urlsplit(endpoint)
+    if (
+        not key
+        or not model
+        or url.scheme != "https"
+        or not url.hostname
+        or url.username
+        or url.query
+        or url.fragment
+        or url.port not in (None, 443)
+    ):
+        raise Error(503)
+    if re.search(r"\d(?:[\s-]*\d){7}|@|https?://", question, re.I):
+        raise Error(400)
+    limit("ask:" + uid, 3, 86400)
+    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    limit(
+        "ai:" + month,
+        min(300, max(0, int(os.getenv("AI_MONTHLY_CALLS", "100")))),
+        32 * 86400,
+    )
+    instructions = "Propose two short equivalent wordings of this public medical FAQ title in its language. Do not answer or change meaning."
+    payload = {
+        "model": model,
+        "max_tokens": 160,
+        "stream": False,
+        "messages": [
+            {"role": "system", "content": instructions},
+            {"role": "user", "content": question},
+        ],
+    }
+    con = HTTPSConnection(url.hostname, timeout=12)
+    try:
+        con.request(
+            "POST",
+            url.path,
+            json.dumps(payload).encode(),
+            {"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+        )
+        response = con.getresponse()
+        if response.status != 200:
+            raise Error(502)
+        result = json.loads(response.read(65536))
+        return {"answer": clean(result["choices"][0]["message"]["content"], 4000)}
+    except Exception:
+        raise Error(502) from None
+    finally:
+        con.close()
+
+
+def dispatch(route, data, auth, ip):
+    if route == "login":
+        limit("login:" + ip, 20, 300)
+        phone = number(clean(data.get("phone"), 24))
+        code = clean(data.get("code"), 80)
+        with transaction() as db:
+            row = db.execute(
+                "SELECT * FROM users WHERE phone=? AND enabled", (phone,)
+            ).fetchone()
+            if (
+                not secrets.compare_digest(
+                    digest(code), row["credential"] if row else "0" * 64
+                )
+                or not row
+            ):
+                raise Error(401)
+            if row["role"] != data.get("role"):
+                raise Error(403)
+            token = secrets.token_urlsafe(32)
+            db.execute(
+                "INSERT OR REPLACE INTO sessions VALUES(?,?,?)",
+                (digest(token), row["id"], now() + TTL),
+            )
+            return {"token": token, "user": public(row)}
+    if not auth.startswith("Bearer ") or len(auth) > 100:
+        raise Error(401)
+    token_hash = digest(auth[7:])
+    if route == "pulse":
+        with transaction() as db:
+            who = db.execute(
+                "SELECT u.* FROM devices d JOIN users u ON d.uid=u.id WHERE d.keyhash=? AND d.expires>? AND u.enabled AND u.role IN ('physician','pharmacist')",
+                (token_hash, now()),
+            ).fetchone()
+            if not who:
+                raise Error(401)
+            rows = care(db, who, "care", {}, token_hash)["alerts"]
+            keys = sorted((a["id"], a["text"]) for a in rows)
+            return {"event": digest(token_hash + json.dumps(keys)) if keys else ""}
+    with transaction() as db:
+        me = db.execute(
+            "SELECT u.* FROM users u JOIN sessions s ON u.id=s.uid WHERE s.hash=? AND s.expires>? AND u.enabled",
+            (token_hash, now()),
+        ).fetchone()
+        if not me:
+            raise Error(401)
+        uid = me["id"]
+        if route == "logout":
+            db.execute("DELETE FROM sessions WHERE hash=?", (token_hash,))
+            return {}
+    limit("user:" + uid, 90, 60)
+
+    if route == "send":
+        limit("send:" + uid, 20, 60)
+    with transaction() as db:
+        if not db.execute(
+            "SELECT 1 FROM sessions WHERE hash=? AND expires>?", (token_hash, now())
+        ).fetchone():
+            raise Error(401)
+        if route == "subscribe":
+            if me["role"] not in ("physician", "pharmacist"):
+                raise Error(403)
+            if type(data.get("enabled")) != bool:
+                raise Error(400)
+            db.execute("DELETE FROM devices WHERE uid=?", (uid,))
+            if not data["enabled"]:
+                return {}
+            secret = secrets.token_urlsafe(32)
+            db.execute(
+                "INSERT INTO devices VALUES(?,?,?)",
+                (uid, digest(secret), now() + 30 * 86400),
+            )
+            return {"key": secret}
+        if route in ("care", "consent", "share", "sync"):
+            return care(db, me, route, data, token_hash)
+        if route == "ask":
+            return answer(db, me, clean(data.get("question"), 350), token_hash)
+        if route == "search":
+            role = data.get("role")
+            if role not in ROLES:
+                raise Error(400)
+            query = normalize(clean(data.get("q"), 64)) if data.get("q") else ""
+            users = db.execute(
+                "SELECT * FROM users WHERE enabled AND role=? ORDER BY name,id", (role,)
+            )
+            return {
+                "people": [
+                    public(u)
+                    for u in users
+                    if allowed(db, me, u)
+                    and (
+                        not query
+                        or query in normalize(u["name"])
+                        or number(query) == u["phone"]
+                    )
+                ]
+            }
+        if route not in ("send", "history"):
+            raise Error(404)
+        peer = clean(data.get("peer"), 32)
+        other = db.execute("SELECT * FROM users WHERE id=?", (peer,)).fetchone()
+        if not allowed(db, me, other):
+            raise Error(403)
+        if route == "send":
+            nonce = clean(data.get("nonce"), 80)
+            body = clean(data.get("text"), 1200)
+            db.execute(
+                "INSERT OR IGNORE INTO messages(sender,recipient,body,created,nonce) VALUES(?,?,?,?,?)",
+                (uid, peer, body, now(), nonce),
+            )
+            old = db.execute(
+                "SELECT recipient,body FROM messages WHERE sender=? AND nonce=?",
+                (uid, nonce),
+            ).fetchone()
+            if old["recipient"] != peer or old["body"] != body:
+                raise Error(409)
+            return {}
+        before = data.get("before", 2**63 - 1)
+        if type(before) != int or not 0 < before < 2**63:
+            raise Error(400)
+        rows = db.execute(
+            """SELECT id, sender, body, created FROM messages WHERE id<? AND
+        ((sender=? AND recipient=?) OR (sender=? AND recipient=?)) ORDER BY id DESC LIMIT 41""",
+            (before, uid, peer, peer, uid),
+        ).fetchall()
+        return {"messages": [dict(r) for r in rows[:40]], "more": len(rows) > 40}
+
+
+def application(env, start_response):
+    from http import HTTPStatus
+
+    status = 200
+    try:
+        if (
+            env["REQUEST_METHOD"] != "POST"
+            or env.get("QUERY_STRING")
+            or env.get("HTTP_ORIGIN")
+        ):
+            raise Error(403)
+        if env.get("CONTENT_TYPE", "").split(";")[0] != "application/json":
+            raise Error(415)
+        size = int(env.get("CONTENT_LENGTH") or 0)
+        if not 0 < size <= (65536 if env.get("PATH_INFO") == "/v1/sync" else 8192):
+            raise Error(413)
+        data = json.loads(env["wsgi.input"].read(size).decode("utf8"))
+        if not isinstance(data, dict):
+            raise Error(400)
+        path = env["PATH_INFO"]
+        if not path.startswith("/v1/"):
+            raise Error(404)
+        ip = env.get("HTTP_X_REAL_IP", env["REMOTE_ADDR"])
+        limit("ip:" + ip, 480, 60)
+        result = dispatch(path[4:], data, env.get("HTTP_AUTHORIZATION", ""), ip)
+    except Error as e:
+        status, result = e.status, {}
+    except (ValueError, RecursionError, TypeError):
+        status, result = 400, {}
+    except Exception:
+        status, result = 503, {}
+    raw = json.dumps(result, ensure_ascii=False).encode()
+    start_response(
+        f"{status} {HTTPStatus(status).phrase}",
+        [
+            ("Content-Type", "application/json; charset=utf-8"),
+            ("Cache-Control", "no-store"),
+            ("Content-Length", str(len(raw))),
+        ],
+    )
+    return [raw]
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "action",
+        choices=["init", "add", "grant", "revoke", "rotate", "disable", "purge"],
+    )
+    args = parser.parse_args()
+    init()
+    if args.action == "purge":
+        with transaction() as db:
+            db.execute("DELETE FROM profiles WHERE updated<?", (now() - 7 * 86400,))
+            db.execute("DELETE FROM messages WHERE created<?", (now() - 30 * 86400,))
+            db.execute("DELETE FROM sessions WHERE expires<=?", (now(),))
+            db.execute("DELETE FROM devices WHERE expires<=?", (now(),))
+    elif args.action != "init":
+        result = manage(
+            args.action,
+            input("Phone: "),
+            input("Role: ") if args.action == "add" else None,
+            input("Display name: ") if args.action == "add" else None,
+            (
+                input("Professional phone: ")
+                if args.action in ("grant", "revoke")
+                else None
+            ),
+        )
+        if result:
+            print("Private access code:", result)

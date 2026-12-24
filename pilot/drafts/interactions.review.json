@@ -1,0 +1,136 @@
+{
+  "candidates": [
+    {
+      "drugs": [
+        "لووتیروکسین",
+        "فروس سولفات"
+      ],
+      "review_topic": "بررسی فاصلهٔ مصرف و جذب",
+      "source": "MedlinePlus · Levothyroxine https://medlineplus.gov/druginfo/meds/a682461.html",
+      "level": null,
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "drugs": [
+        "لووتیروکسین",
+        "کربنات کلسیم"
+      ],
+      "review_topic": "بررسی فاصلهٔ مصرف و جذب",
+      "source": "MedlinePlus · Levothyroxine https://medlineplus.gov/druginfo/meds/a682461.html",
+      "level": null,
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "drugs": [
+        "سیلدنافیل",
+        "نیتروگلیسیرین"
+      ],
+      "review_topic": "بررسی منع مصرف هم‌زمان با نیترات‌ها",
+      "source": "MedlinePlus · Sildenafil https://medlineplus.gov/druginfo/meds/a699015.html",
+      "level": null,
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "drugs": [
+        "سیلدنافیل",
+        "ایزوسورباید دی‌نیترات"
+      ],
+      "review_topic": "بررسی منع مصرف هم‌زمان با نیترات‌ها",
+      "source": "MedlinePlus · Sildenafil https://medlineplus.gov/druginfo/meds/a699015.html",
+      "level": null,
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "drugs": [
+        "سیلدنافیل",
+        "ایزوسورباید مونونیترات"
+      ],
+      "review_topic": "بررسی منع مصرف هم‌زمان با نیترات‌ها",
+      "source": "MedlinePlus · Sildenafil https://medlineplus.gov/druginfo/meds/a699015.html",
+      "level": null,
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "drugs": [
+        "لاموتریژین",
+        "والپروئیک اسید"
+      ],
+      "review_topic": "بررسی افزایش احتمال واکنش جدی پوستی",
+      "source": "MedlinePlus · Lamotrigine https://medlineplus.gov/druginfo/meds/a695007.html",
+      "level": null,
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "drugs": [
+        "لیزینوپریل",
+        "ایبوپروفن"
+      ],
+      "review_topic": "بررسی مصرف هم‌زمان داروی ضدالتهاب",
+      "source": "MedlinePlus · Lisinopril https://medlineplus.gov/druginfo/meds/a692051.html",
+      "level": null,
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "drugs": [
+        "لیزینوپریل",
+        "ناپروکسن"
+      ],
+      "review_topic": "بررسی مصرف هم‌زمان داروی ضدالتهاب",
+      "source": "MedlinePlus · Lisinopril https://medlineplus.gov/druginfo/meds/a692051.html",
+      "level": null,
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "drugs": [
+        "فلوکستین",
+        "آسپرین"
+      ],
+      "review_topic": "بررسی مصرف هم‌زمان مسکن یا ضدپلاکت",
+      "source": "MedlinePlus · Fluoxetine https://medlineplus.gov/druginfo/meds/a689006.html",
+      "level": null,
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "drugs": [
+        "فلوکستین",
+        "ایبوپروفن"
+      ],
+      "review_topic": "بررسی مصرف هم‌زمان مسکن یا ضدپلاکت",
+      "source": "MedlinePlus · Fluoxetine https://medlineplus.gov/druginfo/meds/a689006.html",
+      "level": null,
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    },
+    {
+      "drugs": [
+        "فلوکستین",
+        "ناپروکسن"
+      ],
+      "review_topic": "بررسی مصرف هم‌زمان مسکن یا ضدپلاکت",
+      "source": "MedlinePlus · Fluoxetine https://medlineplus.gov/druginfo/meds/a689006.html",
+      "level": null,
+      "approved": false,
+      "reviewer": "",
+      "expires": ""
+    }
+  ]
+}

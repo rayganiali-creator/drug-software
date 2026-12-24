@@ -121,6 +121,37 @@ const doseLogPrefix = 'local.doses.';
 
 const _alarmChannel = MethodChannel('medsmarter/dose_alerts');
 
+// Rebuild a rolling four-week window on startup, schedule edits and recorded doses.
+List<String> pendingAlerts(SharedPreferences? prefs, DateTime now) {
+  final times = <String>{};
+  for (var offset = -1; offset < 28; offset++) {
+    final day = DateTime(now.year, now.month, now.day + offset);
+    final logs =
+        prefs?.getStringList('$doseLogPrefix${doseDateValue(day)}') ?? [];
+    final taken = logs.map((row) => row.split('\t').first).toSet();
+    for (final medicine
+        in prefs?.getStringList('local.medications') ?? <String>[]) {
+      if (prefs?.getBool(doseAlertsKey(medicine)) == false) continue;
+      for (final minute in doseMinutesOn(prefs, medicine, day)) {
+        if (taken.contains('${Uri.encodeComponent(medicine)}:$minute'))
+          continue;
+        final at = DateTime(
+          day.year,
+          day.month,
+          day.day,
+          minute ~/ 60,
+          minute % 60,
+        ).add(const Duration(minutes: 30));
+        if (at.isAfter(now))
+          times.add(
+            '${doseDateValue(at)} ${at.hour.toString().padLeft(2, "0")}:${at.minute.toString().padLeft(2, "0")}',
+          );
+      }
+    }
+  }
+  return times.toList()..sort();
+}
+
 Future<bool> syncDoseAlerts(
   SharedPreferences? prefs,
   bool english, {
@@ -130,6 +161,7 @@ Future<bool> syncDoseAlerts(
   try {
     final allowed =
         await _alarmChannel.invokeMethod<bool>('sync', {
+          'lateTimes': pendingAlerts(prefs, DateTime.now()),
           'minutes': {
             for (final medicine in medicines)
               if (prefs?.getBool(doseAlertsKey(medicine)) != false)
@@ -616,6 +648,11 @@ class _PatientDoseTimelineState extends State<PatientDoseTimeline> {
           false;
       if (!mounted) return;
       if (saved) {
+        await syncDoseAlerts(
+          widget.prefs,
+          Directionality.of(context) == TextDirection.ltr,
+        );
+        if (!mounted) return;
         widget.onChanged();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(

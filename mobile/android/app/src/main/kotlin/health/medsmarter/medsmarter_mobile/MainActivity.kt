@@ -10,6 +10,13 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (packageName.endsWith(".pilot")) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
     private var documentResult: MethodChannel.Result? = null
     private val documentRequest = 4201
     private var photoResult: MethodChannel.Result? = null
@@ -70,6 +77,32 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        MethodChannel(engine.dartExecutor.binaryMessenger,"medsmarter/dose_alerts").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "sync" -> {
+                    DoseReceiver.update(this,call.argument<List<String>>("lateTimes").orEmpty(),call.argument<Boolean>("english") == true)
+                    result.success(DoseReceiver.allowed(this))
+                }
+                "request" -> {
+                    if (android.os.Build.VERSION.SDK_INT >= 33 && !DoseReceiver.allowed(this)) {
+                        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),5711)
+                    }
+                    result.success(null)
+                }
+                "clearTeam" -> { TeamJob.clear(this); result.success(null) }
+                "team" -> {
+                    try {
+                        TeamJob.configure(this,call.argument<String>("origin").orEmpty(),call.argument<String>("key").orEmpty(),call.argument<Boolean>("english")==true)
+                        result.success(null)
+                    } catch (_:Exception){ TeamJob.clear(this);result.error("notifications","Background alerts unavailable",null) }
+                }
+                "clinical" -> {
+                    DoseReceiver.notifyUser(this,true,call.argument<Boolean>("english") == true)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(engine.dartExecutor.binaryMessenger, "medsmarter/chat_documents")
             .setMethodCallHandler { call, result ->
                 when {

@@ -1,3 +1,5 @@
+import '../../pilot/session.dart';
+import '../../pilot/portal.dart';
 import '../../ui/field_frame.dart';
 import '../../ui/care_art.dart';
 import '../../ui/dispensary_art.dart';
@@ -82,6 +84,14 @@ class LocalAccountApp extends StatefulWidget {
 }
 
 class _LocalAccountAppState extends State<LocalAccountApp> {
+  final _online = PilotSession();
+
+  @override
+  void initState() {
+    super.initState();
+    syncDoseAlerts(widget.prefs,_english);
+  }
+
   static const _profilePhotoKey = 'local.profilePhoto';
   static const _profilePhotos = MethodChannel('medsmarter/profile_photos');
   late MemoryImage? _profilePhoto = _readProfilePhoto();
@@ -295,6 +305,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 supportDraftKey,
                 'local.medications',
               }.contains(key) ||
+              key.startsWith('pilot.record.') ||
               key.startsWith('local.taken.') ||
               key.startsWith('local.checkin.') ||
               key.startsWith(_reminderPrefix) ||
@@ -323,6 +334,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       if (!mounted) return;
       await syncDoseAlerts(prefs, _english);
       if (!mounted) return;
+      _online.logout();
       _nameField.clear();
       _affiliationField.clear();
       _checkIn.clear();
@@ -692,6 +704,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   @override
   void dispose() {
+    _online.dispose();
     _nameField.dispose();
     _testIdField.dispose();
     _roleCodeField.dispose();
@@ -993,6 +1006,18 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     _brandTapCount = 0;
     _openingOwner = true;
     try {
+      if (hasPilot) {
+        final staff = PilotSession();
+        try {
+          await Navigator.of(context).push<void>(
+            MaterialPageRoute(builder: (_) => PilotPortal(staff, 'admin')),
+          );
+        } finally {
+          staff.logout();
+          staff.dispose();
+        }
+        return;
+      }
       if (!_isAdmin && !await unlockLocalOwner(context, widget.prefs)) return;
       if (!mounted || !context.mounted) return;
       setState(() => _isAdmin = true);
@@ -1096,28 +1121,32 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     MaterialPageRoute(
       builder: (context) => _sectionPage(
         AppSection.conversations,
-        LocalCareChat(
-          category: CareDirectoryCategory.support,
-          english: _english,
-          prefs: widget.prefs,
-          drafts: _localCareDrafts.putIfAbsent(
-            CareDirectoryCategory.support,
-            () => [],
-          ),
-          initialText: _localCareDrafts[CareDirectoryCategory.support]!.isEmpty
-              ? widget.prefs?.getString(supportDraftKey)
-              : null,
-          persistDraft: (text) async =>
-              await widget.prefs?.setString(supportDraftKey, text) ?? false,
-          shareDraft: (text) => Navigator.of(context).push<void>(
-            MaterialPageRoute(
-              builder: (_) => SupportDraftScreen(
+        hasPilot
+            ? PilotPortal(_online, _role!.name, support: true)
+            : LocalCareChat(
+                category: CareDirectoryCategory.support,
+                english: _english,
                 prefs: widget.prefs,
-                initialText: text.isEmpty ? null : text,
+                drafts: _localCareDrafts.putIfAbsent(
+                  CareDirectoryCategory.support,
+                  () => [],
+                ),
+                initialText:
+                    _localCareDrafts[CareDirectoryCategory.support]!.isEmpty
+                    ? widget.prefs?.getString(supportDraftKey)
+                    : null,
+                persistDraft: (text) async =>
+                    await widget.prefs?.setString(supportDraftKey, text) ??
+                    false,
+                shareDraft: (text) => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => SupportDraftScreen(
+                      prefs: widget.prefs,
+                      initialText: text.isEmpty ? null : text,
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ),
       ),
     ),
   );
@@ -1131,6 +1160,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   int _assistantSeq = 0;
 
   Widget _suppliedAssistant(BuildContext context) {
+    if (hasPilot) return PilotPortal(_online, _role!.name, ai: true);
     final knowledge = assistantKnowledge(widget.prefs);
     return supplied.SmartAssistantScreen(
       connectionState: knowledge == null
@@ -1273,13 +1303,15 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     if (_role != _Role.industry) CareDirectoryCategory.companies,
   ];
 
-  Widget _careDirectory(BuildContext context) => LocalCareDirectory(
-    categories: _careCategories,
-    english: _english,
-    openSupport: () => _openSupport(context),
-    prefs: widget.prefs,
-    drafts: _localCareDrafts,
-  );
+  Widget _careDirectory(BuildContext context) => hasPilot
+      ? PilotPortal(_online, _role!.name)
+      : LocalCareDirectory(
+          categories: _careCategories,
+          english: _english,
+          openSupport: () => _openSupport(context),
+          prefs: widget.prefs,
+          drafts: _localCareDrafts,
+        );
 
   void _openSuppliedCare(BuildContext context) =>
       Navigator.of(context).push<void>(
@@ -1361,7 +1393,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             '${entry.id}\t${entry.scheduledTime}\t$stamp',
           ]) ??
           false;
-      if (context.mounted)
+      if(saved)await syncDoseAlerts(prefs,_english);
+    if (context.mounted)
         _noticeUnavailable(
           context,
           saved ? 'مصرف ثبت شد.' : 'ثبت مصرف انجام نشد.',
@@ -1920,6 +1953,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   );
 
   Widget _assistant(BuildContext context) {
+    if (hasPilot) return PilotPortal(_online, _role!.name, ai: true);
     if (widget.controller != null) {
       return GroundedAssistantScreen(
         title: _t('AI assistant', 'دستیار هوشمند'),
@@ -2075,6 +2109,18 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         ),
         const SizedBox(height: 12),
         _profileIdentity(context),
+        if (hasPilot)
+          ListenableBuilder(
+            listenable: _online,
+            builder: (context, _) => _online.user == null
+                ? const SizedBox.shrink()
+                : _accountLink(
+                    context,
+                    Icons.logout,
+                    _t('Sign out of online services', 'خروج از سرویس آنلاین'),
+                    _online.logout,
+                  ),
+          ),
         _accountLink(
           context,
           Icons.support_agent_rounded,
@@ -2158,7 +2204,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               (
                 Icons.folder_open,
                 _t('Health record', 'پروندهٔ سلامت'),
-                const RecordsScreen(),
+                hasPilot?PilotPortal(_online,'patient',record:true):const RecordsScreen(),
               ),
               (
                 Icons.history,
