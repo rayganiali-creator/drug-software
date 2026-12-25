@@ -12,6 +12,7 @@ import sqlite3
 import time
 import unicodedata
 from contextlib import contextmanager
+from functools import lru_cache
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -359,7 +360,7 @@ TOPICS = {
 }
 
 
-def answer(db, me, q, session):
+def answer(db, me, q, session, *, excerpt=False):
     key = knowledge.norm(q)
     selected = [
         g
@@ -426,11 +427,13 @@ def answer(db, me, q, session):
             "answer": "فقط به پرسش‌های پزشکی و دارویی موجود در منبع پاسخ می‌دهم. پاسخی پیدا نشد. / No matching medical source."
         }
     item = items[0]
-    return {"answer": item["text"] + "\n" + item["source"]}
+    result = {"answer": item["text"] + "\n" + item["source"]}
+    if excerpt:
+        result["_public_text"] = item["text"]
+    return result
 
 
-def suggest(question):
-    uid = "editor"
+def model_completion(messages, max_tokens):
     endpoint, key, model = (os.getenv(k, "") for k in ("AI_URL", "AI_KEY", "AI_MODEL"))
     url = urlsplit(endpoint)
     if (
@@ -444,24 +447,17 @@ def suggest(question):
         or url.port not in (None, 443)
     ):
         raise Error(503)
-    if re.search(r"\d(?:[\s-]*\d){7}|@|https?://", question, re.I):
-        raise Error(400)
-    limit("ask:" + uid, 3, 86400)
     month = datetime.now(timezone.utc).strftime("%Y-%m")
     limit(
         "ai:" + month,
         min(300, max(0, int(os.getenv("AI_MONTHLY_CALLS", "100")))),
         32 * 86400,
     )
-    instructions = "Propose two short equivalent wordings of this public medical FAQ title in its language. Do not answer or change meaning."
     payload = {
         "model": model,
-        "max_tokens": 160,
+        "max_tokens": max_tokens,
         "stream": False,
-        "messages": [
-            {"role": "system", "content": instructions},
-            {"role": "user", "content": question},
-        ],
+        "messages": messages,
     }
     con = HTTPSConnection(url.hostname, timeout=12)
     try:
@@ -475,11 +471,49 @@ def suggest(question):
         if response.status != 200:
             raise Error(502)
         result = json.loads(response.read(65536))
-        return {"answer": clean(result["choices"][0]["message"]["content"], 4000)}
+        return clean(result["choices"][0]["message"]["content"], 4000)
     except Exception:
         raise Error(502) from None
     finally:
         con.close()
+
+
+def suggest(question):
+    if re.search(r"\d(?:[\s-]*\d){7}|@|https?://", question, re.I):
+        raise Error(400)
+    limit("ask:editor", 3, 86400)
+    return {"answer": model_completion([
+        {"role": "system", "content": "Propose two short equivalent wordings of this public medical FAQ title in its language. Do not answer or change meaning."},
+        {"role": "user", "content": question},
+    ], 160)}
+
+
+@lru_cache(maxsize=128)
+def select_public_excerpt(sentences):
+    selection = model_completion([
+        {"role": "system", "content": "Choose a sentence that introduces this public medical reference without giving direct treatment or dosage advice. Return only its one-based number, or 0 if no sentence meets this requirement."},
+        {"role": "user", "content": json.dumps(sentences, ensure_ascii=False)},
+    ], 8)
+    if not re.fullmatch(r"[0-8]", selection):
+        return None
+    index = int(selection)
+    return sentences[index - 1] if 1 <= index <= len(sentences) else None
+
+
+def add_public_excerpt(result):
+    public_text = result.pop("_public_text", None)
+    if not public_text or len(public_text) > 2500:
+        return result
+    sentences = tuple(line.strip() for line in re.split(r"(?<=[.!?؟])\s+|\n+", public_text) if line.strip())
+    if not 2 <= len(sentences) <= 8:
+        return result
+    try:
+        excerpt = select_public_excerpt(sentences)
+    except (Error, OSError, ValueError):
+        return result
+    if excerpt:
+        result["answer"] = "گزیدهٔ منبع / Source excerpt\n" + excerpt + "\n\n" + result["answer"]
+    return result
 
 
 def dispatch(route, data, auth, ip):
@@ -557,6 +591,17 @@ def dispatch(route, data, auth, ip):
             return {}
     limit("user:" + uid, 90, 60)
 
+    if route == "ask":
+        with transaction() as db:
+            if not db.execute(
+                "SELECT 1 FROM sessions WHERE hash=? AND expires>?", (token_hash, now())
+            ).fetchone():
+                raise Error(401)
+            result = answer(
+                db, me, clean(data.get("question"), 350), token_hash,
+                excerpt=os.getenv("AI_ASSISTANT_EXCERPT") == "1",
+            )
+        return add_public_excerpt(result)
     if route == "send":
         limit("send:" + uid, 20, 60)
     with transaction() as db:
@@ -580,8 +625,6 @@ def dispatch(route, data, auth, ip):
             return {"key": secret}
         if route in ("care", "consent", "share", "sync"):
             return care(db, me, route, data, token_hash)
-        if route == "ask":
-            return answer(db, me, clean(data.get("question"), 350), token_hash)
         if route == "search":
             role = data.get("role")
             if role not in ROLES:
