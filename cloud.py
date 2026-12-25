@@ -4,6 +4,7 @@ import os, sqlite3, time, threading
 import mimetypes
 from pathlib import Path
 import server, knowledge
+from heart_faq import install
 
 
 def purge():
@@ -30,6 +31,8 @@ def setup():
         raise RuntimeError("Mount a writable persistent volume for both databases")
     with sqlite3.connect(":memory:") as db:
         db.execute("CREATE VIRTUAL TABLE sanity USING fts5(title)")
+    if not Path(knowledge.path()).is_file():
+        install()
     server.init()
     purge()
 
@@ -50,6 +53,9 @@ def application(env, start):
         start("200 OK", [("Content-Type", "text/plain"), ("Cache-Control", "no-store")])
         return [b"ok"]
     path = env.get("PATH_INFO", "")
+    if env.get("REQUEST_METHOD") == "GET" and path == "/version":
+        start("200 OK", [("Content-Type", "application/json"), ("Cache-Control", "no-store")])
+        return [b'{"release":"care-login-v2"}']
     if env.get("REQUEST_METHOD") in ("GET", "HEAD") and not path.startswith("/v1/"):
         root = Path(__file__).with_name("web").resolve()
         target = (root / (path.lstrip("/") or "index.html")).resolve()

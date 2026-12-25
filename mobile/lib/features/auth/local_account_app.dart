@@ -1,3 +1,4 @@
+import 'account_preferences.dart';
 import '../../pilot/session.dart';
 import '../../pilot/portal.dart';
 import '../../ui/field_frame.dart';
@@ -85,12 +86,42 @@ class LocalAccountApp extends StatefulWidget {
 
 class _LocalAccountAppState extends State<LocalAccountApp> {
   final _online = PilotSession(remember: true);
+  SharedPreferences? _accountPrefs;
+  SharedPreferences? get _prefs => hasPilot ? _accountPrefs : widget.prefs;
+  String? _onlineId;
+
+  void _updateOnlineProfile() {
+    final user = _online.user;
+    final id = user?['id'] as String?;
+    if (id == _onlineId) return;
+    _onlineId = id;
+    final prefs = widget.prefs;
+    _accountPrefs = id == null || prefs == null ? null : AccountPreferences(prefs, id);
+    _name = user?['name'] as String?;
+    _role = _Role.values.where((role) => role.name == user?['role']).firstOrNull;
+    _affiliation = _readProfile()['affiliation'] ?? '';
+    _profilePhoto = _readProfilePhoto();
+    _medications = _prefs?.getStringList('local.medications') ?? [];
+    _loadedTakenKey = null;
+    _pendingTaken = null;
+    _taken = {};
+    _checkIn.clear();
+    _checkInDay = null;
+    _reportDrafts.clear();
+    _ownerCareDrafts.clear();
+    _tab = 0;
+    syncDoseAlerts(_prefs, _english);
+  }
 
   @override
   void initState() {
     super.initState();
-    if (hasPilot && _name != null && _role != null) _online.restore();
-    syncDoseAlerts(widget.prefs,_english);
+    if (hasPilot) {
+      _online.addListener(_updateOnlineProfile);
+      _online.restore();
+    } else {
+      syncDoseAlerts(_prefs, _english);
+    }
   }
 
   static const _profilePhotoKey = 'local.profilePhoto';
@@ -99,7 +130,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   bool _pickingProfilePhoto = false;
 
   MemoryImage? _readProfilePhoto() {
-    final encoded = widget.prefs?.getString(_profilePhotoKey);
+    final encoded = _prefs?.getString(_profilePhotoKey);
     if (encoded == null) return null;
     try {
       return MemoryImage(base64Decode(encoded));
@@ -142,7 +173,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 data.offsetInBytes,
                 data.lengthInBytes,
               );
-              final stored = await widget.prefs?.setString(
+              final stored = await _prefs?.setString(
                 _profilePhotoKey,
                 base64Encode(photo),
               );
@@ -216,12 +247,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   String? _checkInDay;
   bool _savingCheckIn = false;
   late List<String> _medications =
-      widget.prefs?.getStringList('local.medications') ?? [];
+      _prefs?.getStringList('local.medications') ?? [];
   String? _loadedTakenKey;
   Set<String> _taken = {};
 
   Map<String, String> _readProfile() {
-    final prefs = widget.prefs;
+    final prefs = _prefs;
     final raw = prefs?.getString('local.profile');
     if (raw != null) {
       try {
@@ -250,7 +281,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     _Role role, {
     String? affiliation,
   }) async {
-    final prefs = widget.prefs;
+    final prefs = _prefs;
     if (prefs == null) return true;
     return prefs.setString(
       'local.profile',
@@ -293,7 +324,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     if (!mounted || confirmed != true) return;
     setState(() => _saving = true);
     try {
-      final prefs = widget.prefs;
+      final prefs = _prefs;
       if (prefs != null) {
         final keys = prefs.getKeys().where(
           (key) =>
@@ -477,7 +508,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   String get _takenKey => 'local.taken.$_today';
 
   void _openHistory(BuildContext context) {
-    final prefs = widget.prefs;
+    final prefs = _prefs;
     final keys = (prefs?.getKeys() ?? <String>{})
         .where(
           (key) =>
@@ -579,7 +610,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     final day = _today;
     if (_checkInDay != day) {
       _checkInDay = day;
-      _checkIn.text = widget.prefs?.getString('local.checkin.$day') ?? '';
+      _checkIn.text = _prefs?.getString('local.checkin.$day') ?? '';
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -632,7 +663,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                     refresh(() => _savingCheckIn = true);
                     try {
                       final saved =
-                          await widget.prefs?.setString(
+                          await _prefs?.setString(
                             'local.checkin.$day',
                             value,
                           ) ??
@@ -705,6 +736,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   @override
   void dispose() {
+    _online.removeListener(_updateOnlineProfile);
     _online.dispose();
     _nameField.dispose();
     _testIdField.dispose();
@@ -755,16 +787,13 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     home: ListenableBuilder(
       listenable: _online,
       builder: (context, _) {
-        final role = _role;
         if (_online.restoring) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
-        if (hasPilot && _name != null && role != null &&
-            _online.user?['role'] != role.name) {
+        if (hasPilot && _online.user == null) {
           return PilotLogin(
             _online,
-            role.name,
-            profileName: _name,
+            null,
             onBrandTap: () => _openAdminSignIn(context),
           );
         }
@@ -772,7 +801,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         final patient = _role == _Role.patient;
         final takenKey = _takenKey;
         if (_loadedTakenKey != takenKey) {
-          _taken = (widget.prefs?.getStringList(takenKey) ?? []).toSet();
+          _taken = (_prefs?.getStringList(takenKey) ?? []).toSet();
           _loadedTakenKey = takenKey;
           _pendingTaken = null;
         }
@@ -812,7 +841,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                             const SizedBox(height: 24),
                             if (patient) ...[
                               PatientDoseTimeline(
-                                prefs: widget.prefs,
+                                prefs: _prefs,
                                 medicines: _medications,
                                 today: _today,
                                 compact: true,
@@ -822,7 +851,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                               ),
                               if (_medications.isEmpty ||
                                   unscheduledMedicines(
-                                    widget.prefs,
+                                    _prefs,
                                     _medications,
                                   ).isNotEmpty) ...[
                                 const SizedBox(height: 16),
@@ -845,7 +874,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                             patient
                                 ? [
                                     PatientDoseTimeline(
-                                      prefs: widget.prefs,
+                                      prefs: _prefs,
                                       medicines: _medications,
                                       today: _today,
                                       onChanged: () {
@@ -1038,7 +1067,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         await _openAdminSignIn(context);
         return;
       }
-      if (!_isAdmin && !await unlockLocalOwner(context, widget.prefs)) return;
+      if (!_isAdmin && !await unlockLocalOwner(context, _prefs)) return;
       if (!mounted || !context.mounted) return;
       setState(() => _isAdmin = true);
       await _openOwnerPanel(context);
@@ -1095,7 +1124,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                       builder: (_) => LocalCareDirectory(
                         categories: CareDirectoryCategory.values,
                         english: _english,
-                        prefs: widget.prefs,
+                        prefs: _prefs,
                         drafts: _ownerCareDrafts,
                       ),
                     ),
@@ -1158,22 +1187,22 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             : LocalCareChat(
                 category: CareDirectoryCategory.support,
                 english: _english,
-                prefs: widget.prefs,
+                prefs: _prefs,
                 drafts: _localCareDrafts.putIfAbsent(
                   CareDirectoryCategory.support,
                   () => [],
                 ),
                 initialText:
                     _localCareDrafts[CareDirectoryCategory.support]!.isEmpty
-                    ? widget.prefs?.getString(supportDraftKey)
+                    ? _prefs?.getString(supportDraftKey)
                     : null,
                 persistDraft: (text) async =>
-                    await widget.prefs?.setString(supportDraftKey, text) ??
+                    await _prefs?.setString(supportDraftKey, text) ??
                     false,
                 shareDraft: (text) => Navigator.of(context).push<void>(
                   MaterialPageRoute(
                     builder: (_) => SupportDraftScreen(
-                      prefs: widget.prefs,
+                      prefs: _prefs,
                       initialText: text.isEmpty ? null : text,
                     ),
                   ),
@@ -1193,7 +1222,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   Widget _suppliedAssistant(BuildContext context) {
     if (hasPilot) return PilotPortal(_online, _role!.name, ai: true);
-    final knowledge = assistantKnowledge(widget.prefs);
+    final knowledge = assistantKnowledge(_prefs);
     return supplied.SmartAssistantScreen(
       connectionState: knowledge == null
           ? supplied.AssistantConnectionState.disconnected
@@ -1248,7 +1277,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       MaterialPageRoute(
         builder: (_) => _sectionPage(
           AppSection.owner,
-          AssistantConnectionScreen(prefs: widget.prefs),
+          AssistantConnectionScreen(prefs: _prefs),
         ),
       ),
     );
@@ -1257,8 +1286,8 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
 
   /// Answers from the source the user connected on their own server; nothing is invented when the source has no match.
   void _askAssistantLocally(String question) {
-    final knowledge = assistantKnowledge(widget.prefs);
-    final source = assistantSource(widget.prefs);
+    final knowledge = assistantKnowledge(_prefs);
+    final source = assistantSource(_prefs);
     final time = TimeOfDay.now().format(context);
     setState(() {
       _assistantMessages.add(
@@ -1341,7 +1370,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           categories: _careCategories,
           english: _english,
           openSupport: () => _openSupport(context),
-          prefs: widget.prefs,
+          prefs: _prefs,
           drafts: _localCareDrafts,
         );
 
@@ -1361,7 +1390,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       supplied.MedicationForm.values
           .where(
             (form) =>
-                form.name == widget.prefs?.getString(_doseFormKey(medicine)),
+                form.name == _prefs?.getString(_doseFormKey(medicine)),
           )
           .firstOrNull ??
       supplied.MedicationForm.tablet;
@@ -1370,7 +1399,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     BuildContext context,
     DateTime date,
   ) {
-    final prefs = widget.prefs;
+    final prefs = _prefs;
     final day = date.toIso8601String().substring(0, 10);
     final stored = prefs?.getStringList('$doseLogPrefix$day') ?? [];
     final logged = stored.map((row) => row.split('\t').first).toSet();
@@ -1413,7 +1442,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       return;
     }
     final key = '$doseLogPrefix$day';
-    final prefs = widget.prefs;
+    final prefs = _prefs;
     final entries = prefs?.getStringList(key) ?? [];
     if (entries.any((row) => row.startsWith('${entry.id}\t'))) return;
     final stamp = TimeOfDay.now().format(context);
@@ -1437,7 +1466,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   }
 
   supplied.MedicationItem _suppliedMedication(String medicine) {
-    final prefs = widget.prefs;
+    final prefs = _prefs;
     final times = doseMinutes(prefs, medicine)
         .map(
           (minutes) =>
@@ -1479,7 +1508,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             }
             setState(() => _savingMedication = true);
             try {
-              final prefs = widget.prefs;
+              final prefs = _prefs;
               final name = initial?.name ?? medicine.name;
               final next = initial == null
                   ? [..._medications, name]
@@ -2198,7 +2227,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                         ),
                       ),
                     if (unscheduledMedicines(
-                      widget.prefs,
+                      _prefs,
                       _medications,
                     ).isNotEmpty)
                       _medicationDashboard(
@@ -2717,10 +2746,10 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                   title: Text(medicine, style: context.text.h4),
                   subtitle: Text(
                     [
-                      if (doseAmount(widget.prefs, medicine)
+                      if (doseAmount(_prefs, medicine)
                           case final String amount)
                         amount,
-                      scheduledDoseTimes(context, widget.prefs, medicine) ??
+                      scheduledDoseTimes(context, _prefs, medicine) ??
                           _t('Dose and reminders', 'دوز و یادآوری'),
                     ].join(' · '),
                   ),
@@ -2729,7 +2758,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                       MaterialPageRoute(
                         builder: (_) => DoseScheduleScreen(
                           medicine: medicine,
-                          prefs: widget.prefs,
+                          prefs: _prefs,
                         ),
                       ),
                     );
@@ -2784,7 +2813,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                     ),
                   ),
                 for (final medication in unscheduledMedicines(
-                  widget.prefs,
+                  _prefs,
                   _medications,
                 ))
                   Padding(
@@ -2881,7 +2910,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   ) async {
     setState(() => _savingMedication = true);
     try {
-      final prefs = widget.prefs;
+      final prefs = _prefs;
       final saved =
           prefs == null || await prefs.setStringList(key, values.toList());
       if (!mounted) return;
@@ -2929,7 +2958,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     );
     if (!context.mounted || remove != true) return;
     final next = _medications.where((name) => name != medication).toList();
-    final prefs = widget.prefs;
+    final prefs = _prefs;
     if (prefs != null &&
         !await prefs.setStringList('local.medications', next)) {
       if (context.mounted)
@@ -2981,7 +3010,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     if (!mounted || medication == null || _medications.contains(medication))
       return;
     setState(() => _medications = [..._medications, medication]);
-    await widget.prefs?.setStringList('local.medications', _medications);
+    await _prefs?.setStringList('local.medications', _medications);
   }
 
   Widget _appearanceToolbar(
@@ -3104,7 +3133,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   void _language(bool value) {
     setState(() => _english = value);
     widget.controller?.setLocale(Locale(value ? 'en' : 'fa'));
-    syncDoseAlerts(widget.prefs, value);
+    syncDoseAlerts(_prefs, value);
     widget.prefs?.setBool('local.english', value);
   }
 

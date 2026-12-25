@@ -17,3 +17,5 @@
 !permissions_api.py
 
 !import_references.py
+!cardio_library.py
+!cardio_data_*.py

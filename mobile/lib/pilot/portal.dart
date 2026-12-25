@@ -23,8 +23,8 @@ String _error(BuildContext c, Object e) =>
       403 => _t(c, 'برای این حساب دسترسی ندارید.', 'Access denied.'),
       409 => _t(
         c,
-        'شماره قبلاً ثبت شده یا ظرفیت دمو پر است.',
-        'Phone already registered or demo is full.',
+        'شماره قبلاً ثبت شده یا ظرفیت حساب‌ها پر است.',
+        'Phone already registered or account limit reached.',
       ),
       429 => _t(
         c,
@@ -232,7 +232,7 @@ class PilotLogin extends StatefulWidget {
   final String? profileName;
   final VoidCallback? onBrandTap;
   final PilotSession session;
-  final String role;
+  final String? role;
   @override
   State<PilotLogin> createState() => _LoginState();
 }
@@ -240,7 +240,12 @@ class PilotLogin extends StatefulWidget {
 class _LoginState extends State<PilotLogin> {
   final phone = TextEditingController(), code = TextEditingController();
   bool busy = false;
-  bool registering = false;
+  final name = TextEditingController();
+  String registrationRole = 'patient';
+  bool? mode;
+  bool detailsDone = false;
+  bool get registering => mode == true;
+  bool get publicEntry => widget.role == null;
   String? error;
 
   Future<void> submit() async {
@@ -255,14 +260,23 @@ class _LoginState extends State<PilotLogin> {
         await widget.session.register(
           number,
           secret,
-          widget.role,
-          widget.profileName!,
+          widget.role ?? registrationRole,
+          widget.profileName ?? name.text.trim(),
         );
       } else {
         await widget.session.login(number, secret, widget.role);
       }
     } catch (e) {
-      if (mounted) setState(() => error = _error(context, e));
+      if (mounted)
+        setState(
+          () => error = e is PilotError && e.status == 400
+              ? _t(
+                  context,
+                  'شماره و رمز را بررسی کنید.',
+                  'Check your phone number and password.',
+                )
+              : _error(context, e),
+        );
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -272,6 +286,7 @@ class _LoginState extends State<PilotLogin> {
   void dispose() {
     phone.dispose();
     code.dispose();
+    name.dispose();
     super.dispose();
   }
 
@@ -288,76 +303,146 @@ class _LoginState extends State<PilotLogin> {
     body: ListView(
       padding: const EdgeInsets.all(22),
       children: [
-        Text(
-          _t(
-            context,
-            widget.role == 'admin'
-                ? 'شماره و کد حساب مدیری را وارد کنید که در ترمینال سرور ساخته شده است.'
-                : 'نسخه آزمایشی است. از نام و شماره آزمایشی استفاده کنید. نقش‌ها در این نسخه تأیید حرفه‌ای نشده‌اند.',
-            widget.role == 'admin'
-                ? 'Use the phone and access code of the administrator account created on the server.'
-                : 'Use a demo name and phone number. Professional roles are not verified in this demo.',
+        if (publicEntry && mode == null) ...[
+          FilledButton(
+            onPressed: () => setState(() => mode = true),
+            child: Text(_t(context, 'ساخت حساب جدید', 'Create account')),
           ),
-        ),
-        const SizedBox(height: 20),
-        FieldFrame(
-          label: _t(context, 'شمارهٔ همراه', 'Phone'),
-          child: TextField(
-            controller: phone,
-            keyboardType: TextInputType.phone,
-            textDirection: TextDirection.ltr,
-            maxLength: 20,
+          OutlinedButton(
+            onPressed: () => setState(() => mode = false),
+            child: Text(_t(context, 'ورود', 'Sign in')),
           ),
-        ),
-        FieldFrame(
-          label: registering
-              ? _t(
-                  context,
-                  'رمز عبور، حداقل ۱۲ نویسه',
-                  'Password, at least 12 characters',
-                )
-              : _t(context, 'رمز عبور یا کد خصوصی', 'Password or access code'),
-          child: TextField(
-            controller: code,
-            obscureText: true,
-            autocorrect: false,
-            enableSuggestions: false,
-            maxLength: 80,
-            textDirection: TextDirection.ltr,
-          ),
-        ),
-        if (error != null)
-          Text(
-            error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        FilledButton(
-          onPressed: busy ? null : submit,
-          child: Text(
-            registering
-                ? _t(context, 'ساخت حساب', 'Create account')
-                : _t(context, 'ورود', 'Sign in'),
-          ),
-        ),
-        if (widget.onBrandTap != null)
-          TextButton(
-            onPressed: widget.onBrandTap,
-            child: Text(_t(context, 'ورود مدیر', 'Admin sign-in')),
-          ),
-        if (widget.profileName != null)
-          TextButton(
-            onPressed: busy
-                ? null
-                : () => setState(() {
-                    registering = !registering;
-                    error = null;
-                  }),
-            child: Text(
-              registering
-                  ? _t(context, 'حساب دارم', 'I have an account')
-                  : _t(context, 'ساخت حساب جدید', 'Create a new account'),
+          if (widget.onBrandTap != null)
+            TextButton(
+              onPressed: widget.onBrandTap,
+              child: Text(_t(context, 'ورود مدیر', 'Admin sign-in')),
             ),
-          ),
+        ] else ...[
+          if (widget.role == 'admin')
+            Text(
+              _t(
+                context,
+                'شماره و رمز حساب مدیر را وارد کنید.',
+                'Enter your administrator phone and password.',
+              ),
+            ),
+          if (publicEntry && registering && !detailsDone) ...[
+            DropdownButtonFormField<String>(
+              initialValue: registrationRole,
+              decoration: InputDecoration(
+                labelText: _t(context, 'نوع حساب', 'Account type'),
+              ),
+              items: [
+                for (final (role, fa, en) in const [
+                  ('patient', 'بیمار', 'Patient'),
+                  ('physician', 'پزشک', 'Physician'),
+                  ('pharmacist', 'داروساز', 'Pharmacist'),
+                  ('industry', 'صنعت', 'Industry'),
+                ])
+                  DropdownMenuItem(
+                    value: role,
+                    child: Text(_t(context, fa, en)),
+                  ),
+              ],
+              onChanged: (role) => setState(() => registrationRole = role!),
+            ),
+            FieldFrame(
+              label: _t(context, 'نام و نام خانوادگی', 'Full name'),
+              child: TextField(controller: name, maxLength: 60),
+            ),
+            FilledButton(
+              onPressed: () => setState(() {
+                if (name.text.trim().isEmpty) {
+                  error = _t(context, 'نام را وارد کنید.', 'Enter your name.');
+                } else {
+                  detailsDone = true;
+                  error = null;
+                }
+              }),
+              child: Text(_t(context, 'ادامه', 'Continue')),
+            ),
+            if (error != null) Text(error!),
+          ] else ...[
+            FieldFrame(
+              label: _t(context, 'شمارهٔ همراه', 'Phone'),
+              child: TextField(
+                controller: phone,
+                keyboardType: TextInputType.phone,
+                textDirection: TextDirection.ltr,
+                maxLength: 20,
+                autofillHints: const [AutofillHints.telephoneNumber],
+              ),
+            ),
+            FieldFrame(
+              label: registering
+                  ? _t(
+                      context,
+                      'رمز عبور، حداقل ۱۲ نویسه',
+                      'Password, at least 12 characters',
+                    )
+                  : _t(
+                      context,
+                      'رمز عبور یا کد خصوصی',
+                      'Password or access code',
+                    ),
+              child: TextField(
+                controller: code,
+                obscureText: true,
+                autofillHints: [
+                  registering
+                      ? AutofillHints.newPassword
+                      : AutofillHints.password,
+                ],
+                autocorrect: false,
+                enableSuggestions: false,
+                maxLength: 80,
+                textDirection: TextDirection.ltr,
+              ),
+            ),
+            if (error != null)
+              Text(
+                error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            FilledButton(
+              onPressed: busy ? null : submit,
+              child: Text(
+                registering
+                    ? _t(context, 'ساخت حساب', 'Create account')
+                    : _t(context, 'ورود', 'Sign in'),
+              ),
+            ),
+            if (widget.profileName != null)
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () => setState(() {
+                        mode = !registering;
+                        error = null;
+                      }),
+                child: Text(
+                  registering
+                      ? _t(context, 'حساب دارم', 'I have an account')
+                      : _t(context, 'ساخت حساب جدید', 'Create a new account'),
+                ),
+              ),
+          ],
+          if (publicEntry)
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () => setState(() {
+                      error = null;
+                      if (registering && detailsDone) {
+                        detailsDone = false;
+                      } else {
+                        mode = null;
+                        code.clear();
+                      }
+                    }),
+              child: Text(_t(context, 'برگشت', 'Back')),
+            ),
+        ],
       ],
     ),
   );

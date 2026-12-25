@@ -626,10 +626,16 @@ def reference_label(item):
 
 def answer_public_question(question, fallback):
     safe_question, candidates = knowledge.public_candidates(question)
-    if not candidates:
-        return fallback
     if knowledge.sensitive_question(question):
         return fallback
+    if not candidates:
+        if fallback.get("answer") != NOT_IN_SOURCE:
+            return fallback
+        _, local_candidates = knowledge.public_candidates(question, local_only=True)
+        if not local_candidates:
+            return fallback
+        item = local_candidates[0]
+        return {"answer": "گزیدهٔ مرتبط از منبع:\n" + item["text"] + "\n" + reference_label(item)}
     references = [
         {"id": index, "text": item["text"], "source": reference_label(item)}
         for index, item in enumerate(candidates, 1)
@@ -650,7 +656,9 @@ def answer_public_question(question, fallback):
             )},
         ], 500)
     except (Error, OSError, ValueError):
-        return (dict(fallback, _context=safe_question) if fallback.get("answer") != NOT_IN_SOURCE else {"answer": NOT_IN_SOURCE})
+        if fallback.get("answer") != NOT_IN_SOURCE:
+            return dict(fallback, _context=safe_question)
+        return {"answer": "منبع مرتبط پیدا شد، اما سرویس هوش مصنوعی فعلاً پاسخ نداد."}
     choice = parse_model_answer(reply, len(candidates))
     if choice is None:
         return (dict(fallback, _context=safe_question) if fallback.get("answer") != NOT_IN_SOURCE else {"answer": NOT_IN_SOURCE})
@@ -731,7 +739,8 @@ def dispatch(route, data, auth, ip):
                 or not row
             ):
                 raise Error(401)
-            if row["role"] != data.get("role"):
+            role = data.get("role")
+            if role != row["role"] and (role is not None or row["role"] == "admin"):
                 raise Error(403)
             token = secrets.token_urlsafe(32)
             db.execute(

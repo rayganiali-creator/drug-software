@@ -98,7 +98,8 @@ class PilotSession extends ChangeNotifier {
       ..followRedirects = false
       ..headers['Content-Type'] = 'application/json'
       ..bodyBytes = utf8.encode(jsonEncode(data));
-    if (token != null && token != _webSession) req.headers['Authorization'] = 'Bearer $token';
+    if (token != null && token != _webSession)
+      req.headers['Authorization'] = 'Bearer $token';
     final res = await _client.send(req).timeout(const Duration(seconds: 20));
     final bytes = <int>[];
     await for (final part in res.stream.timeout(const Duration(seconds: 10))) {
@@ -124,16 +125,17 @@ class PilotSession extends ChangeNotifier {
     await login(phone, password, role);
   }
 
-  Future<void> login(String phone, String code, String role) async {
+  Future<void> login(String phone, String code, String? role) async {
     final id = ++_generation;
     final result = await _request('login', {
       'phone': phone,
       'code': code,
-      'role': role,
+      if (role != null) 'role': role,
       if (kIsWeb && remember) 'browser_session': true,
     }, null);
     if (id != _generation) return;
-    if (result['user']['role'] != role) throw const PilotError(403);
+    if (role != null && result['user']['role'] != role)
+      throw const PilotError(403);
     drafts.clear();
     answers.clear();
     _token = kIsWeb && remember ? _webSession : result['token'] as String;

@@ -42,6 +42,16 @@ class Upgrade(unittest.TestCase):
         self.assertEqual(int(response[0].split()[0]), expected, (actor, route, body))
         return json.loads(body)
 
+    def test_login_recovers_role_and_restricts_admin_entry(self):
+        for role, status in (("patient", 200), ("physician", 200), ("admin", 403)):
+            phone = f"0911111111{server.ROLES.index(role)}"
+            password = server.manage("add", phone, role, role)
+            auth = self.call(None, "login", {"phone": phone, "code": password}, status)
+            if status == 200:
+                self.assertEqual(auth["user"]["role"], role)
+                self.assertEqual(auth["user"]["name"], role)
+        self.call(None, "login", {"phone": "09111111114", "code": "invalid"}, 401)
+
     def test_chat_and_receipts(self):
         doctor = self.uid("physician")
         patient = self.uid("patient")

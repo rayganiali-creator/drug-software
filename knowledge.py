@@ -190,7 +190,7 @@ def related_tokens(term, vocabulary, tokens):
     return [(match, 0.85) for match in close if match[:2] == term[:2]]
 
 
-def public_candidates(question):
+def public_candidates(question, *, local_only=False):
     terms = question_terms(question)
     if not terms or len(terms) > 24 or re.search(r"\d|[@:/\\]", question):
         return None, []
@@ -211,6 +211,8 @@ def public_candidates(question):
             public_terms.append(term)
         elif matches:
             public_terms.append(max(matches, key=lambda match: match[1])[0])
+        elif local_only:
+            continue
         else:
             return None, []
         for extra in SYNONYMS.get(term, ()):
@@ -250,6 +252,8 @@ def public_candidates(question):
         if not matched:
             continue
         coverage = score / total
+        if local_only and matched < 2:
+            continue
         if not (exact or matched >= 2 or (matched == 1 and coverage >= 0.25)):
             continue
         ranked.append((score, matched, card["item"]))
