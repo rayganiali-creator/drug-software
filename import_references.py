@@ -39,10 +39,21 @@ def import_references(file):
                 query = "SELECT DISTINCT item FROM faq" if group == "faq" else "SELECT item FROM pairs"
                 data[group] = [item for (raw,) in db.execute(query)
                                if (item := json.loads(raw))["expires"] > today]
-    aliases = {knowledge.norm(q) for entry in entries for q in entry["questions"]}
+    incoming = {
+        (entry["source"].rsplit(" | ", 1)[-1],
+         frozenset(knowledge.norm(q) for q in entry["questions"]))
+        for entry in entries
+    }
+    aliases = {q for _, headings in incoming for q in headings}
+    retained = []
     for entry in data["faq"]:
-        if aliases.intersection(knowledge.norm(q) for q in entry["questions"]):
-            raise ValueError("A heading already exists in the bank. Use a unique heading.")
+        headings = frozenset(knowledge.norm(q) for q in entry["questions"])
+        if (entry["source"].rsplit(" | ", 1)[-1], headings) in incoming:
+            continue
+        if aliases.intersection(headings):
+            raise ValueError("A heading already exists for a different source or set of headings.")
+        retained.append(entry)
+    data["faq"] = retained
     data["faq"].extend(entries)
     knowledge.build(data, str(target))
     return len(entries)
