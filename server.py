@@ -772,6 +772,16 @@ def dispatch(route, data, auth, ip):
                     )
                 ]
             }
+        if route == "specialty":
+            if me["role"] != "admin":
+                raise Error(403)
+            peer = clean(data.get("peer"), 32)
+            text = clean(data.get("specialty"), 80) if data.get("specialty") else ""
+            if not db.execute(
+                "UPDATE users SET specialty=? WHERE id=? AND enabled", (text, peer)
+            ).rowcount:
+                raise Error(404)
+            return {}
         if route == "request":
             peer = clean(data.get("peer"), 32)
             other = db.execute(
