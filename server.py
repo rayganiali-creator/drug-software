@@ -2,6 +2,8 @@
 
 import argparse
 import knowledge
+import permissions_api
+import sys as runtime_sys
 import hashlib
 from http.cookies import SimpleCookie
 import json
@@ -10,6 +12,7 @@ import re
 import secrets
 import sqlite3
 import time
+import threading
 import unicodedata
 from contextlib import contextmanager
 from functools import lru_cache
@@ -44,6 +47,10 @@ CREATE TABLE IF NOT EXISTS chat_requests(
  note TEXT NOT NULL DEFAULT '', want_profile INTEGER NOT NULL DEFAULT 0,
  status TEXT NOT NULL DEFAULT 'pending', created INTEGER NOT NULL, responded INTEGER,
  UNIQUE(sender,recipient));
+CREATE TABLE IF NOT EXISTS assistant_turns(
+ id INTEGER PRIMARY KEY, uid TEXT NOT NULL REFERENCES users, question TEXT NOT NULL,
+ answer TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS assistant_owner ON assistant_turns(uid,id);
 CREATE TABLE IF NOT EXISTS reactions(
  message_id INTEGER REFERENCES messages(id) ON DELETE CASCADE, uid TEXT REFERENCES users,
  kind TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(message_id,uid));
@@ -76,7 +83,7 @@ def transaction():
 
 def init():
     with transaction() as db:
-        db.executescript(SCHEMA)
+        db.executescript(SCHEMA + permissions_api.SCHEMA)
         columns = [c[1] for c in db.execute("PRAGMA table_info(users)")]
         if "specialty" not in columns:
             db.execute("ALTER TABLE users ADD COLUMN specialty TEXT NOT NULL DEFAULT ''")
@@ -151,7 +158,7 @@ def manage(action, phone, role=None, name=None, peer=None):
             ):
                 raise ValueError("Duplicate, invalid role, or 10 active accounts")
             db.execute(
-                "INSERT INTO users VALUES(?,?,?,?,?,1)",
+                "INSERT INTO users(id,role,name,phone,credential,enabled) VALUES(?,?,?,?,?,1)",
                 (secrets.token_hex(12), role, clean(name, 60), phone, digest(code)),
             )
             return code
@@ -188,12 +195,14 @@ def manage(action, phone, role=None, name=None, peer=None):
             "UPDATE users SET credential=?,enabled=? WHERE id=?",
             (digest(code), action == "rotate", uid),
         )
-        db.execute("DELETE FROM profiles WHERE uid=?", (uid,))
-        db.execute("DELETE FROM shares WHERE peer=?", (uid,))
         db.execute("DELETE FROM devices WHERE uid=?", (uid,))
         if action == "disable":
+            db.execute("DELETE FROM profiles WHERE uid=?", (uid,))
+            db.execute("DELETE FROM shares WHERE peer=?", (uid,))
             db.execute("DELETE FROM grants WHERE patient=? OR peer=?", (uid, uid))
-        else:
+            db.execute("UPDATE clinical_permissions SET status='revoked',updated=? WHERE patient=? OR peer=?", (now(), uid, uid))
+        permissions_api.audit(db, uid, uid, f"account.{action}", "", now())
+        if action == "rotate":
             return code
 
 
@@ -234,6 +243,8 @@ PUBLIC_ROLES = ("physician", "pharmacist", "industry")
 
 
 def connected(db, a, b):
+    if a["id"] == b["id"] or not b["enabled"] or permissions_api.blocked(db, a["id"], b["id"]):
+        return False
     if a["role"] == "admin" or b["role"] == "admin":
         return True
     ids = (a["id"], b["id"], b["id"], a["id"])
@@ -256,15 +267,19 @@ def can_message(db, me, other):
 def care(db, me, route, d, session):
     uid = me["id"]
     patient = me["role"] == "patient"
-    support = me["role"] == "admin"
-    if support and route in ("consent", "share", "sync"):
-        raise Error(403)
-    if not patient and not support and (route != "care" or me["role"] not in ROLES[1:4]):
+    if me["role"] == "admin":
+        if route != "care" or "patient" in d:
+            raise Error(403)
+        return dict(enabled=False, syncing=False, providers=[], records=[], alerts=[], subscribed=False, rules=0)
+    if not patient and (route != "care" or me["role"] not in PUBLIC_ROLES):
         raise Error(403)
     if route in ("consent", "share") and type(d.get("allow")) != bool:
         raise Error(400)
     if route == "consent":
         db.execute("DELETE FROM profiles WHERE uid=?", (uid,))
+        if not d["allow"]:
+            db.execute("UPDATE clinical_permissions SET status='revoked',updated=? WHERE patient=?", (now(), uid))
+        permissions_api.audit(db, uid, uid, "sync.enable" if d["allow"] else "sync.revoke", "profile", now())
         if d["allow"]:
             db.execute("INSERT INTO profiles VALUES(?,?,NULL,?)", (uid, session, now()))
     if route == "sync":
@@ -322,18 +337,19 @@ def care(db, me, route, d, session):
         if not any(x["id"] == peer for x in providers):
             raise Error(403)
         if d["allow"]:
-            if not db.execute(
-                "SELECT 1 FROM profiles WHERE uid=? AND owner=? AND data IS NOT NULL",
-                (uid, session),
-            ).fetchone():
-                raise Error(403)
-            db.execute("INSERT OR IGNORE INTO shares VALUES(?,?)", (uid, peer))
-        else:
-            db.execute("DELETE FROM shares WHERE patient=? AND peer=?", (uid, peer))
+            raise Error(403)
+        db.execute("DELETE FROM shares WHERE patient=? AND peer=?", (uid, peer))
+        db.execute(
+            "UPDATE clinical_permissions SET status='revoked',updated=? WHERE patient=? AND peer=?",
+            (now(), uid, peer),
+        )
+        permissions_api.audit(db, uid, uid, "medical.revoked", "all", now())
         return {}
     rows = db.execute(
-        """SELECT p.*,u.name FROM profiles p JOIN users u ON u.id=p.uid WHERE u.enabled AND (p.uid=? OR ?=1 OR EXISTS(SELECT 1 FROM shares s JOIN grants g USING(patient,peer) WHERE s.patient=p.uid AND s.peer=?))""",
-        (uid, 1 if support else 0, uid),
+        """SELECT p.*,u.name FROM profiles p JOIN users u ON u.id=p.uid WHERE u.enabled
+           AND (p.uid=? OR EXISTS(SELECT 1 FROM shares s WHERE s.patient=p.uid AND s.peer=?)
+           OR EXISTS(SELECT 1 FROM clinical_permissions g WHERE g.patient=p.uid AND g.peer=? AND g.status='granted'))""",
+        (uid, uid, uid),
     ).fetchall()
     rules = knowledge.lookup()
     if os.getenv("DEMO_ALERTS") == "1":
@@ -361,12 +377,22 @@ def care(db, me, route, d, session):
     for row in rows:
         if not row["data"]:
             continue
+        granted = permissions_api.scopes(db, row["uid"], uid) if not patient else set()
+        if not patient and not granted:
+            continue
         p = json.loads(row["data"])
         meds = {normalize(m["drug"]) for m in p["medications"]}
         record = dict(name=row["name"], id=row["uid"], updated=row["updated"])
         if route == "record" or (route == "care" and d.get("patient") == row["uid"]):
-            return dict(record, profile=p)
+            if patient:
+                return dict(record, profile=p)
+            permissions_api.audit(db, uid, row["uid"], "medical.read", ",".join(sorted(granted)), now())
+            return dict(record, profile=permissions_api.filtered_profile(p, granted), scopes=sorted(granted))
         result["records"].append(record)
+        if not patient:
+            permissions_api.audit(db, uid, row["uid"], "medical.list", "", now())
+        if not patient and "medications" not in granted:
+            continue
         for rule in rules:
             if (patient or rule["level"] == "danger") and all(
                 normalize(x) in meds for x in rule["drugs"]
@@ -473,7 +499,7 @@ def answer(db, me, q, session, *, excerpt=False, direct=False):
             result["_try_direct"] = True
         return result
     item = items[0]
-    result = {"answer": item["text"] + "\n" + item["source"]}
+    result = {"answer": item["text"] + "\n" + reference_label(item)}
     if direct:
         result["_try_direct"] = True
     if excerpt:
@@ -581,26 +607,32 @@ def parse_model_answer(reply, count):
         return None
     if len(ids) > count or any(type(i) is not int or not 1 <= i <= count for i in ids):
         return None
+    conflict = value.get("conflict", False)
+    if type(conflict) is not bool or (conflict and len(set(ids)) < 2):
+        return None
     if not ids:
-        return [], ""
+        return [], "", False
     try:
-        return list(dict.fromkeys(ids)), clean(answer, 1500)
+        return list(dict.fromkeys(ids)), clean(answer, 1500), conflict
     except Error:
         return None
 
 
-def source_answer(candidates):
-    item = candidates[0]
-    return {"answer": "پاسخ با بررسی منبع / Source matched by AI\n"
-                     + item["text"] + "\n" + item["source"]}
+def reference_label(item):
+    parts = [item["source"]]
+    if item.get("published"):
+        parts.append(item["published"])
+    return " | ".join(parts)
 
 
 def answer_public_question(question, fallback):
     safe_question, candidates = knowledge.public_candidates(question)
     if not candidates:
-        return {"answer": NOT_IN_SOURCE}
+        return fallback
+    if knowledge.sensitive_question(question):
+        return fallback
     references = [
-        {"id": index, "text": item["text"], "source": item["source"]}
+        {"id": index, "text": item["text"], "source": reference_label(item)}
         for index, item in enumerate(candidates, 1)
     ]
     try:
@@ -610,7 +642,8 @@ def answer_public_question(question, fallback):
                 "Do not diagnose, prescribe or give doses. If the question is about the user's "
                 "own symptoms, give the general information from the references and advise "
                 "seeing a doctor. Reply with JSON only: "
-                "{\"ids\":[numbers of used references],\"answer\":\"short Persian answer\"}. "
+                "{\"ids\":[numbers of used references],\"answer\":\"short Persian answer\",\"conflict\":false}. "
+                "Set conflict to true only when cited references disagree; describe the disagreement and cite both ids. "
                 "If the references do not answer the question, reply {\"ids\":[],\"answer\":\"\"}."
             )},
             {"role": "user", "content": json.dumps(
@@ -618,19 +651,47 @@ def answer_public_question(question, fallback):
             )},
         ], 500)
     except (Error, OSError, ValueError):
-        return source_answer(candidates)
+        return (dict(fallback, _context=safe_question) if fallback.get("answer") != NOT_IN_SOURCE else {"answer": NOT_IN_SOURCE})
     choice = parse_model_answer(reply, len(candidates))
     if choice is None:
-        return source_answer(candidates)
-    used, text = choice
+        return (dict(fallback, _context=safe_question) if fallback.get("answer") != NOT_IN_SOURCE else {"answer": NOT_IN_SOURCE})
+    used, text, conflict = choice
     if not used:
         return {"answer": NOT_IN_SOURCE}
     sources = []
     for index in used:
-        src = candidates[index - 1]["source"]
+        src = reference_label(candidates[index - 1])
         if src not in sources:
             sources.append(src)
-    return {"answer": "پاسخ با بررسی منبع / Source matched by AI\n" + text + "\n" + "\n".join(sources)}
+    if re.search(r"https?://|\bwww\.|(?:\d+|[۰-۹]+)\s*(?:mg|mcg|میلی.?گرم|میکرو.?گرم)", text, re.I):
+        return fallback
+    warning = "منابع ارجاع‌شده دیدگاه یکسانی ندارند. / Sources disagree.\n" if conflict else ""
+    return {"answer": "پاسخ با بررسی منبع / Source matched by AI\n" + warning + text + "\n" + "\n".join(sources),
+            "_context": safe_question}
+
+
+CHAT_WAKE = threading.Condition()
+CHAT_EVENTS = {"send", "react", "receipts", "block"}
+
+
+def wait_for_chat(token_hash, uid, cursor):
+    if type(cursor) is not int or not 0 <= cursor < 2**63:
+        raise Error(400)
+    deadline = time.monotonic() + 10
+    with CHAT_WAKE:
+        while True:
+            with transaction() as db:
+                if not db.execute(
+                    "SELECT 1 FROM sessions s JOIN users u ON s.uid=u.id "
+                    "WHERE s.hash=? AND s.uid=? AND s.expires>? AND u.enabled",
+                    (token_hash, uid, now()),
+                ).fetchone():
+                    raise Error(401)
+                revision = permissions_api.chat_version(db, uid)
+            remaining = deadline - time.monotonic()
+            if revision != cursor or remaining <= 0:
+                return {"revision": revision}
+            CHAT_WAKE.wait(timeout=remaining)
 
 
 def dispatch(route, data, auth, ip):
@@ -653,7 +714,7 @@ def dispatch(route, data, auth, ip):
             if db.execute("SELECT 1 FROM users WHERE phone=?", (phone,)).fetchone():
                 raise Error(409)
             db.execute(
-                "INSERT INTO users VALUES(?,?,?,?,?,1)",
+                "INSERT INTO users(id,role,name,phone,credential,enabled) VALUES(?,?,?,?,?,1)",
                 (secrets.token_hex(12), role, name, phone, credential),
             )
         return {}
@@ -708,6 +769,19 @@ def dispatch(route, data, auth, ip):
             return {}
     limit("user:" + uid, 90, 60)
 
+    if route == "events":
+        return wait_for_chat(token_hash, uid, data.get("revision"))
+    if route in ("assistant_history", "assistant_clear"):
+        with transaction() as db:
+            if not db.execute("SELECT 1 FROM sessions WHERE hash=? AND expires>?", (token_hash, now())).fetchone():
+                raise Error(401)
+            if route == "assistant_clear":
+                db.execute("DELETE FROM assistant_turns WHERE uid=?", (uid,))
+                return {}
+            return {"turns": [dict(row) for row in db.execute(
+                "SELECT question,answer FROM assistant_turns WHERE uid=? ORDER BY id DESC LIMIT 20",
+                (uid,),
+            )]}
     if route == "ask":
         with transaction() as db:
             if not db.execute(
@@ -721,11 +795,33 @@ def dispatch(route, data, auth, ip):
                 excerpt=not direct and os.getenv("AI_ASSISTANT_EXCERPT") == "1",
                 direct=direct,
             )
+            previous = db.execute(
+                "SELECT question FROM assistant_turns WHERE uid=? ORDER BY id DESC LIMIT 1",
+                (uid,),
+            ).fetchone()
         if result.pop("_try_direct", False):
-            return answer_public_question(question, result)
+            retrieval_question = question
+            if previous and knowledge.is_followup(question):
+                retrieval_question = previous["question"] + " " + question
+            response = answer_public_question(retrieval_question, result)
+            context = response.pop("_context", None)
+            if context:
+                with transaction() as db:
+                    if not db.execute("SELECT 1 FROM sessions WHERE hash=? AND expires>?", (token_hash, now())).fetchone():
+                        raise Error(401)
+                    db.execute("INSERT INTO assistant_turns(uid,question,answer,created) VALUES(?,?,?,?)",
+                               (uid, context, response["answer"], now()))
+                    db.execute(
+                        "DELETE FROM assistant_turns WHERE uid=? AND id NOT IN "
+                        "(SELECT id FROM assistant_turns WHERE uid=? ORDER BY id DESC LIMIT 20)",
+                        (uid, uid),
+                    )
+            return response
         return add_public_excerpt(result)
     if route == "send":
         limit("send:" + uid, 20, 60)
+    if route in ("request", "medical_request"):
+        limit("requests:" + uid, 10, 3600)
     with transaction() as db:
         if not db.execute(
             "SELECT 1 FROM sessions WHERE hash=? AND expires>?", (token_hash, now())
@@ -745,6 +841,8 @@ def dispatch(route, data, auth, ip):
                 (uid, digest(secret), now() + 30 * 86400),
             )
             return {"key": secret}
+        if route in permissions_api.ROUTES:
+            return permissions_api.handle(db, me, route, data, runtime_sys.modules[__name__])
         if route in ("care", "consent", "share", "sync"):
             return care(db, me, route, data, token_hash)
         if route == "search":
@@ -757,12 +855,12 @@ def dispatch(route, data, auth, ip):
             )
             return {
                 "people": [
-                    public(u)
+                    dict(public(u), connected=can_message(db, me, u))
                     for u in users
-                    if (
-                        (me["role"] == "patient" and role in PUBLIC_ROLES)
+                    if u["id"] != uid and not permissions_api.blocked(db, uid, u["id"]) and (
+                        role in PUBLIC_ROLES
                         or connected(db, me, u)
-                        or allowed(db, me, u)
+                        or (role == "patient" and query and number(query) == u["phone"])
                     )
                     and (
                         not query
@@ -781,6 +879,7 @@ def dispatch(route, data, auth, ip):
                 "UPDATE users SET specialty=? WHERE id=? AND enabled", (text, peer)
             ).rowcount:
                 raise Error(404)
+            permissions_api.audit(db, uid, peer, "account.specialty", "", now())
             return {}
         if route == "request":
             peer = clean(data.get("peer"), 32)
@@ -793,8 +892,8 @@ def dispatch(route, data, auth, ip):
             if "want_profile" in data and type(data.get("want_profile")) is not bool:
                 raise Error(400)
             want = data.get("want_profile") is True
-            if want and (me["role"] not in PUBLIC_ROLES or other["role"] != "patient"):
-                raise Error(400)
+            if want or permissions_api.blocked(db, uid, peer):
+                raise Error(403)
             if connected(db, me, other) and not want:
                 return {"status": "connected"}
             db.execute(
@@ -812,20 +911,20 @@ def dispatch(route, data, auth, ip):
                     dict(
                         peer=r["peer"], name=r["name"], role=r["role"],
                         specialty=r["specialty"], note=r["note"],
-                        want_profile=bool(r["want_profile"]), created=r["created"],
+                        want_profile=False, created=r["created"], status=r["status"],
                     )
                     for r in db.execute(query, (uid,))
                 ]
             return {
                 "incoming": requests(
                     "SELECT r.*,u.id AS peer,u.name,u.role,u.specialty FROM chat_requests r "
-                    "JOIN users u ON u.id=r.sender WHERE r.recipient=? AND r.status='pending' "
-                    "ORDER BY r.id DESC"
+                    "JOIN users u ON u.id=r.sender WHERE r.recipient=? AND r.status='pending' AND u.enabled "
+                    "ORDER BY r.id DESC LIMIT 100"
                 ),
                 "outgoing": requests(
                     "SELECT r.*,u.id AS peer,u.name,u.role,u.specialty FROM chat_requests r "
-                    "JOIN users u ON u.id=r.recipient WHERE r.sender=? AND r.status='pending' "
-                    "ORDER BY r.id DESC"
+                    "JOIN users u ON u.id=r.recipient WHERE r.sender=? "
+                    "ORDER BY r.id DESC LIMIT 100"
                 ),
             }
         if route == "respond":
@@ -837,13 +936,16 @@ def dispatch(route, data, auth, ip):
                 (peer, uid),
             ).fetchone()
             other = db.execute("SELECT * FROM users WHERE id=?", (peer,)).fetchone()
-            if not row or not other:
+            if not row or not other or not other["enabled"]:
                 raise Error(404)
+            if permissions_api.blocked(db, uid, peer):
+                raise Error(403)
             status = "accepted" if data["accept"] else "rejected"
             db.execute(
                 "UPDATE chat_requests SET status=?,responded=? WHERE id=?",
                 (status, now(), row["id"]),
             )
+            permissions_api.audit(db, uid, peer, f"chat.{status}", "chat", now())
             if not data["accept"]:
                 return {"status": status}
             if "patient" in (me["role"], other["role"]):
@@ -854,16 +956,6 @@ def dispatch(route, data, auth, ip):
                     "INSERT OR IGNORE INTO grants VALUES(?,?)",
                     (patient["id"], peer_user["id"]),
                 )
-            if (
-                row["want_profile"]
-                and me["role"] == "patient"
-                and data.get("share_profile") is True
-            ):
-                db.execute(
-                    "INSERT OR IGNORE INTO profiles(uid,owner,data,updated) VALUES(?,NULL,NULL,?)",
-                    (uid, now()),
-                )
-                db.execute("INSERT OR IGNORE INTO shares VALUES(?,?)", (uid, peer))
             return {"status": status}
         if route == "react":
             mid = data.get("message_id")
@@ -873,6 +965,10 @@ def dispatch(route, data, auth, ip):
             message = db.execute("SELECT * FROM messages WHERE id=?", (mid,)).fetchone()
             if not message or uid not in (message["sender"], message["recipient"]):
                 raise Error(404)
+            peer = message["recipient"] if message["sender"] == uid else message["sender"]
+            other = db.execute("SELECT * FROM users WHERE id=?", (peer,)).fetchone()
+            if not can_message(db, me, other):
+                raise Error(403)
             if kind:
                 db.execute(
                     "INSERT INTO reactions(message_id,uid,kind,created) VALUES(?,?,?,?) "
@@ -889,6 +985,7 @@ def dispatch(route, data, auth, ip):
                     "SELECT kind,COUNT(*) FROM reactions WHERE message_id=? GROUP BY kind", (mid,)
                 )
             }
+            permissions_api.bump_chat(db, uid, peer)
             return {"reactions": counts, "mine": kind}
         if route not in ("send", "history"):
             raise Error(404)
@@ -899,23 +996,26 @@ def dispatch(route, data, auth, ip):
         if route == "send":
             nonce = clean(data.get("nonce"), 80)
             body = clean(data.get("text"), 1200)
-            db.execute(
+            inserted = db.execute(
                 "INSERT OR IGNORE INTO messages(sender,recipient,body,created,nonce) VALUES(?,?,?,?,?)",
                 (uid, peer, body, now(), nonce),
-            )
+            ).rowcount
             old = db.execute(
                 "SELECT recipient,body FROM messages WHERE sender=? AND nonce=?",
                 (uid, nonce),
             ).fetchone()
             if old["recipient"] != peer or old["body"] != body:
                 raise Error(409)
+            if inserted:
+                permissions_api.bump_chat(db, uid, peer)
             return {}
         before = data.get("before", 2**63 - 1)
         if type(before) != int or not 0 < before < 2**63:
             raise Error(400)
         rows = db.execute(
-            """SELECT id, sender, body, created FROM messages WHERE id<? AND
-        ((sender=? AND recipient=?) OR (sender=? AND recipient=?)) ORDER BY id DESC LIMIT 41""",
+            """SELECT m.id, m.sender, m.body, m.created, r.delivered, r.seen
+        FROM messages m LEFT JOIN chat_receipts r ON r.message_id=m.id WHERE m.id<? AND
+        ((m.sender=? AND m.recipient=?) OR (m.sender=? AND m.recipient=?)) ORDER BY m.id DESC LIMIT 41""",
             (before, uid, peer, peer, uid),
         ).fetchall()
         messages = [dict(r) for r in rows[:40]]
@@ -934,7 +1034,8 @@ def dispatch(route, data, auth, ip):
             mark = marks.get(message["id"], {"reactions": {}, "mine": None})
             message["reactions"] = mark["reactions"]
             message["mine"] = mark["mine"]
-        return {"messages": messages, "more": len(rows) > 40}
+        return {"messages": messages, "more": len(rows) > 40,
+                "revision": permissions_api.chat_version(db, uid)}
 
 
 def application(env, start_response):
@@ -975,6 +1076,9 @@ def application(env, start_response):
                 auth = "Bearer " + cookies[cookie_name].value
                 cookie_auth = True
         result = dispatch(route, data, auth, ip)
+        if route in CHAT_EVENTS:
+            with CHAT_WAKE:
+                CHAT_WAKE.notify_all()
         if (browser and route == "login" and data.get("browser_session") is True
                 and result["user"]["role"] != "admin"):
             token = result.pop("token")

@@ -14,6 +14,7 @@ def purge():
             ("sessions", "expires", 0),
             ("profiles", "updated", 604800),
             ("messages", "created", 2592000),
+            ("assistant_turns", "created", 2592000),
             ("limits", "until_ts", 0),
         ]:
             db.execute(f"DELETE FROM {table} WHERE {column}<=?", (stamp - ttl,))
@@ -92,7 +93,7 @@ if __name__ == "__main__":
             "--workers",
             "1",
             "--threads",
-            "6",
+            "24",
             "--timeout",
             "35",
             "--limit-request-line",

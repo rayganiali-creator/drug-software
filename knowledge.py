@@ -138,7 +138,8 @@ def index():
     """Load the public bank once and cache it until the database file changes."""
     target = Path(path())
     try:
-        stamp = (str(target), target.stat().st_mtime_ns, target.stat().st_size)
+        stat = target.stat()
+        stamp = (str(target), stat.st_ino, stat.st_mtime_ns, datetime.date.today())
     except OSError:
         return None
     if _INDEX.get("stamp") == stamp:
@@ -199,11 +200,19 @@ def public_candidates(question):
     if not state:
         return None, []
     vocabulary, tokens, cards = state["vocabulary"], state["tokens"], state["cards"]
+    public_terms = []
     keywords = []
     for term in (fold(word) for word in terms):
         if term in STOP_WORDS:
+            public_terms.append(term)
             continue
         matches = related_tokens(term, vocabulary, tokens)
+        if term in vocabulary:
+            public_terms.append(term)
+        elif matches:
+            public_terms.append(max(matches, key=lambda match: match[1])[0])
+        else:
+            return None, []
         for extra in SYNONYMS.get(term, ()):
             matches += [(known, 0.9 * weight) for known, weight in related_tokens(extra, vocabulary, tokens)]
         if matches:
@@ -257,7 +266,19 @@ def public_candidates(question):
             break
     if not candidates:
         return None, []
-    return " ".join(terms), candidates
+    return " ".join(public_terms), candidates
+
+
+def is_followup(question):
+    terms = set(question_terms(question))
+    return len(terms) <= 8 and bool(terms & {"اون", "آن", "همون", "همان", "این", "it", "that", "عارضه", "عوارضش", "درمانش"})
+
+
+def sensitive_question(question):
+    return bool(re.search(
+        r"دوز|مقدار مصرف|منع مصرف|تداخل|چند میلی|چند عدد|\bdose\b|dosage|interaction|contraindication",
+        norm(question),
+    ))
 
 
 if __name__ == "__main__":

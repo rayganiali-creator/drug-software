@@ -3,7 +3,7 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PORT=8080 PILOT_DB=/data/data.d
 WORKDIR /app
 COPY requirements.txt* gunicorn*.whl* ./
 RUN if ls gunicorn*.whl >/dev/null 2>&1; then export PIP_NO_INDEX=1; fi; pip install --no-cache-dir --find-links=. --require-hashes -r requirements.txt && mkdir -p /data && chown 10001:10001 /data && chmod 700 /data
-COPY --chmod=0444 server.py knowledge.py editor.py cloud.py heart_faq.py cardio_library.py cardio_data_conditions.py cardio_data_medicines.py cardio_data_interactions.py cardio_data_interactions2.py cardio_data_sideeffects.py ./
+COPY --chmod=0444 server.py knowledge.py editor.py cloud.py permissions_api.py import_references.py heart_faq.py cardio_library.py cardio_data_conditions.py cardio_data_medicines.py cardio_data_interactions.py cardio_data_interactions2.py cardio_data_sideeffects.py ./
 ENV PILOT_DEMO_SIGNUP=1
 ENV PILOT_WEB_ORIGIN=https://ai-medsmarter.apps.teh11.abrhapaas.com
 COPY web/ /app/web/
