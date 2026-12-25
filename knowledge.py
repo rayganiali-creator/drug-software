@@ -126,7 +126,7 @@ SYNONYMS = {
     "میزند": ("ضربان",),
     "زدن": ("ضربان",),
 }
-CANDIDATE_LIMIT = 3
+CANDIDATE_LIMIT = 5
 _INDEX = {}
 
 
