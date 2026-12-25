@@ -1,6 +1,7 @@
 """Import only reviewed, public, structured medical material. Never index patient text."""
 
 import sqlite3, json, os, sys, datetime, tempfile
+import math
 import re
 from difflib import get_close_matches
 from pathlib import Path
@@ -105,48 +106,158 @@ def question_terms(text):
     return re.findall(r"[^\W\d_]+", norm(text))
 
 
-def public_candidates(question):
-    terms = question_terms(question)
-    if not terms or len(terms) > 24 or re.search(r"\d|[@:/\\]", question):
-        return None, []
-    if PRIVATE_WORDS.intersection(terms) or not Path(path()).is_file():
-        return None, []
+def fold(text):
+    return (
+        text.replace("آ", "ا").replace("أ", "ا").replace("إ", "ا")
+        .replace("ة", "ه").replace("ؤ", "و").replace("ئ", "ی")
+    )
+
+
+STOP_WORDS = frozenset(fold(word) for word in QUESTION_WORDS)
+WEAK_WORDS = frozenset(fold(word) for word in (
+    "قرص قرصی دارو دارویی داروها بیماری علامت علائم علایم علائمی علائمش"
+    " مشکل مشکلات حالت وضعیت بدن").split())
+WEAK_FACTOR = 0.35
+SYNONYMS = {
+    "تند": ("سریع", "تپش"),
+    "تپش": ("ضربان",),
+    "ضربان": ("تپش",),
+    "میزنه": ("ضربان",),
+    "میزند": ("ضربان",),
+    "زدن": ("ضربان",),
+}
+CANDIDATE_LIMIT = 3
+_INDEX = {}
+
+
+def search_terms(text):
+    return [fold(term) for term in question_terms(text)]
+
+
+def index():
+    """Load the public bank once and cache it until the database file changes."""
+    target = Path(path())
+    try:
+        stamp = (str(target), target.stat().st_mtime_ns, target.stat().st_size)
+    except OSError:
+        return None
+    if _INDEX.get("stamp") == stamp:
+        return _INDEX
     today = datetime.date.today().isoformat()
-    with sqlite3.connect(Path(path()).absolute().as_uri() + "?mode=ro", uri=True) as db:
+    with sqlite3.connect(target.absolute().as_uri() + "?mode=ro", uri=True) as db:
         rows = [
             (alias, item) for alias, raw in db.execute("SELECT q, item FROM faq")
             if (item := json.loads(raw))["expires"] > today
         ]
-    vocabulary = set(QUESTION_WORDS)
-    for alias, _ in rows:
-        vocabulary.update(question_terms(alias))
-    corrected = []
-    for term in terms:
-        if term in vocabulary:
-            corrected.append(term)
+    cards = {}
+    for alias, item in rows:
+        key = (item["source"], item["text"])
+        card = cards.setdefault(key, {"item": item, "alias": set(), "text": set()})
+        card["alias"].update(t for t in search_terms(alias) if t not in STOP_WORDS)
+    for card in cards.values():
+        card["text"] = {
+            t for t in search_terms(card["item"]["text"]) if t not in STOP_WORDS
+        } - card["alias"]
+    vocabulary = {}
+    for card in cards.values():
+        for token in card["alias"] | card["text"]:
+            vocabulary[token] = vocabulary.get(token, 0) + 1
+    _INDEX.clear()
+    _INDEX.update(
+        stamp=stamp,
+        cards=list(cards.values()),
+        vocabulary=vocabulary,
+        tokens=sorted(vocabulary),
+    )
+    return _INDEX
+
+
+def related_tokens(term, vocabulary, tokens):
+    """Find bank words that match a question word, even with a typo or suffix."""
+    if term in vocabulary:
+        return [(term, 1.0)]
+    found = []
+    for known in tokens:
+        if len(term) >= 4 and len(known) >= 3 and known in term:
+            found.append((known, 0.75))
+        elif len(term) >= 3 and len(known) >= 4 and term in known:
+            found.append((known, 0.70))
+    if found:
+        found.sort(key=lambda pair: (abs(len(pair[0]) - len(term)), pair[0]))
+        return found[:3]
+    close = get_close_matches(term, tokens, n=3, cutoff=0.82)
+    return [(match, 0.85) for match in close if match[:2] == term[:2]]
+
+
+def public_candidates(question):
+    terms = question_terms(question)
+    if not terms or len(terms) > 24 or re.search(r"\d|[@:/\\]", question):
+        return None, []
+    if PRIVATE_WORDS.intersection(terms):
+        return None, []
+    state = index()
+    if not state:
+        return None, []
+    vocabulary, tokens, cards = state["vocabulary"], state["tokens"], state["cards"]
+    keywords = []
+    for term in (fold(word) for word in terms):
+        if term in STOP_WORDS:
             continue
-        if len(term) < 5:
-            return None, []
-        matches = get_close_matches(term, sorted(vocabulary - PRIVATE_WORDS), n=2, cutoff=0.83)
-        if len(matches) != 1 or matches[0][:2] != term[:2]:
-            return None, []
-        corrected.append(matches[0])
-    keywords = set(corrected) - QUESTION_WORDS
+        matches = related_tokens(term, vocabulary, tokens)
+        for extra in SYNONYMS.get(term, ()):
+            matches += [(known, 0.9 * weight) for known, weight in related_tokens(extra, vocabulary, tokens)]
+        if matches:
+            keywords.append((
+                term,
+                matches,
+                max(
+                    weight * math.log(1 + len(cards) / (1 + vocabulary[known]))
+                    for known, weight in matches
+                ),
+            ))
     if not keywords:
         return None, []
-    scores = {}
-    normalized = " ".join(corrected)
-    for alias, item in rows:
-        topic = set(question_terms(alias)) - QUESTION_WORDS
-        overlap = len(topic & keywords)
-        if overlap < min(2, len(keywords)):
+    total = sum(value for _, _, value in keywords)
+    ranked = []
+    for card in cards:
+        score = 0.0
+        matched = 0
+        exact = False
+        for term, matches, _ in keywords:
+            best = 0.0
+            for known, weight in matches:
+                rarity = weight * math.log(1 + len(cards) / (1 + vocabulary[known]))
+                if known in WEAK_WORDS or term in WEAK_WORDS:
+                    rarity *= WEAK_FACTOR
+                if known in card["alias"]:
+                    if known == term:
+                        exact = True
+                    best = max(best, 1.25 * rarity)
+                elif known in card["text"]:
+                    best = max(best, 0.8 * rarity)
+            if best > 0:
+                matched += 1
+                score += best
+        if not matched:
             continue
-        score = (alias == normalized, overlap / len(topic | keywords), overlap)
+        coverage = score / total
+        if not (exact or matched >= 2 or (matched == 1 and coverage >= 0.25)):
+            continue
+        ranked.append((score, matched, card["item"]))
+    ranked.sort(key=lambda row: (row[0], row[1]), reverse=True)
+    candidates = []
+    seen = set()
+    for _, _, item in ranked:
         key = (item["source"], item["text"])
-        if key not in scores or score > scores[key][0]:
-            scores[key] = (score, item)
-    matches = sorted(scores.values(), key=lambda entry: entry[0], reverse=True)
-    return normalized, [item for _, item in matches[:3] if len(item["text"]) <= 2500]
+        if key in seen or len(item["text"]) > 2500:
+            continue
+        seen.add(key)
+        candidates.append(item)
+        if len(candidates) == CANDIDATE_LIMIT:
+            break
+    if not candidates:
+        return None, []
+    return " ".join(terms), candidates
 
 
 if __name__ == "__main__":
