@@ -84,11 +84,12 @@ class LocalAccountApp extends StatefulWidget {
 }
 
 class _LocalAccountAppState extends State<LocalAccountApp> {
-  final _online = PilotSession();
+  final _online = PilotSession(remember: true);
 
   @override
   void initState() {
     super.initState();
+    if (hasPilot && _name != null && _role != null) _online.restore();
     syncDoseAlerts(widget.prefs,_english);
   }
 
@@ -751,8 +752,22 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         child: AppBackdrop(child: child!),
       ),
     ),
-    home: Builder(
-      builder: (context) {
+    home: ListenableBuilder(
+      listenable: _online,
+      builder: (context, _) {
+        final role = _role;
+        if (_online.restoring) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        if (hasPilot && _name != null && role != null &&
+            _online.user?['role'] != role.name) {
+          return PilotLogin(
+            _online,
+            role.name,
+            profileName: _name,
+            onBrandTap: () => _openAdminSignIn(context),
+          );
+        }
         final account = _name != null && _role != null;
         final patient = _role == _Role.patient;
         final takenKey = _takenKey;
@@ -761,8 +776,15 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
           _loadedTakenKey = takenKey;
           _pendingTaken = null;
         }
-        if (_useSupplied)
-          return _suppliedRoot(context, account: account, patient: patient);
+        if (_useSupplied) {
+          return PopScope(
+            canPop: !account || _tab == 0,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop && account && _tab != 0) setState(() => _tab = 0);
+            },
+            child: _suppliedRoot(context, account: account, patient: patient),
+          );
+        }
         return Scaffold(
           body: SafeArea(
             child: account && _hasPatientWorkspace && _tab < 3
@@ -923,8 +945,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               const SizedBox(height: 22),
               if (_showRoles || _role != null)
                 ..._registration(context)
-              else
+              else ...[
                 _welcome(context),
+                if (hasPilot)
+                  TextButton(
+                    onPressed: () => _openAdminSignIn(context),
+                    child: Text(_t('Admin sign-in', 'ورود مدیر')),
+                  ),
+              ],
             ],
           ),
         ),
@@ -1007,15 +1035,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     _openingOwner = true;
     try {
       if (hasPilot) {
-        final staff = PilotSession();
-        try {
-          await Navigator.of(context).push<void>(
-            MaterialPageRoute(builder: (_) => PilotPortal(staff, 'admin')),
-          );
-        } finally {
-          staff.logout();
-          staff.dispose();
-        }
+        await _openAdminSignIn(context);
         return;
       }
       if (!_isAdmin && !await unlockLocalOwner(context, widget.prefs)) return;
@@ -1024,6 +1044,18 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       await _openOwnerPanel(context);
     } finally {
       _openingOwner = false;
+    }
+  }
+
+  Future<void> _openAdminSignIn(BuildContext context) async {
+    final staff = PilotSession();
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(builder: (_) => PilotPortal(staff, 'admin')),
+      );
+    } finally {
+      staff.logout();
+      staff.dispose();
     }
   }
 
@@ -2117,9 +2149,19 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                 : _accountLink(
                     context,
                     Icons.logout,
-                    _t('Sign out of online services', 'خروج از سرویس آنلاین'),
-                    _online.logout,
+                    _t('Sign out of account', 'خروج از حساب'),
+                    () {
+                      setState(() => _tab = 0);
+                      _online.logout();
+                    },
                   ),
+          ),
+        if (hasPilot)
+          _accountLink(
+            context,
+            Icons.admin_panel_settings_outlined,
+            _t('Admin sign-in', 'ورود مدیر'),
+            () => _openAdminSignIn(context),
           ),
         _accountLink(
           context,

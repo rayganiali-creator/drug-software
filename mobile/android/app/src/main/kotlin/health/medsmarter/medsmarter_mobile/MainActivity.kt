@@ -77,6 +77,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        PilotSessionStorage(this).attach(engine.dartExecutor.binaryMessenger)
         MethodChannel(engine.dartExecutor.binaryMessenger,"medsmarter/dose_alerts").setMethodCallHandler { call, result ->
             when (call.method) {
                 "sync" -> {

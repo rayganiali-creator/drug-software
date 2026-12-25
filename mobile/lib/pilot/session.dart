@@ -21,9 +21,49 @@ class PilotError implements Exception {
 }
 
 class PilotSession extends ChangeNotifier {
-  PilotSession({this.origin = pilotOrigin, http.Client? client})
-    : _client = client ?? http.Client();
+  PilotSession({
+    this.origin = pilotOrigin,
+    http.Client? client,
+    this.remember = false,
+  }) : _client = client ?? http.Client();
   final String origin;
+  final bool remember;
+  static const _storage = MethodChannel('medsmarter/pilot_session');
+  bool restoring = false;
+
+  Future<void> restore() async {
+    if (!remember) return;
+    final id = _generation;
+    restoring = true;
+    try {
+      final token = await _storage.invokeMethod<String>('read', origin);
+      if (token == null || id != _generation) return;
+      final result = await _request('session', {}, token);
+      if (id != _generation) return;
+      _token = token;
+      user = result['user'] as JsonMap;
+      monitor.start();
+    } on PilotError catch (error) {
+      if (error.status == 401 && id == _generation) await _clearStored();
+    } on Exception {
+      // A temporary connection failure leaves the remembered session intact.
+    } finally {
+      if (id == _generation) {
+        restoring = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> _clearStored() async {
+    if (!remember) return;
+    try {
+      await _storage.invokeMethod<void>('clear');
+    } on Exception {
+      // The server also revokes the token during sign-out.
+    }
+  }
+
   late final monitor = CareMonitor(this);
   final http.Client _client;
   String? _token;
@@ -65,6 +105,21 @@ class PilotSession extends ChangeNotifier {
     return jsonDecode(utf8.decode(bytes)) as JsonMap;
   }
 
+  Future<void> register(
+    String phone,
+    String password,
+    String role,
+    String name,
+  ) async {
+    await _request('register', {
+      'phone': phone,
+      'code': password,
+      'role': role,
+      'name': name,
+    }, null);
+    await login(phone, password, role);
+  }
+
   Future<void> login(String phone, String code, String role) async {
     final id = ++_generation;
     final result = await _request('login', {
@@ -78,12 +133,24 @@ class PilotSession extends ChangeNotifier {
     answers.clear();
     _token = result['token'] as String;
     user = result['user'] as JsonMap;
-    _expiry?.cancel();
-    _lifecycle ??= AppLifecycleListener(
-      onPause: _pause,
-      onResume: () => _idle?.cancel(),
-    );
-    _expiry = Timer(const Duration(hours: 8), () => logout(automatic: true));
+    if (remember) {
+      try {
+        await _storage.invokeMethod<void>('write', {
+          'origin': origin,
+          'token': _token,
+        });
+      } on Exception {
+        // The current session can still be used on this device.
+      }
+      if (id != _generation) return;
+    } else {
+      _expiry?.cancel();
+      _lifecycle ??= AppLifecycleListener(
+        onPause: _pause,
+        onResume: () => _idle?.cancel(),
+      );
+      _expiry = Timer(const Duration(hours: 8), () => logout(automatic: true));
+    }
     monitor.start();
     notifyListeners();
   }
@@ -134,6 +201,8 @@ class PilotSession extends ChangeNotifier {
     monitor.stop();
     final old = _token;
     _generation++;
+    restoring = false;
+    unawaited(_clearStored());
     _idle?.cancel();
     _expiry?.cancel();
     _token = null;

@@ -21,6 +21,11 @@ String _error(BuildContext c, Object e) =>
         'Invalid credentials or expired session.',
       ),
       403 => _t(c, 'برای این حساب دسترسی ندارید.', 'Access denied.'),
+      409 => _t(
+        c,
+        'شماره قبلاً ثبت شده یا ظرفیت دمو پر است.',
+        'Phone already registered or demo is full.',
+      ),
       429 => _t(
         c,
         'سقف درخواست‌ها پر شده است. بعداً دوباره تلاش کنید.',
@@ -65,7 +70,7 @@ class PilotPortal extends StatelessWidget {
     builder: (c, _) {
       final me = session.user;
       final en = Directionality.of(c) == TextDirection.ltr;
-      if (me == null || me['role'] != role) return _Login(session, role);
+      if (me == null || me['role'] != role) return PilotLogin(session, role);
       if (record)
         return RecordsScreen(key: ObjectKey(me), client: PilotRecords(session));
       return Scaffold(
@@ -113,7 +118,7 @@ class PilotPortal extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     for (final g in _groups.entries)
-                      if (g.key != role)
+                      if (g.key != 'admin' || role != 'admin')
                         Card(
                           child: ListTile(
                             leading: Icon(g.value.icon),
@@ -145,18 +150,53 @@ class PilotPortal extends StatelessWidget {
   );
 }
 
-class _Login extends StatefulWidget {
-  const _Login(this.session, this.role);
+class PilotLogin extends StatefulWidget {
+  const PilotLogin(
+    this.session,
+    this.role, {
+    super.key,
+    this.onBrandTap,
+    this.profileName,
+  });
+  final String? profileName;
+  final VoidCallback? onBrandTap;
   final PilotSession session;
   final String role;
   @override
-  State<_Login> createState() => _LoginState();
+  State<PilotLogin> createState() => _LoginState();
 }
 
-class _LoginState extends State<_Login> {
+class _LoginState extends State<PilotLogin> {
   final phone = TextEditingController(), code = TextEditingController();
   bool busy = false;
+  bool registering = false;
   String? error;
+
+  Future<void> submit() async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final number = phone.text.trim();
+      final secret = code.text.trim();
+      if (registering) {
+        await widget.session.register(
+          number,
+          secret,
+          widget.role,
+          widget.profileName!,
+        );
+      } else {
+        await widget.session.login(number, secret, widget.role);
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = _error(context, e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   void dispose() {
     phone.dispose();
@@ -167,7 +207,12 @@ class _LoginState extends State<_Login> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(_t(context, 'ورود به سرویس آنلاین', 'Online sign-in')),
+      title: widget.onBrandTap == null
+          ? Text(_t(context, 'ورود به سرویس آنلاین', 'Online sign-in'))
+          : GestureDetector(
+              onTap: widget.onBrandTap,
+              child: const Text('AI medsmarter'),
+            ),
     ),
     body: ListView(
       padding: const EdgeInsets.all(22),
@@ -175,8 +220,12 @@ class _LoginState extends State<_Login> {
         Text(
           _t(
             context,
-            'فقط برای اعضای دعوت‌شده. از اطلاعات واقعی بیمار استفاده نکنید.',
-            'Invite only. Do not use real patient data.',
+            widget.role == 'admin'
+                ? 'شماره و کد حساب مدیری را وارد کنید که در ترمینال سرور ساخته شده است.'
+                : 'نسخه آزمایشی است. از نام و شماره آزمایشی استفاده کنید. نقش‌ها در این نسخه تأیید حرفه‌ای نشده‌اند.',
+            widget.role == 'admin'
+                ? 'Use the phone and access code of the administrator account created on the server.'
+                : 'Use a demo name and phone number. Professional roles are not verified in this demo.',
           ),
         ),
         const SizedBox(height: 20),
@@ -190,7 +239,13 @@ class _LoginState extends State<_Login> {
           ),
         ),
         FieldFrame(
-          label: _t(context, 'کد خصوصی دعوت', 'Private access code'),
+          label: registering
+              ? _t(
+                  context,
+                  'رمز عبور، حداقل ۱۲ نویسه',
+                  'Password, at least 12 characters',
+                )
+              : _t(context, 'رمز عبور یا کد خصوصی', 'Password or access code'),
           child: TextField(
             controller: code,
             obscureText: true,
@@ -206,24 +261,32 @@ class _LoginState extends State<_Login> {
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         FilledButton(
-          onPressed: busy
-              ? null
-              : () async {
-                  setState(() => busy = true);
-                  try {
-                    await widget.session.login(
-                      phone.text.trim(),
-                      code.text.trim(),
-                      widget.role,
-                    );
-                  } catch (e) {
-                    if (mounted) setState(() => error = _error(context, e));
-                  } finally {
-                    if (mounted) setState(() => busy = false);
-                  }
-                },
-          child: Text(_t(context, 'ورود', 'Sign in')),
+          onPressed: busy ? null : submit,
+          child: Text(
+            registering
+                ? _t(context, 'ساخت حساب', 'Create account')
+                : _t(context, 'ورود', 'Sign in'),
+          ),
         ),
+        if (widget.onBrandTap != null)
+          TextButton(
+            onPressed: widget.onBrandTap,
+            child: Text(_t(context, 'ورود مدیر', 'Admin sign-in')),
+          ),
+        if (widget.profileName != null)
+          TextButton(
+            onPressed: busy
+                ? null
+                : () => setState(() {
+                    registering = !registering;
+                    error = null;
+                  }),
+            child: Text(
+              registering
+                  ? _t(context, 'حساب دارم', 'I have an account')
+                  : _t(context, 'ساخت حساب جدید', 'Create a new account'),
+            ),
+          ),
       ],
     ),
   );

@@ -1,4 +1,4 @@
-"""Single-host, invitation-only demo. Serve behind the bundled Caddy configuration."""
+"""Single-host, limited-access demo. Serve behind the bundled Caddy configuration."""
 
 import argparse
 import knowledge
@@ -70,6 +70,19 @@ def now():
 
 def digest(value):
     return hashlib.sha256(value.encode()).hexdigest()
+
+
+def password_hash(password, salt=None):
+    if salt is None:
+        salt = secrets.token_hex(16)
+    key = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=16384, r=8, p=1)
+    return f"scrypt${salt}${key.hex()}"
+
+
+def credential_matches(code, stored):
+    if stored.startswith("scrypt$"):
+        return secrets.compare_digest(password_hash(code, stored.split("$")[1]), stored)
+    return secrets.compare_digest(digest(code), stored)
 
 
 def clean(value, maximum):
@@ -180,6 +193,8 @@ def allowed(db, me, other):
     if not other or not other["enabled"] or me["id"] == other["id"]:
         return False
     if "admin" in (me["role"], other["role"]):
+        return True
+    if os.getenv("PILOT_DEMO_SIGNUP") == "1":
         return True
     if me["role"] == other["role"]:
         return False
@@ -467,6 +482,30 @@ def suggest(question):
 
 
 def dispatch(route, data, auth, ip):
+    if route == "register":
+        if os.getenv("PILOT_DEMO_SIGNUP") != "1":
+            raise Error(404)
+        limit("register:" + ip, 5, 600)
+        role = data.get("role")
+        if role not in ROLES[:-1]:
+            raise Error(403)
+        phone = number(clean(data.get("phone"), 24))
+        name = clean(data.get("name"), 60)
+        password = clean(data.get("code"), 80)
+        if not re.fullmatch(r"09[0-9]{9}", phone) or len(password) < 12:
+            raise Error(400)
+        credential = password_hash(password)
+        with transaction() as db:
+            if db.execute("SELECT COUNT(*) FROM users WHERE enabled").fetchone()[0] >= 10:
+                raise Error(409)
+            if db.execute("SELECT 1 FROM users WHERE phone=?", (phone,)).fetchone():
+                raise Error(409)
+            db.execute(
+                "INSERT INTO users VALUES(?,?,?,?,?,1)",
+                (secrets.token_hex(12), role, name, phone, credential),
+            )
+        return {}
+
     if route == "login":
         limit("login:" + ip, 20, 300)
         phone = number(clean(data.get("phone"), 24))
@@ -476,9 +515,7 @@ def dispatch(route, data, auth, ip):
                 "SELECT * FROM users WHERE phone=? AND enabled", (phone,)
             ).fetchone()
             if (
-                not secrets.compare_digest(
-                    digest(code), row["credential"] if row else "0" * 64
-                )
+                not credential_matches(code, row["credential"] if row else "0" * 64)
                 or not row
             ):
                 raise Error(401)
@@ -487,7 +524,7 @@ def dispatch(route, data, auth, ip):
             token = secrets.token_urlsafe(32)
             db.execute(
                 "INSERT OR REPLACE INTO sessions VALUES(?,?,?)",
-                (digest(token), row["id"], now() + TTL),
+                (digest(token), row["id"], now() + (TTL if row["role"] == "admin" else 30 * 86400)),
             )
             return {"token": token, "user": public(row)}
     if not auth.startswith("Bearer ") or len(auth) > 100:
@@ -512,6 +549,8 @@ def dispatch(route, data, auth, ip):
         if not me:
             raise Error(401)
         uid = me["id"]
+        if route == "session":
+            return {"user": public(me)}
         if route == "logout":
             db.execute("DELETE FROM sessions WHERE hash=?", (token_hash,))
             return {}
