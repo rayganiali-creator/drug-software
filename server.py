@@ -3,6 +3,7 @@
 import argparse
 import knowledge
 import hashlib
+from http.cookies import SimpleCookie
 import json
 import os
 import re
@@ -636,11 +637,14 @@ def application(env, start_response):
     from http import HTTPStatus
 
     status = 200
+    cookie_header = None
     try:
+        origin = env.get("HTTP_ORIGIN")
+        browser = bool(origin and origin == os.getenv("PILOT_WEB_ORIGIN"))
         if (
             env["REQUEST_METHOD"] != "POST"
             or env.get("QUERY_STRING")
-            or env.get("HTTP_ORIGIN")
+            or (origin and not browser)
         ):
             raise Error(403)
         if env.get("CONTENT_TYPE", "").split(";")[0] != "application/json":
@@ -656,7 +660,23 @@ def application(env, start_response):
             raise Error(404)
         ip = env.get("HTTP_X_REAL_IP", env["REMOTE_ADDR"])
         limit("ip:" + ip, 480, 60)
-        result = dispatch(path[4:], data, env.get("HTTP_AUTHORIZATION", ""), ip)
+        route = path[4:]
+        auth = env.get("HTTP_AUTHORIZATION", "")
+        cookie_name = "__Host-medsmarter"
+        cookie_options = "Path=/; Secure; HttpOnly; SameSite=Strict"
+        cookie_auth = False
+        if browser and not auth and route not in ("login", "register"):
+            cookies = SimpleCookie(env.get("HTTP_COOKIE", ""))
+            if cookie_name in cookies:
+                auth = "Bearer " + cookies[cookie_name].value
+                cookie_auth = True
+        result = dispatch(route, data, auth, ip)
+        if (browser and route == "login" and data.get("browser_session") is True
+                and result["user"]["role"] != "admin"):
+            token = result.pop("token")
+            cookie_header = f"{cookie_name}={token}; {cookie_options}; Max-Age=2592000"
+        elif cookie_auth and route == "logout":
+            cookie_header = f"{cookie_name}=; {cookie_options}; Max-Age=0"
     except Error as e:
         status, result = e.status, {}
     except (ValueError, RecursionError, TypeError):
@@ -670,6 +690,7 @@ def application(env, start_response):
             ("Content-Type", "application/json; charset=utf-8"),
             ("Cache-Control", "no-store"),
             ("Content-Length", str(len(raw))),
+            *(([("Set-Cookie", cookie_header)]) if cookie_header else []),
         ],
     )
     return [raw]

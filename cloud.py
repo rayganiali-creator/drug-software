@@ -1,6 +1,7 @@
 """Single persistent volume, single instance, TLS terminated at the platform."""
 
 import os, sqlite3, time, threading
+import mimetypes
 from pathlib import Path
 import server, knowledge
 
@@ -47,6 +48,27 @@ def application(env, start):
             db.execute("SELECT id FROM users LIMIT 1")
         start("200 OK", [("Content-Type", "text/plain"), ("Cache-Control", "no-store")])
         return [b"ok"]
+    path = env.get("PATH_INFO", "")
+    if env.get("REQUEST_METHOD") in ("GET", "HEAD") and not path.startswith("/v1/"):
+        root = Path(__file__).with_name("web").resolve()
+        target = (root / (path.lstrip("/") or "index.html")).resolve()
+        if target.is_relative_to(root) and target.is_file():
+            content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+            if target.suffix == ".wasm":
+                content_type = "application/wasm"
+            start("200 OK", [
+                ("Content-Type", content_type),
+                ("Content-Length", str(target.stat().st_size)),
+                ("Cache-Control", "no-cache"),
+                ("X-Content-Type-Options", "nosniff"),
+            ])
+            if env["REQUEST_METHOD"] == "HEAD":
+                return []
+            stream = target.open("rb")
+            if "wsgi.file_wrapper" in env:
+                return env["wsgi.file_wrapper"](stream, 65536)
+            with stream:
+                return [stream.read()]
     env.pop("HTTP_X_REAL_IP", None)
     return server.application(env, start)
 
