@@ -524,7 +524,7 @@ def dispatch(route, data, auth, ip):
             token = secrets.token_urlsafe(32)
             db.execute(
                 "INSERT OR REPLACE INTO sessions VALUES(?,?,?)",
-                (digest(token), row["id"], now() + TTL),
+                (digest(token), row["id"], now() + (TTL if row["role"] == "admin" else 30 * 86400)),
             )
             return {"token": token, "user": public(row)}
     if not auth.startswith("Bearer ") or len(auth) > 100:
@@ -549,6 +549,8 @@ def dispatch(route, data, auth, ip):
         if not me:
             raise Error(401)
         uid = me["id"]
+        if route == "session":
+            return {"user": public(me)}
         if route == "logout":
             db.execute("DELETE FROM sessions WHERE hash=?", (token_hash,))
             return {}
