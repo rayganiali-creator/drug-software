@@ -455,7 +455,7 @@ def model_completion(messages, max_tokens):
     month = datetime.now(timezone.utc).strftime("%Y-%m")
     limit(
         "ai:" + month,
-        min(300, max(0, int(os.getenv("AI_MONTHLY_CALLS", "100")))),
+        min(400, max(0, int(os.getenv("AI_MONTHLY_CALLS", "100")))),
         32 * 86400,
     )
     payload = {
