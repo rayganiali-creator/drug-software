@@ -527,7 +527,100 @@ FAQS = [
         'داروهای ضدانعقاد خطر خونریزی را افزایش می\u200cدهند. خونریزی شدید یا توقف\u200cناپذیر و ضربهٔ جدی به سر در زمان مصرف این داروها نیاز به ارزیابی فوری دارند.',
         'medicines/anticoagulants',
     ),
+    (
+        ['کاندسارتان', 'کاندسارتان برای چیست؟', 'کاربرد کاندسارتان چیست؟', 'candesartan'],
+        'کاندسارتان از گروه مسدودکننده\u200cهای گیرندهٔ آنژیوتانسین یا ARB است. پزشک می\u200cتواند آن را برای فشار خون بالا یا نارسایی قلب تجویز کند.',
+        'medicines/candesartan',
+    ),
+    (
+        ['والسارتان', 'والسارتان برای چیست؟', 'کاربرد والسارتان چیست؟', 'valsartan'],
+        'والسارتان یک دارو از گروه ARB است. برای مدیریت فشار خون بالا و در برخی افراد برای نارسایی قلب کاربرد دارد.',
+        'medicines/valsartan',
+    ),
+    (
+        ['ایربسارتان', 'ایربسارتان برای چیست؟', 'کاربرد ایربسارتان چیست؟', 'irbesartan'],
+        'ایربسارتان از گروه داروهای ARB است. برای پایین آوردن فشار خون بالا تجویز می\u200cشود.',
+        'medicines/irbesartan',
+    ),
+    (
+        ['لیزینوپریل', 'لیزینوپریل برای چیست؟', 'کاربرد لیزینوپریل چیست؟', 'lisinopril'],
+        'لیزینوپریل از مهارکننده\u200cهای ACE است. به کاهش فشار خون کمک می\u200cکند و گاهی همراه داروهای دیگر برای نارسایی قلب تجویز می\u200cشود.',
+        'medicines/lisinopril',
+    ),
+    (
+        ['پریندوپریل', 'پریندوپریل برای چیست؟', 'کاربرد پریندوپریل چیست؟', 'perindopril'],
+        'پریندوپریل از مهارکننده\u200cهای ACE است. برای کنترل فشار خون بالا به کار می\u200cرود و گاهی در درمان نارسایی قلب هم استفاده می\u200cشود.',
+        'medicines/perindopril',
+    ),
+    (
+        ['آتنولول', 'آتنولول برای چیست؟', 'کاربرد آتنولول چیست؟', 'atenolol'],
+        'آتنولول از گروه بتابلوکرهاست. برای فشار خون بالا، آنژین و بعضی اختلال\u200cهای ریتم قلب تجویز می\u200cشود.',
+        'medicines/atenolol',
+    ),
+    (
+        ['کارودیلول', 'کارودیلول برای چیست؟', 'کاربرد کارودیلول چیست؟', 'carvedilol'],
+        'کارودیلول یک بتابلوکر است. ممکن است برای فشار خون بالا یا همراه داروهای دیگر در درمان نارسایی قلب تجویز شود.',
+        'medicines/carvedilol',
+    ),
+    (
+        ['بندروفلومتازید', 'بندروفلومتازید برای چیست؟', 'کاربرد بندروفلومتازید چیست؟', 'bendroflumethiazide'],
+        'بندروفلومتازید یک داروی ادرارآور است. برای کنترل فشار خون بالا و کاهش تجمع مایع در بدن به کار می\u200cرود.',
+        'medicines/bendroflumethiazide',
+    ),
+    (
+        ['فلودیپین', 'فلودیپین برای چیست؟', 'کاربرد فلودیپین چیست؟', 'felodipine'],
+        'فلودیپین از مسدودکننده\u200cهای کانال کلسیم است. برای فشار خون بالا و آنژین تجویز می\u200cشود.',
+        'medicines/felodipine',
+    ),
+    (
+        ['نیکوراندیل', 'نیکوراندیل برای چیست؟', 'کاربرد نیکوراندیل چیست؟', 'nicorandil'],
+        'نیکوراندیل یک داروی نسخه\u200cای برای درمان و پیشگیری از درد ناشی از آنژین است. با گشاد کردن عروق به خون\u200cرسانی قلب کمک می\u200cکند.',
+        'medicines/nicorandil',
+    ),
 ]
+
+
+QUESTION_TARGET = 1000
+PERSIAN_QUESTION_WRAPPERS = (
+    "لطفاً بگویید {question}؟",
+    "می‌شه بگید {question}؟",
+    "توضیح می‌دید {question}؟",
+    "یه سؤال دارم، {question}؟",
+    "سلام، {question}؟",
+    "مختصر بگید {question}؟",
+)
+
+
+def with_question_variants():
+    questions_by_entry = [list(questions) for questions, _, _ in FAQS]
+    seen = {knowledge.norm(q) for questions in questions_by_entry for q in questions}
+    if len(seen) != sum(map(len, questions_by_entry)):
+        raise ValueError("Duplicate curated FAQ aliases")
+
+    # Round-robin across entries so the extra phrases cover the whole bank.
+    for index in range(max(len(questions) for questions, _, _ in FAQS)):
+        for wrapper in PERSIAN_QUESTION_WRAPPERS:
+            for aliases, (questions, _, _) in zip(questions_by_entry, FAQS):
+                if len(seen) >= QUESTION_TARGET:
+                    break
+                if index >= len(questions):
+                    continue
+                question = questions[index].rstrip()
+                if not question.endswith(("؟", "?")):
+                    continue
+                if not any("\u0600" <= char <= "\u06ff" and char.isalpha() for char in question):
+                    continue
+                variant = wrapper.format(question=question.rstrip("؟?"))
+                normalized = knowledge.norm(variant)
+                if normalized not in seen:
+                    aliases.append(variant)
+                    seen.add(normalized)
+    if len(seen) != QUESTION_TARGET:
+        raise ValueError(f"Expected {QUESTION_TARGET} distinct FAQ questions, got {len(seen)}")
+    return [
+        (aliases, text, slug)
+        for aliases, (_, text, slug) in zip(questions_by_entry, FAQS)
+    ]
 
 
 def install():
@@ -547,7 +640,7 @@ def install():
 
     aliases = {knowledge.norm(q) for item in data["faq"] for q in item["questions"]}
     added = 0
-    for questions, text, slug in FAQS:
+    for questions, text, slug in with_question_variants():
         new_questions = [q for q in questions if knowledge.norm(q) not in aliases]
         if not new_questions:
             continue
@@ -566,6 +659,7 @@ def install():
             "expires": "2027-12-31",
             "approved": True,
         })
+        aliases.update(knowledge.norm(q) for q in new_questions)
         added += len(new_questions)
 
     if added:
