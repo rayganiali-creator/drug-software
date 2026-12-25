@@ -11,3 +11,5 @@
 
 !web/
 !web/**
+
+!heart_faq.py
