@@ -121,6 +121,13 @@ class Upgrade(unittest.TestCase):
             self.call("patient", "medical_respond", {"peer": peer, "scope": "medications", "accept": True})
             view = self.call(role, "care", {"patient": p})
             self.assertEqual(set(view["profile"]), {"medications"})
+            if role != "industry":
+                self.call(role, "medical_request", {"peer": p, "scope": "clinical"})
+                self.call("patient", "medical_respond", {"peer": peer, "scope": "clinical", "accept": True})
+                view = self.call(role, "care", {"patient": p})
+                self.assertIn("clinical", view["profile"])
+                self.call("patient", "medical_revoke", {"peer": peer, "scope": "clinical"})
+                self.assertEqual(set(self.call(role, "care", {"patient": p})["profile"]), {"medications"})
             self.call("patient", "medical_revoke", {"peer": peer, "scope": "medications"})
             self.call(role, "care", {"patient": p}, 403)
             self.call(role, "history", {"peer": p})
