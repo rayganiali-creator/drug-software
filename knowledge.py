@@ -89,7 +89,7 @@ def lookup(q=None):
 
 # Accept only words from public question titles and common question words.
 QUESTION_WORDS = frozenset("""
-سلام لطفا لطفاً ممنون میشه می شود بشه بگید بگی بگویید توضیح بده بدی بدید به را رو برای درباره
+سلام لطفا لطفاً ممنون میشه می شود بشه بگید بگی بگویید توضیح دید بده بدی بدید به را رو برای درباره شه نمی نمیشه
 مورد چیه چی چه چیست چطور چگونه چرا آیا دارد داره دارند نیست است هست یعنی کدام کدوم
 و یا از در با که این آن اون یک هم چه جوری می کند کنن کنم میده نشان نشون میدهد واسه بفرمایید کاربرد داره استفاده
 what why how when is are do does a an the about tell explain please and or in of for

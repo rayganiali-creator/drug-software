@@ -580,7 +580,9 @@ FAQS = [
 ]
 
 
-QUESTION_TARGET = 1000
+import cardio_library  # noqa: E402
+
+QUESTION_TARGET = 3000
 PERSIAN_QUESTION_WRAPPERS = (
     "لطفاً بگویید {question}؟",
     "می‌شه بگید {question}؟",
@@ -591,36 +593,56 @@ PERSIAN_QUESTION_WRAPPERS = (
 )
 
 
-def with_question_variants():
-    questions_by_entry = [list(questions) for questions, _, _ in FAQS]
-    seen = {knowledge.norm(q) for questions in questions_by_entry for q in questions}
-    if len(seen) != sum(map(len, questions_by_entry)):
-        raise ValueError("Duplicate curated FAQ aliases")
+def curated_entries():
+    entries = []
+    for questions, text, slug in FAQS:
+        source_path = slug if "/" in slug else f"conditions/{slug}"
+        entries.append((
+            list(questions),
+            text,
+            "NHS | https://www.nhs.uk/" + source_path + "/"
+            + (" | https://www.nhs.uk/conditions/electrocardiogram/"
+               if questions[0] == "فرق نوار قلب و اکو چیست؟" else "")
+            + (" | https://www.nhs.uk/medicines/apixaban/"
+               if questions[0] == "فرق کلوپیدوگرل و آپیکسابان چیست؟" else ""),
+        ))
+    entries.extend(cardio_library.entries())
+    return entries
 
-    # Round-robin across entries so the extra phrases cover the whole bank.
-    for index in range(max(len(questions) for questions, _, _ in FAQS)):
+
+def with_question_variants(entries=None):
+    entries = [(list(q), t, s) for q, t, s in (entries or curated_entries())]
+    seen = {knowledge.norm(q) for questions, _, _ in entries for q in questions}
+    if len(seen) != sum(len(questions) for questions, _, _ in entries):
+        raise ValueError("Duplicate curated FAQ aliases")
+    eligible = [
+        [
+            q for q in questions
+            if q.rstrip().endswith(("؟", "?"))
+            and any("\u0600" <= char <= "\u06ff" and char.isalpha() for char in q)
+        ]
+        for questions, _, _ in entries
+    ]
+    # One wrapper for every entry before any entry gets a second wrapper,
+    # so all cards (including late drug cards) get natural question forms.
+    for depth in range(max((len(items) for items in eligible), default=0)):
         for wrapper in PERSIAN_QUESTION_WRAPPERS:
-            for aliases, (questions, _, _) in zip(questions_by_entry, FAQS):
+            for index, (questions, _, _) in enumerate(entries):
                 if len(seen) >= QUESTION_TARGET:
                     break
-                if index >= len(questions):
+                if depth >= len(eligible[index]):
                     continue
-                question = questions[index].rstrip()
-                if not question.endswith(("؟", "?")):
-                    continue
-                if not any("\u0600" <= char <= "\u06ff" and char.isalpha() for char in question):
-                    continue
-                variant = wrapper.format(question=question.rstrip("؟?"))
+                question = eligible[index][depth].strip().rstrip("؟? ").strip()
+                variant = wrapper.format(question=question)
                 normalized = knowledge.norm(variant)
                 if normalized not in seen:
-                    aliases.append(variant)
+                    questions.append(variant)
                     seen.add(normalized)
-    if len(seen) != QUESTION_TARGET:
-        raise ValueError(f"Expected {QUESTION_TARGET} distinct FAQ questions, got {len(seen)}")
-    return [
-        (aliases, text, slug)
-        for aliases, (_, text, slug) in zip(questions_by_entry, FAQS)
-    ]
+            if len(seen) >= QUESTION_TARGET:
+                break
+        if len(seen) >= QUESTION_TARGET:
+            break
+    return entries
 
 
 def install():
@@ -639,32 +661,31 @@ def install():
                         data[group].append(item)
 
     aliases = {knowledge.norm(q) for item in data["faq"] for q in item["questions"]}
-    added = 0
-    for questions, text, slug in with_question_variants():
+    answers = {(item["source"], item["text"]) for item in data["faq"]}
+    added_questions = 0
+    added_answers = 0
+    for questions, text, source in with_question_variants():
         new_questions = [q for q in questions if knowledge.norm(q) not in aliases]
         if not new_questions:
             continue
-        source_path = slug if "/" in slug else f"conditions/{slug}"
         data["faq"].append({
             "questions": new_questions,
             "text": text,
-            "source": (
-                f"NHS | https://www.nhs.uk/{source_path}/"
-                + (" | https://www.nhs.uk/conditions/electrocardiogram/"
-                   if questions[0] == "فرق نوار قلب و اکو چیست؟" else "")
-                + (" | https://www.nhs.uk/medicines/apixaban/"
-                   if questions[0] == "فرق کلوپیدوگرل و آپیکسابان چیست؟" else "")
-            ),
-            "reviewer": "بازبینی منبع NHS برای دمو",
+            "source": source,
+            "reviewer": "بازبینی منبع NHS و FDA برای دمو",
             "expires": "2027-12-31",
             "approved": True,
         })
         aliases.update(knowledge.norm(q) for q in new_questions)
-        added += len(new_questions)
+        added_questions += len(new_questions)
+        if (source, text) not in answers:
+            answers.add((source, text))
+            added_answers += 1
 
-    if added:
+    if added_questions:
         knowledge.build(data, str(target))
-    print(f"Added {added} heart-health questions.")
+    print(f"Added {added_answers} answers and {added_questions} searchable questions.")
+    print(f"Active bank: {len(answers)} independent answers, {len(aliases)} question phrases.")
 
 
 if __name__ == "__main__":
