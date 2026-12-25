@@ -108,6 +108,9 @@ class Upgrade(unittest.TestCase):
             self.call(role, "medical_request", {"peer": p, "scope": "medications"}, 403)
             self.call("patient", "request", {"peer": peer})
             self.call(role, "respond", {"peer": p, "accept": True})
+            with server.transaction() as db:
+                db.execute("INSERT OR IGNORE INTO grants VALUES(?,?)", (p, peer))
+                db.execute("INSERT INTO shares VALUES(?,?)", (p, peer))
             self.call(role, "care", {"patient": p}, 403)
             if role == "industry":
                 self.call(role, "medical_request", {"peer": p, "scope": "clinical"}, 403)

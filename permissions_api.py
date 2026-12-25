@@ -64,17 +64,13 @@ def scopes(db, patient, peer):
             (patient, peer),
         )
     }
-    legacy = db.execute(
-        "SELECT 1 FROM shares JOIN grants USING(patient,peer) WHERE patient=? AND peer=?",
-        (patient, peer),
-    ).fetchone()
     role = db.execute("SELECT role FROM users WHERE id=? AND enabled", (peer,)).fetchone()
     if not role or role["role"] not in ("physician", "pharmacist", "industry"):
         return set()
     eligible = ("medications",) if role["role"] == "industry" else ("medications", "clinical")
     return {
         scope for scope in eligible
-        if explicit.get(scope) == "granted" or (scope not in explicit and legacy and role["role"] != "industry")
+        if explicit.get(scope) == "granted"
     }
 
 
@@ -117,15 +113,6 @@ def handle(db, me, route, data, api):
                     WHERE p.{owner}=? ORDER BY p.updated DESC""", (uid,)
             )
         ]
-        if role == "patient":
-            for row in db.execute(
-                "SELECT u.* FROM shares s JOIN users u ON s.peer=u.id WHERE s.patient=?",
-                (uid,),
-            ):
-                for scope in scopes(db, uid, row["id"]):
-                    if not any(item["peer"] == row["id"] and item["scope"] == scope for item in grants):
-                        grants.append({"scope": scope, "status": "granted", "peer": row["id"],
-                                       "name": row["name"], "role": row["role"]})
         return {"permissions": grants}
     peer = api.clean(data.get("peer"), 32)
     other = db.execute("SELECT * FROM users WHERE id=?", (peer,)).fetchone()

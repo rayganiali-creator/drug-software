@@ -326,9 +326,9 @@ def care(db, me, route, d, session):
         ).rowcount:
             raise Error(403)
     providers = [
-        dict(public(u), shared=bool(u["shared"]))
+        dict(public(u), shared=bool(permissions_api.scopes(db, uid, u["id"])))
         for u in db.execute(
-            """SELECT u.*,s.peer AS shared FROM users u JOIN grants g ON u.id=g.peer LEFT JOIN shares s ON s.peer=g.peer AND s.patient=g.patient WHERE g.patient=? AND u.enabled AND u.role IN ('physician','pharmacist')""",
+            """SELECT u.* FROM users u JOIN grants g ON u.id=g.peer WHERE g.patient=? AND u.enabled AND u.role IN ('physician','pharmacist')""",
             (uid,),
         )
     ]
@@ -347,9 +347,8 @@ def care(db, me, route, d, session):
         return {}
     rows = db.execute(
         """SELECT p.*,u.name FROM profiles p JOIN users u ON u.id=p.uid WHERE u.enabled
-           AND (p.uid=? OR EXISTS(SELECT 1 FROM shares s WHERE s.patient=p.uid AND s.peer=?)
-           OR EXISTS(SELECT 1 FROM clinical_permissions g WHERE g.patient=p.uid AND g.peer=? AND g.status='granted'))""",
-        (uid, uid, uid),
+           AND (p.uid=? OR EXISTS(SELECT 1 FROM clinical_permissions g WHERE g.patient=p.uid AND g.peer=? AND g.status='granted'))""",
+        (uid, uid),
     ).fetchall()
     rules = knowledge.lookup()
     if os.getenv("DEMO_ALERTS") == "1":
