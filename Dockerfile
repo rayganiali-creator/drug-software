@@ -4,6 +4,7 @@ WORKDIR /app
 COPY requirements.txt* gunicorn*.whl* ./
 RUN if ls gunicorn*.whl >/dev/null 2>&1; then export PIP_NO_INDEX=1; fi; pip install --no-cache-dir --find-links=. --require-hashes -r requirements.txt && mkdir -p /data && chown 10001:10001 /data && chmod 700 /data
 COPY --chmod=0444 server.py knowledge.py editor.py cloud.py ./
+ENV PILOT_DEMO_SIGNUP=1
 ENV GUNICORN_CMD_ARGS=--no-control-socket
 COPY --chmod=0444 mount_init.py /app/mount_init.py
 EXPOSE 8080
