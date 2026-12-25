@@ -43,6 +43,25 @@ class Demo(unittest.TestCase):
     def uid(self, r):
         return self.users[r]["user"]["id"]
 
+    def test_demo_signup_search_and_chat(self):
+        account = dict(phone="09000000008", role="patient", name="New demo",
+                       code="a-demo-password-strong")
+        with patch.dict(os.environ, {"PILOT_DEMO_SIGNUP": "0"}):
+            self.call("register", expected=404, **account)
+        with patch.dict(os.environ, {"PILOT_DEMO_SIGNUP": "1"}):
+            self.call("register", expected=403, **dict(account, role="admin"))
+            self.call("register", **account)
+            self.call("register", expected=409, **account)
+            credentials = {k: account[k] for k in ("phone", "role", "code")}
+            self.users["new"] = self.call("login", **credentials)
+            for role in ("physician", "pharmacist", "industry", "admin"):
+                result = self.call("search", "new", role=role, q=self.phones[role])
+                self.assertEqual(result["people"], [self.users[role]["user"]])
+                self.call("send", "new", peer=self.uid(role), text="hello", nonce=role)
+                self.call("send", role, peer=self.uid("new"), text="reply", nonce="reply")
+                thread = self.call("history", "new", peer=self.uid(role))
+                self.assertEqual([m["body"] for m in thread["messages"]], ["reply", "hello"])
+
     def test_access_matrix(self):
         for a in s.ROLES:
             for b in s.ROLES:

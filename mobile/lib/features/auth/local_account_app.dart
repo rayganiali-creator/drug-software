@@ -751,8 +751,19 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         child: AppBackdrop(child: child!),
       ),
     ),
-    home: Builder(
-      builder: (context) {
+    home: ListenableBuilder(
+      listenable: _online,
+      builder: (context, _) {
+        final role = _role;
+        if (hasPilot && _name != null && role != null &&
+            _online.user?['role'] != role.name) {
+          return PilotLogin(
+            _online,
+            role.name,
+            profileName: _name,
+            onBrandTap: () => _tapBrand(context),
+          );
+        }
         final account = _name != null && _role != null;
         final patient = _role == _Role.patient;
         final takenKey = _takenKey;

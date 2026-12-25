@@ -65,6 +65,21 @@ class PilotSession extends ChangeNotifier {
     return jsonDecode(utf8.decode(bytes)) as JsonMap;
   }
 
+  Future<void> register(
+    String phone,
+    String password,
+    String role,
+    String name,
+  ) async {
+    await _request('register', {
+      'phone': phone,
+      'code': password,
+      'role': role,
+      'name': name,
+    }, null);
+    await login(phone, password, role);
+  }
+
   Future<void> login(String phone, String code, String role) async {
     final id = ++_generation;
     final result = await _request('login', {
