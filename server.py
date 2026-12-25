@@ -360,7 +360,7 @@ TOPICS = {
 }
 
 
-def answer(db, me, q, session, *, excerpt=False):
+def answer(db, me, q, session, *, excerpt=False, direct=False):
     key = knowledge.norm(q)
     selected = [
         g
@@ -423,11 +423,16 @@ def answer(db, me, q, session, *, excerpt=False):
         return {"answer": (text or "—") + "\nپرونده ثبت‌شده / Saved record"}
     items = knowledge.lookup(q)
     if not items:
-        return {
-            "answer": "فقط به پرسش‌های پزشکی و دارویی موجود در منبع پاسخ می‌دهم. پاسخی پیدا نشد. / No matching medical source."
+        result = {
+            "answer": "منبعی برای این سؤال پیدا نشد. سؤال عمومی را کوتاه‌تر یا با نام بیماری بپرسید. / No matching medical source."
         }
+        if direct:
+            result["_try_direct"] = True
+        return result
     item = items[0]
     result = {"answer": item["text"] + "\n" + item["source"]}
+    if direct:
+        result["_try_direct"] = True
     if excerpt:
         result["_public_text"] = item["text"]
     return result
@@ -516,6 +521,34 @@ def add_public_excerpt(result):
     return result
 
 
+def answer_public_question(question, fallback):
+    safe_question, candidates = knowledge.public_candidates(question)
+    if not candidates:
+        return fallback
+    references = [
+        {"id": index, "text": item["text"]}
+        for index, item in enumerate(candidates, 1)
+    ]
+    try:
+        selection = model_completion([
+            {"role": "system", "content": (
+                "Select the single public reference that directly answers the question. "
+                "Return only its numeric id. Return 0 if no reference directly answers, "
+                "the request is about an individual, or it requires diagnosis or treatment advice."
+            )},
+            {"role": "user", "content": json.dumps(
+                {"question": safe_question, "references": references}, ensure_ascii=False
+            )},
+        ], 8)
+    except (Error, OSError, ValueError):
+        return fallback
+    if not re.fullmatch(r"[1-3]", selection) or int(selection) > len(candidates):
+        return fallback
+    item = candidates[int(selection) - 1]
+    return {"answer": "پاسخ با بررسی منبع / Source matched by AI\n"
+                     + item["text"] + "\n" + item["source"]}
+
+
 def dispatch(route, data, auth, ip):
     if route == "register":
         if os.getenv("PILOT_DEMO_SIGNUP") != "1":
@@ -597,10 +630,15 @@ def dispatch(route, data, auth, ip):
                 "SELECT 1 FROM sessions WHERE hash=? AND expires>?", (token_hash, now())
             ).fetchone():
                 raise Error(401)
+            question = clean(data.get("question"), 350)
+            direct = os.getenv("AI_ASSISTANT_DIRECT") == "1"
             result = answer(
-                db, me, clean(data.get("question"), 350), token_hash,
-                excerpt=os.getenv("AI_ASSISTANT_EXCERPT") == "1",
+                db, me, question, token_hash,
+                excerpt=not direct and os.getenv("AI_ASSISTANT_EXCERPT") == "1",
+                direct=direct,
             )
+        if result.pop("_try_direct", False):
+            return answer_public_question(question, result)
         return add_public_excerpt(result)
     if route == "send":
         limit("send:" + uid, 20, 60)
