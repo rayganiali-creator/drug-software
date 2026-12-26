@@ -65,6 +65,28 @@ class Upgrade(unittest.TestCase):
             row = db.execute("SELECT * FROM users WHERE id=?", (auth["user"]["id"],)).fetchone()
             self.assertNotIn("12345", tuple(row))
 
+    def test_replies_and_reports(self):
+        for role in server.ROLES[:-1]:
+            self.call(role, "send", {"peer": self.uid("admin"), "text": "hello", "nonce": "first"})
+            mid = self.call("admin", "history", {"peer": self.uid(role)})["messages"][0]["id"]
+            self.call("admin", "send", {"peer": self.uid(role), "text": "reply", "reply_to": mid, "nonce": role})
+            self.assertEqual(self.call(role, "history", {"peer": self.uid("admin")})["messages"][0]["quote"], "hello")
+            self.call("admin", "report", {"message_id": mid})
+            self.call(role, "report", {"message_id": mid}, 404)
+        self.call("patient", "send", {"peer": self.uid("admin"), "text": "other", "reply_to": mid, "nonce": "new"}, 400)
+        self.call("patient", "reports", expected=403)
+        self.assertEqual(len(self.call("admin", "reports")["items"]), 4)
+
+    def test_interactions(self):
+        reply = self.call("patient", "ask", {"question": "آیا وارفارین و آسپرین تداخل دارند؟"})
+        self.assertIn("خونریزی", reply["answer"])
+        self.assertIn("NHS", reply["answer"])
+        result = self.call("patient", "interactions", {"items": ["وارفارین","aspirin","unknown"]})
+        self.assertEqual(len(result["unknown"]), 2)
+        self.assertEqual(result["matches"][0]["level"], "danger")
+        food = self.call("patient", "interactions", {"items": ["Plavix","آب گریپ فروت"]})
+        self.assertEqual(food["matches"][0]["level"], "review")
+
     def test_chat_and_receipts(self):
         doctor = self.uid("physician")
         patient = self.uid("patient")
@@ -137,10 +159,10 @@ class Upgrade(unittest.TestCase):
             self.call(role, "care", {"patient": p}, 403)
             if role == "industry":
                 self.call(role, "medical_request", {"peer": p, "scope": "clinical"}, 403)
-            self.call(role, "medical_request", {"peer": p, "scope": "medications"})
+            self.call(role, "medical_request", {"peer": p, "scope": "medications", "purpose": "medication_review"})
             self.call("patient", "medical_respond", {"peer": peer, "scope": "medications", "accept": False})
             self.call(role, "care", {"patient": p}, 403)
-            self.call(role, "medical_request", {"peer": p, "scope": "medications"})
+            self.call(role, "medical_request", {"peer": p, "scope": "medications", "purpose": "medication_review"})
             self.call("patient", "medical_respond", {"peer": peer, "scope": "medications", "accept": True})
             view = self.call(role, "care", {"patient": p})
             self.assertEqual(set(view["profile"]), {"medications"})

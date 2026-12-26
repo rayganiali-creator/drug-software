@@ -12,36 +12,34 @@ import 'session.dart';
 
 String _t(BuildContext c, String fa, String en) =>
     Directionality.of(c) == TextDirection.rtl ? fa : en;
-String _error(BuildContext c, Object e) =>
-    switch (e is PilotError ? e.status : 0) {
-      401 => _t(
-        c,
-        'شماره یا کد درست نیست یا زمان ورود تمام شده است.',
-        'Invalid credentials or expired session.',
-      ),
-      403 => _t(c, 'برای این حساب دسترسی ندارید.', 'Access denied.'),
-      409 => _t(
-        c,
-        'شماره قبلاً ثبت شده یا ظرفیت حساب‌ها پر است.',
-        'Phone already registered or account limit reached.',
-      ),
-      429 => _t(
-        c,
-        'سقف درخواست‌ها پر شده است. بعداً دوباره تلاش کنید.',
-        'Request limit reached. Try later.',
-      ),
-      400 => _t(
-        c,
-        'ورودی را بررسی کنید. اطلاعات شخصی نفرستید.',
-        'Check your input. Omit personal information.',
-      ),
-      503 => _t(c, 'سرویس فعلاً در دسترس نیست.', 'Service unavailable.'),
-      _ => _t(
-        c,
-        'پاسخی دریافت نشد. اتصال را بررسی کنید.',
-        'No response. Check your connection.',
-      ),
-    };
+String _error(BuildContext c, Object e) => switch (e is PilotError
+    ? e.status
+    : 0) {
+  401 => _t(
+    c,
+    'شماره یا کد درست نیست یا زمان ورود تمام شده است.',
+    'Invalid credentials or expired session.',
+  ),
+  403 => _t(c, 'برای این حساب دسترسی ندارید.', 'Access denied.'),
+  409 => _t(c, 'این شماره قبلاً ثبت شده است.', 'Phone already registered.'),
+  507 => _t(c, 'ظرفیت ثبت‌نام تکمیل است.', 'Registration capacity reached.'),
+  429 => _t(
+    c,
+    'سقف درخواست‌ها پر شده است. بعداً دوباره تلاش کنید.',
+    'Request limit reached. Try later.',
+  ),
+  400 => _t(
+    c,
+    'ورودی را بررسی کنید. اطلاعات شخصی نفرستید.',
+    'Check your input. Omit personal information.',
+  ),
+  503 => _t(c, 'سرویس فعلاً در دسترس نیست.', 'Service unavailable.'),
+  _ => _t(
+    c,
+    'پاسخی دریافت نشد. اتصال را بررسی کنید.',
+    'No response. Check your connection.',
+  ),
+};
 
 const _groups = {
   'patient': CareDirectoryCategory.patients,
@@ -235,7 +233,6 @@ enum _EntryStep { welcome, signIn, credentials, profile }
 class _LoginState extends State<PilotLogin> {
   final phone = TextEditingController();
   final password = TextEditingController();
-  final certificate = TextEditingController();
   final name = TextEditingController();
   final form = GlobalKey<FormState>();
   final firstField = FocusNode();
@@ -260,10 +257,9 @@ class _LoginState extends State<PilotLogin> {
       obscured = true;
       if (next == _EntryStep.welcome) {
         password.clear();
-        certificate.clear();
       }
     });
-    if (next != _EntryStep.welcome) {
+    if (next == _EntryStep.signIn || next == _EntryStep.profile) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && step == next) firstField.requestFocus();
       });
@@ -293,7 +289,6 @@ class _LoginState extends State<PilotLogin> {
           password.text.trim(),
           role!,
           name.text.trim(),
-          certificateNumber: digits(certificate.text.trim()),
         );
       } else {
         await widget.session.login(number, password.text.trim(), widget.role);
@@ -307,7 +302,7 @@ class _LoginState extends State<PilotLogin> {
 
   @override
   void dispose() {
-    for (final controller in [phone, password, certificate, name]) {
+    for (final controller in [phone, password, name]) {
       controller.dispose();
     }
     firstField.dispose();
@@ -324,10 +319,27 @@ class _LoginState extends State<PilotLogin> {
   Widget credentials(bool registering) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      if (registering) ...[
+        TextFormField(
+          controller: name,
+          focusNode: firstField,
+          enabled: !busy,
+          decoration: field(
+            t('نام و نام خانوادگی', 'Full name'),
+            Icons.person_outline,
+          ),
+          textInputAction: TextInputAction.next,
+          maxLength: 60,
+          validator: (value) => (value?.trim().isEmpty ?? true)
+              ? t('نام را وارد کنید.', 'Enter your name.')
+              : null,
+        ),
+        const SizedBox(height: 14),
+      ],
       TextFormField(
         key: const ValueKey('auth-phone'),
         controller: phone,
-        focusNode: firstField,
+        focusNode: registering ? null : firstField,
         enabled: !busy,
         decoration: field(
           t('شمارهٔ همراه', 'Phone number'),
@@ -348,28 +360,6 @@ class _LoginState extends State<PilotLogin> {
                 'Enter a valid mobile number.',
               ),
       ),
-      if (registering) ...[
-        const SizedBox(height: 14),
-        TextFormField(
-          key: const ValueKey('auth-certificate'),
-          controller: certificate,
-          decoration: field(
-            t('شمارهٔ شناسنامه', 'Birth certificate number'),
-            Icons.badge_outlined,
-          ),
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.next,
-          textDirection: TextDirection.ltr,
-          maxLength: 10,
-          validator: (value) =>
-              RegExp(r'^\d{1,10}$').hasMatch(digits(value?.trim() ?? ''))
-              ? null
-              : t(
-                  'شمارهٔ شناسنامه را با عدد وارد کنید.',
-                  'Enter the certificate number in digits.',
-                ),
-        ),
-      ],
       const SizedBox(height: 14),
       TextFormField(
         key: const ValueKey('auth-password'),
@@ -413,21 +403,6 @@ class _LoginState extends State<PilotLogin> {
   Widget profile() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      TextFormField(
-        controller: name,
-        focusNode: firstField,
-        enabled: !busy,
-        decoration: field(
-          t('نام و نام خانوادگی', 'Full name'),
-          Icons.person_outline,
-        ),
-        textInputAction: TextInputAction.done,
-        maxLength: 60,
-        validator: (value) => (value?.trim().isEmpty ?? true)
-            ? t('نام را وارد کنید.', 'Enter your name.')
-            : null,
-      ),
-      const SizedBox(height: 14),
       DropdownButtonFormField<String>(
         initialValue: role,
         decoration: field(t('نوع حساب', 'Account type'), Icons.groups_outlined),
@@ -505,8 +480,8 @@ class _LoginState extends State<PilotLogin> {
                             'Create your account',
                           ),
                           _EntryStep.profile => t(
-                            'انتخاب نوع حساب',
-                            'Choose your account type',
+                            'ایجاد پروفایل',
+                            'Create your profile',
                           ),
                         },
                         style: theme.textTheme.headlineSmall?.copyWith(
@@ -525,12 +500,12 @@ class _LoginState extends State<PilotLogin> {
                             'Enter your phone number and password.',
                           ),
                           _EntryStep.credentials => t(
-                            'مرحلهٔ ۱ از ۲ · مشخصات ورود',
-                            'Step 1 of 2 · Sign-in details',
+                            'مرحلهٔ ۱ از ۲ · نوع حساب',
+                            'Step 1 of 2 · Account type',
                           ),
                           _EntryStep.profile => t(
-                            'مرحلهٔ ۲ از ۲ · نام و نوع حساب',
-                            'Step 2 of 2 · Name and account type',
+                            'مرحلهٔ ۲ از ۲ · نام، شماره و رمز',
+                            'Step 2 of 2 · Profile details',
                           ),
                         },
                         style: theme.textTheme.bodyMedium?.copyWith(
@@ -554,10 +529,10 @@ class _LoginState extends State<PilotLogin> {
                             child: Text(t('ورود مدیر', 'Admin sign-in')),
                           ),
                       ] else ...[
-                        if (step == _EntryStep.profile)
+                        if (step == _EntryStep.credentials)
                           profile()
                         else
-                          credentials(step == _EntryStep.credentials),
+                          credentials(step == _EntryStep.profile),
                         if (error != null) ...[
                           const SizedBox(height: 14),
                           Semantics(
@@ -846,7 +821,12 @@ Future<void> _openThread(
                     c,
                     session,
                     'medical_request',
-                    {'peer': p['id'], 'scope': scope},
+                    {
+                      'peer': p['id'],
+                      'scope': scope,
+                      if (session.user?['role'] == 'industry')
+                        'purpose': 'medication_review',
+                    },
                     _t(c, 'درخواست دسترسی ثبت شد.', 'Access request recorded.'),
                   ),
                 ),
@@ -1038,6 +1018,13 @@ class _RelationshipCenterState extends State<_RelationshipCenter> {
                             'Conditions, allergies and symptoms',
                           )) +
                     '\n' +
+                    (p['role'] == 'industry'
+                        ? _t(
+                            context,
+                            'فقط برای بررسی داروها\n',
+                            'Medication review only\n',
+                          )
+                        : '') +
                     (switch (p['status']) {
                       'pending' => _t(context, 'در انتظار', 'Pending'),
                       'granted' => _t(context, 'تأییدشده', 'Granted'),
@@ -1127,6 +1114,7 @@ class _ThreadState extends State<_Thread> {
       consent = false;
   Object? error;
   String? pending, nonce;
+  JsonMap? replying;
   bool get ai => widget.peer == null;
   @override
   void initState() {
@@ -1264,12 +1252,18 @@ class _ThreadState extends State<_Thread> {
         ai ? 'ask' : 'send',
         ai
             ? {'question': text}
-            : {'peer': widget.peer, 'text': text, 'nonce': nonce},
+            : {
+                'peer': widget.peer,
+                'text': text,
+                'nonce': nonce,
+                if (replying != null) 'reply_to': replying!['id'],
+              },
       );
       if (ai)
         widget.session.answers.insertAll(0, [result['answer'] as String, text]);
       if (!mounted) return;
       pending = null;
+      replying = null;
       editor.clear();
       widget.session.drafts.remove(widget.peer);
       if (!ai) await read();
@@ -1335,6 +1329,13 @@ class _ThreadState extends State<_Thread> {
                       ),
                     ),
                   ),
+                if (row?['quote'] != null)
+                  Text(
+                    '↪ ${row!['quote']}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: ink, fontStyle: FontStyle.italic),
+                  ),
                 SelectableText(
                   body,
                   style: TextStyle(color: ink, height: 1.65),
@@ -1386,8 +1387,36 @@ class _ThreadState extends State<_Thread> {
                           size: 18,
                           color: ink,
                         ),
-                        onSelected: (kind) => react(row, kind),
+                        onSelected: (kind) async {
+                          if (kind == 'reply') {
+                            setState(() {
+                              replying = row;
+                              pending = null;
+                            });
+                          } else if (kind == 'report') {
+                            await _threadAction(
+                              context,
+                              widget.session,
+                              'report',
+                              {'message_id': row['id']},
+                              _t(context, 'گزارش ثبت شد.', 'Report received.'),
+                            );
+                          } else {
+                            await react(row, kind);
+                          }
+                        },
                         itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: 'reply',
+                            child: Text(_t(context, 'پاسخ', 'Reply')),
+                          ),
+                          if (!mine)
+                            PopupMenuItem(
+                              value: 'report',
+                              child: Text(
+                                _t(context, 'گزارش تخلف', 'Report abuse'),
+                              ),
+                            ),
                           PopupMenuItem(
                             value: 'like',
                             child: Text(_t(context, '👍 پسند', '👍 Like')),
@@ -1556,6 +1585,31 @@ class _ThreadState extends State<_Thread> {
                         _error(context, error!),
                         style: TextStyle(color: colors.error),
                       ),
+                    ),
+                  ),
+                if (replying != null && !blocked)
+                  ListTile(
+                    title: Text(
+                      '↪ ${replying!['body']}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: sending
+                          ? null
+                          : () => setState(() {
+                              replying = null;
+                              pending = null;
+                            }),
+                    ),
+                  ),
+                if (sending && ai)
+                  Text(
+                    _t(
+                      context,
+                      'در حال جست‌وجوی منابع و آماده‌سازی پاسخ…',
+                      'Searching references and preparing a response…',
                     ),
                   ),
                 if (sending) const LinearProgressIndicator(minHeight: 2),

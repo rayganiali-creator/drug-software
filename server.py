@@ -2,6 +2,8 @@
 
 import argparse
 import knowledge
+import interactions
+import semantic_index
 import permissions_api
 import sys as runtime_sys
 import hashlib
@@ -56,10 +58,7 @@ CREATE TABLE IF NOT EXISTS reactions(
  kind TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(message_id,uid));
 """
 
-NOT_IN_SOURCE = (
-    "هنوز این مورد در منبع نیست. بعد از به‌روزرسانی بانک، پاسخ آن اضافه و در دسترس قرار می‌گیرد. "
-    "/ Not in the source yet."
-)
+NOT_IN_SOURCE = "اطلاعات کافی برای پاسخ معتبر به این سؤال در پایگاه دانش فعلی وجود ندارد."
 
 
 class Error(Exception):
@@ -83,7 +82,16 @@ def transaction():
 
 def init():
     with transaction() as db:
-        db.executescript(SCHEMA + permissions_api.SCHEMA)
+        db.executescript(SCHEMA + permissions_api.SCHEMA + """
+        CREATE TABLE IF NOT EXISTS message_links(
+          child INTEGER PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
+          parent INTEGER REFERENCES messages(id) ON DELETE SET NULL);
+        CREATE TABLE IF NOT EXISTS abuse_reports(
+          reporter TEXT REFERENCES users, message_id INTEGER, reported TEXT REFERENCES users,
+          created INTEGER, PRIMARY KEY(reporter,message_id));
+        CREATE TABLE IF NOT EXISTS knowledge_gaps(
+          topic TEXT PRIMARY KEY, occurrences INTEGER, updated INTEGER);
+        """)
         columns = [c[1] for c in db.execute("PRAGMA table_info(users)")]
         if "specialty" not in columns:
             db.execute("ALTER TABLE users ADD COLUMN specialty TEXT NOT NULL DEFAULT ''")
@@ -350,7 +358,7 @@ def care(db, me, route, d, session):
            AND (p.uid=? OR EXISTS(SELECT 1 FROM clinical_permissions g WHERE g.patient=p.uid AND g.peer=? AND g.status='granted'))""",
         (uid, uid),
     ).fetchall()
-    rules = knowledge.lookup()
+    rules = knowledge.lookup() + list(interactions.starter_rules())
     if os.getenv("DEMO_ALERTS") == "1":
         rules.append(
             dict(
@@ -392,21 +400,10 @@ def care(db, me, route, d, session):
             permissions_api.audit(db, uid, row["uid"], "medical.list", "", now())
         if not patient and "medications" not in granted:
             continue
-        for rule in rules:
-            if (patient or rule["level"] == "danger") and all(
-                normalize(x) in meds for x in rule["drugs"]
-            ):
-                result["alerts"].append(
-                    dict(
-                        record,
-                        level=rule["level"],
-                        text=" + ".join(rule["drugs"])
-                        + "\n"
-                        + rule["text"]
-                        + "\n"
-                        + rule["source"],
-                    )
-                )
+        assessment = interactions.check([m["drug"] for m in p["medications"]], rules)
+        for rule in assessment["matches"]:
+            if patient or rule["level"] == "danger":
+                result["alerts"].append(dict(record, level=rule["level"], text=interactions.describe(rule)))
     if "patient" in d or route == "record":
         raise Error(403)
     return result
@@ -432,6 +429,16 @@ TOPICS = {
 
 def answer(db, me, q, session, *, excerpt=False, direct=False):
     key = knowledge.norm(q)
+    if "تداخل" in key or "interaction" in key:
+        mentioned = interactions.mentioned(q)
+        if len(mentioned) >= 2:
+            assessment = interactions.check(mentioned, knowledge.lookup() + list(interactions.starter_rules()))
+            lines = [interactions.describe(rule) for rule in assessment["matches"]]
+            lines.append("دامنهٔ بررسی محدود است. نبود هشدار به معنی ایمنی نیست.")
+            lines.append("موارد شناسایی‌شده: " + "، ".join(mentioned))
+            if assessment["unknown"]:
+                lines.append("برای برخی ترکیب‌ها شواهد کافی در بانک موجود نیست.")
+            return {"answer": "\n".join(lines)}
     selected = [
         g
         for g, aliases in TOPICS.items()
@@ -619,8 +626,9 @@ def parse_model_answer(reply, count):
 
 def reference_label(item):
     parts = [item["source"]]
-    if item.get("published"):
-        parts.append(item["published"])
+    for field in ("published", "document_id", "version", "section"):
+        if item.get(field):
+            parts.append(str(item[field]))
     return " | ".join(parts)
 
 
@@ -636,8 +644,11 @@ def answer_public_question(question, fallback):
             return fallback
         item = local_candidates[0]
         return {"answer": "گزیدهٔ مرتبط از منبع:\n" + item["text"] + "\n" + reference_label(item)}
+    candidates = semantic_index.rerank(knowledge.path(), safe_question, candidates)
     references = [
-        {"id": index, "text": item["text"], "source": reference_label(item)}
+        {"id": index, "text": item["text"], "source": reference_label(item),
+         "document_id": item.get("document_id") or digest(item["source"])[:16],
+         "version": item.get("version") or digest(item["text"])[:16]}
         for index, item in enumerate(candidates, 1)
     ]
     try:
@@ -721,10 +732,10 @@ def dispatch(route, data, auth, ip):
             raise Error(400)
         credential = password_hash(password)
         with transaction() as db:
-            if db.execute("SELECT COUNT(*) FROM users WHERE enabled").fetchone()[0] >= 10:
-                raise Error(409)
             if db.execute("SELECT 1 FROM users WHERE phone=?", (phone,)).fetchone():
                 raise Error(409)
+            if db.execute("SELECT COUNT(*) FROM users WHERE enabled").fetchone()[0] >= 10:
+                raise Error(507)
             db.execute(
                 "INSERT INTO users(id,role,name,phone,credential,enabled) VALUES(?,?,?,?,?,1)",
                 (secrets.token_hex(12), role, name, phone, credential),
@@ -817,6 +828,14 @@ def dispatch(route, data, auth, ip):
             if previous and knowledge.is_followup(question):
                 retrieval_question = previous["question"] + " " + question
             response = answer_public_question(retrieval_question, result)
+            if response["answer"] == NOT_IN_SOURCE:
+                topic, _ = knowledge.public_candidates(retrieval_question)
+                with transaction() as db:
+                    db.execute("""INSERT INTO knowledge_gaps VALUES(?,1,?)
+                                      ON CONFLICT(topic) DO UPDATE SET occurrences=occurrences+1,updated=excluded.updated""",
+                               (topic or "unmatched", now()))
+                if topic:
+                    response["answer"] += " موضوع برای بررسی منابع ثبت شد."
             context = response.pop("_context", None)
             if context:
                 with transaction() as db:
@@ -970,6 +989,31 @@ def dispatch(route, data, auth, ip):
                     (patient["id"], peer_user["id"]),
                 )
             return {"status": status}
+        if route == "interactions":
+            names = data.get("items")
+            if not isinstance(names, list) or not 2 <= len(names) <= 30:
+                raise Error(400)
+            names = [clean(name, 100) for name in names]
+            if len(set(map(interactions.ingredient, names))) < 2:
+                raise Error(400)
+            return interactions.check(names, knowledge.lookup() + list(interactions.starter_rules()))
+        if route in ("reports", "knowledge_gaps"):
+            if me["role"] != "admin":
+                raise Error(403)
+            query = ("SELECT * FROM abuse_reports ORDER BY created DESC LIMIT 100" if route == "reports"
+                     else "SELECT * FROM knowledge_gaps ORDER BY occurrences DESC LIMIT 100")
+            permissions_api.audit(db, uid, uid, route + ".list", "", now())
+            return {"items": [dict(row) for row in db.execute(query)]}
+        if route == "report":
+            mid = data.get("message_id")
+            if type(mid) is not int:
+                raise Error(400)
+            sender = db.execute("SELECT sender FROM messages WHERE id=? AND recipient=?", (mid, uid)).fetchone()
+            if not sender:
+                raise Error(404)
+            db.execute("INSERT OR IGNORE INTO abuse_reports VALUES(?,?,?,?)", (uid, mid, sender[0], now()))
+            permissions_api.audit(db, uid, sender[0], "message.report", "", now())
+            return {}
         if route == "react":
             mid = data.get("message_id")
             kind = data.get("kind") or None
@@ -1009,16 +1053,28 @@ def dispatch(route, data, auth, ip):
         if route == "send":
             nonce = clean(data.get("nonce"), 80)
             body = clean(data.get("text"), 1200)
+            parent = data.get("reply_to")
+            if parent is not None and (type(parent) is not int or not db.execute(
+                """SELECT 1 FROM messages WHERE id=? AND ((sender=? AND recipient=?)
+                   OR (sender=? AND recipient=?))""", (parent, uid, peer, peer, uid)
+            ).fetchone()):
+                raise Error(400)
             inserted = db.execute(
                 "INSERT OR IGNORE INTO messages(sender,recipient,body,created,nonce) VALUES(?,?,?,?,?)",
                 (uid, peer, body, now(), nonce),
             ).rowcount
             old = db.execute(
-                "SELECT recipient,body FROM messages WHERE sender=? AND nonce=?",
+                "SELECT id,recipient,body FROM messages WHERE sender=? AND nonce=?",
                 (uid, nonce),
             ).fetchone()
             if old["recipient"] != peer or old["body"] != body:
                 raise Error(409)
+            if inserted and parent is not None:
+                db.execute("INSERT INTO message_links VALUES(?,?)", (old["id"], parent))
+            if not inserted:
+                link = db.execute("SELECT parent FROM message_links WHERE child=?", (old["id"],)).fetchone()
+                if (link[0] if link else None) != parent:
+                    raise Error(409)
             if inserted:
                 permissions_api.bump_chat(db, uid, peer)
             return {}
@@ -1026,8 +1082,10 @@ def dispatch(route, data, auth, ip):
         if type(before) != int or not 0 < before < 2**63:
             raise Error(400)
         rows = db.execute(
-            """SELECT m.id, m.sender, m.body, m.created, r.delivered, r.seen
-        FROM messages m LEFT JOIN chat_receipts r ON r.message_id=m.id WHERE m.id<? AND
+            """SELECT m.id, m.sender, m.body, m.created, r.delivered, r.seen,
+        substr(parent.body,1,160) AS quote, parent.id AS reply_to
+        FROM messages m LEFT JOIN message_links link ON link.child=m.id
+        LEFT JOIN messages parent ON parent.id=link.parent LEFT JOIN chat_receipts r ON r.message_id=m.id WHERE m.id<? AND
         ((m.sender=? AND m.recipient=?) OR (m.sender=? AND m.recipient=?)) ORDER BY m.id DESC LIMIT 41""",
             (before, uid, peer, peer, uid),
         ).fetchall()

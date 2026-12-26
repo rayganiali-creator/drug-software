@@ -26,10 +26,9 @@ class RecordingSession extends PilotSession {
     String phone,
     String code,
     String role,
-    String name, {
-    String? certificateNumber,
-  }) async {
-    newAccount = [phone, code, role, name, certificateNumber];
+    String name,
+  ) async {
+    newAccount = [phone, code, role, name];
   }
 }
 
@@ -64,7 +63,7 @@ void main() {
     expect(session.loginFields, ['09000000001', 'secure passphrase', null]);
   });
 
-  testWidgets('registration collects credentials before choosing a role', (
+  testWidgets('registration chooses a role before profile details', (
     tester,
   ) async {
     final session = RecordingSession();
@@ -72,33 +71,29 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: PilotLogin(session, null)));
     await tester.tap(find.text('Register'));
     await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.text('Account type'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Patient').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Example Name');
     await tester.enterText(
       find.byKey(const ValueKey('auth-phone')),
       '09000000001',
     );
     await tester.enterText(
-      find.byKey(const ValueKey('auth-certificate')),
-      '۱۲۳۴۵',
-    );
-    await tester.enterText(
       find.byKey(const ValueKey('auth-password')),
       'secure passphrase',
     );
-    await tester.ensureVisible(find.text('Continue'));
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Example Name');
-    await tester.tap(find.text('Account type'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Patient').last);
-    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Create account and sign in'));
     await tester.tap(find.text('Create account and sign in'));
     expect(session.newAccount, [
       '09000000001',
       'secure passphrase',
       'patient',
       'Example Name',
-      '12345',
     ]);
   });
 

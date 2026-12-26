@@ -12,6 +12,9 @@ CREATE TABLE IF NOT EXISTS chat_versions(
 CREATE TABLE IF NOT EXISTS chat_receipts(
     message_id INTEGER PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
     delivered INTEGER, seen INTEGER);
+CREATE TABLE IF NOT EXISTS industry_purpose(
+ patient TEXT REFERENCES users, peer TEXT REFERENCES users, purpose TEXT NOT NULL,
+ PRIMARY KEY(patient,peer));
 CREATE TABLE IF NOT EXISTS clinical_permissions(
     patient TEXT NOT NULL REFERENCES users, peer TEXT NOT NULL REFERENCES users,
     scope TEXT NOT NULL CHECK(scope IN ('medications','clinical')),
@@ -67,6 +70,11 @@ def scopes(db, patient, peer):
     role = db.execute("SELECT role FROM users WHERE id=? AND enabled", (peer,)).fetchone()
     if not role or role["role"] not in ("physician", "pharmacist", "industry"):
         return set()
+    if role["role"] == "industry" and not db.execute(
+        "SELECT 1 FROM industry_purpose WHERE patient=? AND peer=? AND purpose='medication_review'",
+        (patient, peer),
+    ).fetchone():
+        return set()
     eligible = ("medications",) if role["role"] == "industry" else ("medications", "clinical")
     return {
         scope for scope in eligible
@@ -113,6 +121,9 @@ def handle(db, me, route, data, api):
                     WHERE p.{owner}=? ORDER BY p.updated DESC""", (uid,)
             )
         ]
+        for permission in grants:
+            if "industry" in (permission["role"], role):
+                permission["purpose"] = "medication_review"
         return {"permissions": grants}
     peer = api.clean(data.get("peer"), 32)
     other = db.execute("SELECT * FROM users WHERE id=?", (peer,)).fetchone()
@@ -172,6 +183,11 @@ def handle(db, me, route, data, api):
                 or (role == "industry" and scope != "medications")
                 or not api.can_message(db, me, other)):
             raise api.Error(403)
+        if role == "industry":
+            if data.get("purpose") != "medication_review":
+                raise api.Error(400)
+            db.execute("INSERT OR IGNORE INTO industry_purpose VALUES(?,?,?)",
+                       (peer, uid, "medication_review"))
         if scope in scopes(db, peer, uid):
             return {"status": "granted"}
         patient, clinician, state = peer, uid, "pending"

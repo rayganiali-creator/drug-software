@@ -19,3 +19,6 @@
 !import_references.py
 !cardio_library.py
 !cardio_data_*.py
+!interactions.py
+!library_admin.py
+!semantic_index.py

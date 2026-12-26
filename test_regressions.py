@@ -236,7 +236,7 @@ class Demo(unittest.TestCase):
                     s.manage("grant", self.phones["patient"], peer=self.phones[r])
                 self.call("care", r, patient=self.uid("patient"), expected=403)
                 if r != "admin":
-                    self.call("medical_request", r, peer=self.uid("patient"), scope="medications")
+                    self.call("medical_request", r, peer=self.uid("patient"), scope="medications", purpose="medication_review")
                     self.call("medical_respond", "patient", peer=self.uid(r), scope="medications", accept=True)
                     self.assertEqual(len(self.call("care", r)["alerts"]), 1)
                     self.assertEqual(
