@@ -114,13 +114,15 @@ class PilotSession extends ChangeNotifier {
     String phone,
     String password,
     String role,
-    String name,
-  ) async {
+    String name, {
+    String? certificateNumber,
+  }) async {
     await _request('register', {
       'phone': phone,
       'code': password,
       'role': role,
       'name': name,
+      if (certificateNumber != null) 'certificate_number': certificateNumber,
     }, null);
     await login(phone, password, role);
   }

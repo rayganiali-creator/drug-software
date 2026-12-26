@@ -8,7 +8,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../features/auth/local_care_directory.dart';
-import '../ui/field_frame.dart';
 import 'session.dart';
 
 String _t(BuildContext c, String fa, String en) =>
@@ -222,61 +221,85 @@ class PilotPortal extends StatelessWidget {
 }
 
 class PilotLogin extends StatefulWidget {
-  const PilotLogin(
-    this.session,
-    this.role, {
-    super.key,
-    this.onBrandTap,
-    this.profileName,
-  });
-  final String? profileName;
+  const PilotLogin(this.session, this.role, {super.key, this.onBrandTap});
   final VoidCallback? onBrandTap;
   final PilotSession session;
   final String? role;
+
   @override
   State<PilotLogin> createState() => _LoginState();
 }
 
+enum _EntryStep { welcome, signIn, credentials, profile }
+
 class _LoginState extends State<PilotLogin> {
-  final phone = TextEditingController(), code = TextEditingController();
-  bool busy = false;
+  final phone = TextEditingController();
+  final password = TextEditingController();
+  final certificate = TextEditingController();
   final name = TextEditingController();
-  String registrationRole = 'patient';
-  bool? mode;
-  bool detailsDone = false;
-  bool get registering => mode == true;
-  bool get publicEntry => widget.role == null;
-  String? error;
+  final form = GlobalKey<FormState>();
+  final firstField = FocusNode();
+  late var step = widget.role == null ? _EntryStep.welcome : _EntryStep.signIn;
+  String? role, error;
+  bool busy = false, obscured = true;
+
+  String t(String fa, String en) => _t(context, fa, en);
+
+  String digits(String value) {
+    const localized = '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩';
+    return value.replaceAllMapped(RegExp('[۰-۹٠-٩]'), (match) {
+      return (localized.indexOf(match[0]!) % 10).toString();
+    });
+  }
+
+  void go(_EntryStep next) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      step = next;
+      error = null;
+      obscured = true;
+      if (next == _EntryStep.welcome) {
+        password.clear();
+        certificate.clear();
+      }
+    });
+    if (next != _EntryStep.welcome) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && step == next) firstField.requestFocus();
+      });
+    }
+  }
+
+  void back() => go(
+    step == _EntryStep.profile ? _EntryStep.credentials : _EntryStep.welcome,
+  );
 
   Future<void> submit() async {
+    if (busy || !form.currentState!.validate()) return;
+    if (step == _EntryStep.credentials) {
+      go(_EntryStep.profile);
+      return;
+    }
+    final registering = step == _EntryStep.profile;
+    final number = digits(phone.text.trim());
     setState(() {
       busy = true;
       error = null;
     });
     try {
-      final number = phone.text.trim();
-      final secret = code.text.trim();
       if (registering) {
         await widget.session.register(
           number,
-          secret,
-          widget.role ?? registrationRole,
-          widget.profileName ?? name.text.trim(),
+          password.text.trim(),
+          role!,
+          name.text.trim(),
+          certificateNumber: digits(certificate.text.trim()),
         );
       } else {
-        await widget.session.login(number, secret, widget.role);
+        await widget.session.login(number, password.text.trim(), widget.role);
       }
     } catch (e) {
-      if (mounted)
-        setState(
-          () => error = e is PilotError && e.status == 400
-              ? _t(
-                  context,
-                  'شماره و رمز را بررسی کنید.',
-                  'Check your phone number and password.',
-                )
-              : _error(context, e),
-        );
+      if (mounted) setState(() => error = _error(context, e));
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -284,168 +307,297 @@ class _LoginState extends State<PilotLogin> {
 
   @override
   void dispose() {
-    phone.dispose();
-    code.dispose();
-    name.dispose();
+    for (final controller in [phone, password, certificate, name]) {
+      controller.dispose();
+    }
+    firstField.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: widget.onBrandTap == null
-          ? Text(_t(context, 'ورود به سرویس آنلاین', 'Online sign-in'))
-          : GestureDetector(
-              onTap: widget.onBrandTap,
-              child: const Text('AI medsmarter'),
-            ),
-    ),
-    body: ListView(
-      padding: const EdgeInsets.all(22),
-      children: [
-        if (publicEntry && mode == null) ...[
-          FilledButton(
-            onPressed: () => setState(() => mode = true),
-            child: Text(_t(context, 'ساخت حساب جدید', 'Create account')),
+  InputDecoration field(String label, IconData icon) => InputDecoration(
+    labelText: label,
+    prefixIcon: Icon(icon),
+    counterText: '',
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+  );
+
+  Widget credentials(bool registering) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextFormField(
+        key: const ValueKey('auth-phone'),
+        controller: phone,
+        focusNode: firstField,
+        enabled: !busy,
+        decoration: field(
+          t('شمارهٔ همراه', 'Phone number'),
+          Icons.phone_android_outlined,
+        ),
+        keyboardType: TextInputType.phone,
+        textInputAction: TextInputAction.next,
+        textDirection: TextDirection.ltr,
+        autofillHints: const [AutofillHints.telephoneNumber],
+        maxLength: 20,
+        validator: (value) =>
+            RegExp(r'^(?:09\d{9}|(?:\+98|0098)9\d{9})$').hasMatch(
+              digits(value?.trim() ?? '').replaceAll(RegExp(r'[\s-]'), ''),
+            )
+            ? null
+            : t(
+                'شمارهٔ همراه معتبر وارد کنید.',
+                'Enter a valid mobile number.',
+              ),
+      ),
+      if (registering) ...[
+        const SizedBox(height: 14),
+        TextFormField(
+          key: const ValueKey('auth-certificate'),
+          controller: certificate,
+          decoration: field(
+            t('شمارهٔ شناسنامه', 'Birth certificate number'),
+            Icons.badge_outlined,
           ),
-          OutlinedButton(
-            onPressed: () => setState(() => mode = false),
-            child: Text(_t(context, 'ورود', 'Sign in')),
-          ),
-          if (widget.onBrandTap != null)
-            TextButton(
-              onPressed: widget.onBrandTap,
-              child: Text(_t(context, 'ورود مدیر', 'Admin sign-in')),
-            ),
-        ] else ...[
-          if (widget.role == 'admin')
-            Text(
-              _t(
-                context,
-                'شماره و رمز حساب مدیر را وارد کنید.',
-                'Enter your administrator phone and password.',
-              ),
-            ),
-          if (publicEntry && registering && !detailsDone) ...[
-            DropdownButtonFormField<String>(
-              initialValue: registrationRole,
-              decoration: InputDecoration(
-                labelText: _t(context, 'نوع حساب', 'Account type'),
-              ),
-              items: [
-                for (final (role, fa, en) in const [
-                  ('patient', 'بیمار', 'Patient'),
-                  ('physician', 'پزشک', 'Physician'),
-                  ('pharmacist', 'داروساز', 'Pharmacist'),
-                  ('industry', 'صنعت', 'Industry'),
-                ])
-                  DropdownMenuItem(
-                    value: role,
-                    child: Text(_t(context, fa, en)),
-                  ),
-              ],
-              onChanged: (role) => setState(() => registrationRole = role!),
-            ),
-            FieldFrame(
-              label: _t(context, 'نام و نام خانوادگی', 'Full name'),
-              child: TextField(controller: name, maxLength: 60),
-            ),
-            FilledButton(
-              onPressed: () => setState(() {
-                if (name.text.trim().isEmpty) {
-                  error = _t(context, 'نام را وارد کنید.', 'Enter your name.');
-                } else {
-                  detailsDone = true;
-                  error = null;
-                }
-              }),
-              child: Text(_t(context, 'ادامه', 'Continue')),
-            ),
-            if (error != null) Text(error!),
-          ] else ...[
-            FieldFrame(
-              label: _t(context, 'شمارهٔ همراه', 'Phone'),
-              child: TextField(
-                controller: phone,
-                keyboardType: TextInputType.phone,
-                textDirection: TextDirection.ltr,
-                maxLength: 20,
-                autofillHints: const [AutofillHints.telephoneNumber],
-              ),
-            ),
-            FieldFrame(
-              label: registering
-                  ? _t(
-                      context,
-                      'رمز عبور، حداقل ۱۲ نویسه',
-                      'Password, at least 12 characters',
-                    )
-                  : _t(
-                      context,
-                      'رمز عبور یا کد خصوصی',
-                      'Password or access code',
-                    ),
-              child: TextField(
-                controller: code,
-                obscureText: true,
-                autofillHints: [
-                  registering
-                      ? AutofillHints.newPassword
-                      : AutofillHints.password,
-                ],
-                autocorrect: false,
-                enableSuggestions: false,
-                maxLength: 80,
-                textDirection: TextDirection.ltr,
-              ),
-            ),
-            if (error != null)
-              Text(
-                error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            FilledButton(
-              onPressed: busy ? null : submit,
-              child: Text(
-                registering
-                    ? _t(context, 'ساخت حساب', 'Create account')
-                    : _t(context, 'ورود', 'Sign in'),
-              ),
-            ),
-            if (widget.profileName != null)
-              TextButton(
-                onPressed: busy
-                    ? null
-                    : () => setState(() {
-                        mode = !registering;
-                        error = null;
-                      }),
-                child: Text(
-                  registering
-                      ? _t(context, 'حساب دارم', 'I have an account')
-                      : _t(context, 'ساخت حساب جدید', 'Create a new account'),
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.next,
+          textDirection: TextDirection.ltr,
+          maxLength: 10,
+          validator: (value) =>
+              RegExp(r'^\d{1,10}$').hasMatch(digits(value?.trim() ?? ''))
+              ? null
+              : t(
+                  'شمارهٔ شناسنامه را با عدد وارد کنید.',
+                  'Enter the certificate number in digits.',
+                ),
+        ),
+      ],
+      const SizedBox(height: 14),
+      TextFormField(
+        key: const ValueKey('auth-password'),
+        controller: password,
+        enabled: !busy,
+        decoration: field(t('رمز عبور', 'Password'), Icons.lock_outline)
+            .copyWith(
+              suffixIcon: IconButton(
+                tooltip: obscured
+                    ? t('نمایش رمز', 'Show password')
+                    : t('پنهان کردن رمز', 'Hide password'),
+                onPressed: () => setState(() => obscured = !obscured),
+                icon: Icon(
+                  obscured
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
                 ),
               ),
-          ],
-          if (publicEntry)
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () => setState(() {
-                      error = null;
-                      if (registering && detailsDone) {
-                        detailsDone = false;
-                      } else {
-                        mode = null;
-                        code.clear();
-                      }
-                    }),
-              child: Text(_t(context, 'برگشت', 'Back')),
             ),
+        obscureText: obscured,
+        keyboardType: TextInputType.visiblePassword,
+        textInputAction: TextInputAction.done,
+        textDirection: TextDirection.ltr,
+        autocorrect: false,
+        enableSuggestions: false,
+        autofillHints: [
+          registering ? AutofillHints.newPassword : AutofillHints.password,
         ],
-      ],
-    ),
+        maxLength: 80,
+        onFieldSubmitted: (_) => submit(),
+        validator: (value) =>
+            (value?.trim().length ?? 0) >= (registering ? 12 : 1)
+            ? null
+            : registering
+            ? t('رمز حداقل ۱۲ نویسه باشد.', 'Use at least 12 characters.')
+            : t('رمز را وارد کنید.', 'Enter your password.'),
+      ),
+    ],
   );
+
+  Widget profile() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextFormField(
+        controller: name,
+        focusNode: firstField,
+        enabled: !busy,
+        decoration: field(
+          t('نام و نام خانوادگی', 'Full name'),
+          Icons.person_outline,
+        ),
+        textInputAction: TextInputAction.done,
+        maxLength: 60,
+        validator: (value) => (value?.trim().isEmpty ?? true)
+            ? t('نام را وارد کنید.', 'Enter your name.')
+            : null,
+      ),
+      const SizedBox(height: 14),
+      DropdownButtonFormField<String>(
+        initialValue: role,
+        decoration: field(t('نوع حساب', 'Account type'), Icons.groups_outlined),
+        items: [
+          for (final (value, fa, en) in const [
+            ('patient', 'بیمار', 'Patient'),
+            ('physician', 'پزشک', 'Physician'),
+            ('pharmacist', 'داروساز', 'Pharmacist'),
+            ('industry', 'صنعت', 'Industry'),
+          ])
+            DropdownMenuItem(value: value, child: Text(t(fa, en))),
+        ],
+        onChanged: busy ? null : (value) => setState(() => role = value),
+        validator: (value) => value == null
+            ? t('نوع حساب را انتخاب کنید.', 'Select an account type.')
+            : null,
+      ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final welcome = step == _EntryStep.welcome;
+    return Scaffold(
+      backgroundColor: colors.surface,
+      appBar: AppBar(
+        title: const Text('MedSmarter'),
+        centerTitle: false,
+        leading: !welcome && widget.role == null
+            ? BackButton(onPressed: busy ? null : back)
+            : null,
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(26, 22, 26, 36),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
+              child: AutofillGroup(
+                child: Form(
+                  key: form,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.primaryContainer,
+                            borderRadius: BorderRadius.circular(22),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(18),
+                            child: Icon(
+                              Icons.medication_liquid_outlined,
+                              color: colors.onPrimaryContainer,
+                              size: 31,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      Text(
+                        switch (step) {
+                          _EntryStep.welcome => t(
+                            'به مداسمارتر خوش آمدید',
+                            'Welcome to MedSmarter',
+                          ),
+                          _EntryStep.signIn => t('ورود به حساب', 'Sign in'),
+                          _EntryStep.credentials => t(
+                            'ساخت حساب',
+                            'Create your account',
+                          ),
+                          _EntryStep.profile => t(
+                            'انتخاب نوع حساب',
+                            'Choose your account type',
+                          ),
+                        },
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        switch (step) {
+                          _EntryStep.welcome => t(
+                            'حساب دارید؟ وارد شوید یا یک حساب جدید بسازید.',
+                            'Sign in or create a new account.',
+                          ),
+                          _EntryStep.signIn => t(
+                            'شماره و رمز حساب خود را وارد کنید.',
+                            'Enter your phone number and password.',
+                          ),
+                          _EntryStep.credentials => t(
+                            'مرحلهٔ ۱ از ۲ · مشخصات ورود',
+                            'Step 1 of 2 · Sign-in details',
+                          ),
+                          _EntryStep.profile => t(
+                            'مرحلهٔ ۲ از ۲ · نام و نوع حساب',
+                            'Step 2 of 2 · Name and account type',
+                          ),
+                        },
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      if (welcome) ...[
+                        FilledButton(
+                          onPressed: () => go(_EntryStep.signIn),
+                          child: Text(t('ورود', 'Sign in')),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton(
+                          onPressed: () => go(_EntryStep.credentials),
+                          child: Text(t('ثبت‌نام', 'Register')),
+                        ),
+                        if (widget.onBrandTap != null)
+                          TextButton(
+                            onPressed: widget.onBrandTap,
+                            child: Text(t('ورود مدیر', 'Admin sign-in')),
+                          ),
+                      ] else ...[
+                        if (step == _EntryStep.profile)
+                          profile()
+                        else
+                          credentials(step == _EntryStep.credentials),
+                        if (error != null) ...[
+                          const SizedBox(height: 14),
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              error!,
+                              style: TextStyle(color: colors.error),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 20),
+                        FilledButton(
+                          onPressed: busy ? null : submit,
+                          child: Text(
+                            busy
+                                ? t('در حال بررسی…', 'Please wait…')
+                                : switch (step) {
+                                    _EntryStep.credentials => t(
+                                      'ادامه',
+                                      'Continue',
+                                    ),
+                                    _EntryStep.profile => t(
+                                      'ساخت حساب و ورود',
+                                      'Create account and sign in',
+                                    ),
+                                    _ => t('ورود', 'Sign in'),
+                                  },
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _People extends StatefulWidget {
@@ -712,7 +864,11 @@ Future<void> _openThread(
             ],
           ),
           body: owner != null && session.user == owner
-              ? _Thread(session, p['id'] as String)
+              ? _Thread(
+                  session,
+                  p['id'] as String,
+                  peerName: p['name'] as String?,
+                )
               : const SizedBox.shrink(),
         ),
       ),
@@ -949,7 +1105,8 @@ class _RelationshipCenterState extends State<_RelationshipCenter> {
 }
 
 class _Thread extends StatefulWidget {
-  const _Thread(this.session, this.peer);
+  const _Thread(this.session, this.peer, {this.peerName});
+  final String? peerName;
   final PilotSession session;
   final String? peer;
   @override
@@ -1123,188 +1280,352 @@ class _ThreadState extends State<_Thread> {
     }
   }
 
+  Future<void> react(JsonMap row, String kind) async {
+    try {
+      await widget.session.call('react', {
+        'message_id': row['id'],
+        'kind': row['mine'] == kind ? null : kind,
+      });
+      await read();
+    } catch (e) {
+      failed(e);
+    }
+  }
+
+  Widget message(String body, {required bool mine, JsonMap? row}) {
+    final colors = Theme.of(context).colorScheme;
+    final ink = mine ? colors.onPrimaryContainer : colors.onSurface;
+    final reactions = row?['reactions'] as Map?;
+    return Align(
+      alignment: mine
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
+      child: FractionallySizedBox(
+        widthFactor: ai && !mine ? 1 : .85,
+        alignment: mine
+            ? AlignmentDirectional.centerEnd
+            : AlignmentDirectional.centerStart,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: mine ? colors.primaryContainer : colors.surface,
+            border: Border.all(
+              color: mine ? colors.primaryContainer : colors.outlineVariant,
+            ),
+            borderRadius: BorderRadiusDirectional.only(
+              topStart: const Radius.circular(22),
+              topEnd: const Radius.circular(22),
+              bottomStart: Radius.circular(mine ? 22 : 6),
+              bottomEnd: Radius.circular(mine ? 6 : 22),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(15, 11, 15, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (ai && !mine)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(
+                      _t(context, 'دستیار مداسمارتر', 'MedSmarter assistant'),
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                SelectableText(
+                  body,
+                  style: TextStyle(color: ink, height: 1.65),
+                ),
+                if (row != null)
+                  Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        TimeOfDay.fromDateTime(
+                          DateTime.fromMillisecondsSinceEpoch(
+                            row['created'] * 1000,
+                          ),
+                        ).format(context),
+                        style: TextStyle(color: ink, fontSize: 11),
+                      ),
+                      if (mine)
+                        Icon(
+                          row['delivered'] == null && row['seen'] == null
+                              ? Icons.check_rounded
+                              : Icons.done_all_rounded,
+                          color: row['seen'] != null ? colors.primary : ink,
+                          size: 16,
+                          semanticLabel: row['seen'] != null
+                              ? _t(context, 'خوانده شد', 'Read')
+                              : row['delivered'] != null
+                              ? _t(context, 'دریافت شد', 'Delivered')
+                              : _t(context, 'ارسال شد', 'Sent'),
+                        ),
+                      if (reactions != null && reactions.isNotEmpty)
+                        Text(
+                          reactions.entries
+                              .map(
+                                (entry) =>
+                                    '${entry.key == 'heart' ? '♥' : '👍'} ${entry.value}',
+                              )
+                              .join('  '),
+                          style: TextStyle(color: ink, fontSize: 12),
+                        ),
+                      PopupMenuButton<String>(
+                        tooltip: _t(
+                          context,
+                          'واکنش به پیام',
+                          'React to message',
+                        ),
+                        icon: Icon(
+                          Icons.add_reaction_outlined,
+                          size: 18,
+                          color: ink,
+                        ),
+                        onSelected: (kind) => react(row, kind),
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: 'like',
+                            child: Text(_t(context, '👍 پسند', '👍 Like')),
+                          ),
+                          PopupMenuItem(
+                            value: 'heart',
+                            child: Text(_t(context, '♥ قلب', '♥ Heart')),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final ids = rows.keys.toList()..sort((a, b) => b.compareTo(a));
     final answers = widget.session.answers;
     final count = ai ? answers.length : ids.length;
-    return SafeArea(
-      child: Column(
-        children: [
-          if (ai)
-            CheckboxListTile(
-              value: consent,
-              onChanged: (v) => setState(() => consent = v == true),
-              title: Text(
-                _t(
-                  context,
-                  'جست‌وجو در منابع و ارسال سؤال عمومی به آوال‌ای را می‌پذیرم.',
-                  'Allow reference retrieval and sending the public question to AvalAI.',
-                ),
-              ),
-              subtitle: Text(
-                _t(
-                  context,
-                  'فقط برای آموزش عمومی. اطلاعات شخصی ننویسید. برای تصمیم درمانی با پزشک مشورت کنید.',
-                  'Education only. Omit personal data. Consult a clinician for treatment.',
-                ),
-              ),
-            ),
-          Expanded(
-            child: count == 0
-                ? Center(
-                    child: Text(
-                      _t(context, 'هنوز پیامی نیست', 'No messages yet'),
+    return ColoredBox(
+      color: colors.surfaceContainerLow,
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 820),
+            child: Column(
+              children: [
+                if (!ai && widget.peerName != null)
+                  ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: colors.primaryContainer,
+                      child: const Icon(Icons.person_outline),
                     ),
-                  )
-                : ListView.builder(
-                    reverse: true,
-                    padding: const EdgeInsets.all(12),
-                    itemCount: count + (more ? 1 : 0),
-                    itemBuilder: (ctx, i) {
-                      if (i == count)
-                        return TextButton(
-                          onPressed: () => read(older: true),
-                          child: Text(
-                            _t(ctx, 'پیام‌های قبلی', 'Older messages'),
-                          ),
-                        );
-                      final row = ai ? null : rows[ids[i]];
-                      final mine = ai
-                          ? i.isOdd
-                          : row!['sender'] == widget.session.user?['id'];
-                      final ink = mine ? colors.onPrimary : colors.onSurface;
-                      return Align(
-                        alignment: mine
-                            ? AlignmentDirectional.centerEnd
-                            : AlignmentDirectional.centerStart,
-                        child: Container(
-                          constraints: BoxConstraints(
-                            maxWidth: MediaQuery.sizeOf(ctx).width * .79,
-                          ),
-                          margin: const EdgeInsets.only(bottom: 7),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: mine ? colors.primary : colors.surface,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                ai ? answers[i] : row!['body'],
-                                style: TextStyle(color: ink, height: 1.6),
-                              ),
-                              if (row != null && mine)
-                                Text(
-                                  row['seen'] != null
-                                      ? _t(ctx, 'خوانده شد', 'Read')
-                                      : row['delivered'] != null
-                                      ? _t(ctx, 'دریافت شد', 'Delivered')
-                                      : _t(ctx, 'ارسال شد', 'Sent'),
-                                  style: TextStyle(color: ink, fontSize: 11),
-                                ),
-                              if (row != null)
-                                Wrap(
-                                  children: [
-                                    for (final kind in ['like', 'heart'])
-                                      IconButton(
-                                        tooltip: kind == 'like'
-                                            ? _t(ctx, 'پسند', 'Like')
-                                            : _t(ctx, 'قلب', 'Heart'),
-                                        icon: Icon(
-                                          kind == 'like'
-                                              ? Icons.thumb_up_outlined
-                                              : Icons.favorite_border,
-                                          color: ink,
-                                          size: 18,
-                                        ),
-                                        onPressed: () async {
-                                          try {
-                                            await widget.session.call('react', {
-                                              'message_id': row['id'],
-                                              'kind': row['mine'] == kind
-                                                  ? null
-                                                  : kind,
-                                            });
-                                            await read();
-                                          } catch (e) {
-                                            failed(e);
-                                          }
-                                        },
-                                      ),
-                                    if ((row['reactions'] as Map?)
-                                            ?.isNotEmpty ==
-                                        true)
-                                      Text(
-                                        (row['reactions'] as Map).entries
-                                            .map(
-                                              (e) =>
-                                                  '${e.key == 'heart' ? '♥' : '👍'} ${e.value}',
-                                            )
-                                            .join(' · '),
-                                        style: TextStyle(color: ink),
-                                      ),
-                                  ],
-                                ),
-                              if (row != null)
-                                Text(
-                                  TimeOfDay.fromDateTime(
-                                    DateTime.fromMillisecondsSinceEpoch(
-                                      row['created'] * 1000,
-                                    ),
-                                  ).format(ctx),
-                                  style: TextStyle(color: ink, fontSize: 11),
-                                ),
-                            ],
+                    title: Text(
+                      widget.peerName!,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                if (ai)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                    child: Card(
+                      margin: EdgeInsets.zero,
+                      elevation: 0,
+                      child: SwitchListTile(
+                        value: consent,
+                        onChanged: (value) => setState(() => consent = value),
+                        title: Text(
+                          _t(
+                            context,
+                            'ارسال سؤال عمومی به آوال‌ای',
+                            'Send public questions to AvalAI',
                           ),
                         ),
-                      );
-                    },
-                  ),
-          ),
-          if (error != null)
-            Text(
-              _error(context, error!),
-              style: TextStyle(color: colors.error),
-            ),
-          if (sending) const LinearProgressIndicator(),
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: editor,
-                    enabled: !sending && !blocked,
-                    minLines: 1,
-                    maxLines: 3,
-                    maxLength: ai ? 350 : 1200,
-                    onChanged: (text) {
-                      if (!ai) widget.session.drafts[widget.peer!] = text;
-                    },
-                    decoration: InputDecoration(
-                      counterText: '',
-                      hintText: ai
-                          ? _t(context, 'سؤال شما', 'Your question')
-                          : _t(context, 'پیام بنویسید', 'Message'),
+                        subtitle: Text(
+                          _t(
+                            context,
+                            'برای آموزش عمومی. اطلاعات شخصی وارد نکنید.',
+                            'For general education. Omit personal data.',
+                          ),
+                        ),
+                      ),
                     ),
                   ),
+                Expanded(
+                  child: count == 0
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(28),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  ai
+                                      ? Icons.auto_awesome_outlined
+                                      : Icons.forum_outlined,
+                                  size: 42,
+                                  color: colors.primary,
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  ai
+                                      ? _t(
+                                          context,
+                                          'دربارهٔ سلامت سؤال بپرسید',
+                                          'Ask a health question',
+                                        )
+                                      : _t(
+                                          context,
+                                          'هنوز پیامی نیست',
+                                          'No messages yet',
+                                        ),
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                                if (ai) ...[
+                                  const SizedBox(height: 12),
+                                  ActionChip(
+                                    label: Text(
+                                      _t(
+                                        context,
+                                        'فشار خون بالا چه علائمی دارد؟',
+                                        'What are the symptoms of high blood pressure?',
+                                      ),
+                                    ),
+                                    onPressed: () => editor.text = _t(
+                                      context,
+                                      'فشار خون بالا چه علائمی دارد؟',
+                                      'What are the symptoms of high blood pressure?',
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          reverse: true,
+                          padding: const EdgeInsets.all(14),
+                          itemCount: count + (more ? 1 : 0),
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (context, index) {
+                            if (index == count) {
+                              return Center(
+                                child: TextButton(
+                                  onPressed: loading
+                                      ? null
+                                      : () => read(older: true),
+                                  child: Text(
+                                    _t(
+                                      context,
+                                      'پیام‌های قبلی',
+                                      'Older messages',
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+                            if (ai)
+                              return message(answers[index], mine: index.isOdd);
+                            final row = rows[ids[index]]!;
+                            return message(
+                              row['body'] as String,
+                              mine: row['sender'] == widget.session.user?['id'],
+                              row: row,
+                            );
+                          },
+                        ),
                 ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  onPressed: sending || blocked || ai && !consent ? null : send,
-                  tooltip: _t(context, 'ارسال', 'Send'),
-                  icon: const Icon(Icons.send_rounded),
+                if (error != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _error(context, error!),
+                        style: TextStyle(color: colors.error),
+                      ),
+                    ),
+                  ),
+                if (sending) const LinearProgressIndicator(minHeight: 2),
+                Material(
+                  color: colors.surface,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 9, 12, 11),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: editor,
+                            enabled: !sending && !blocked,
+                            keyboardType: TextInputType.multiline,
+                            minLines: 1,
+                            maxLines: 4,
+                            maxLength: ai ? 350 : 1200,
+                            onChanged: (text) {
+                              if (!ai)
+                                widget.session.drafts[widget.peer!] = text;
+                            },
+                            decoration: InputDecoration(
+                              filled: true,
+                              fillColor: colors.surfaceContainerHighest,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(26),
+                                borderSide: BorderSide.none,
+                              ),
+                              counterText: '',
+                              hintText: ai
+                                  ? _t(
+                                      context,
+                                      'سؤال خود را بنویسید',
+                                      'Write your question',
+                                    )
+                                  : _t(
+                                      context,
+                                      'پیام بنویسید',
+                                      'Write a message',
+                                    ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: editor,
+                          builder: (context, value, _) => IconButton.filled(
+                            onPressed:
+                                sending ||
+                                    blocked ||
+                                    ai && !consent ||
+                                    value.text.trim().isEmpty
+                                ? null
+                                : send,
+                            tooltip: _t(context, 'ارسال', 'Send'),
+                            icon: const Icon(Icons.arrow_upward_rounded),
+                            style: IconButton.styleFrom(
+                              minimumSize: const Size.square(49),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

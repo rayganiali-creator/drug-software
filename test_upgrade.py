@@ -52,6 +52,19 @@ class Upgrade(unittest.TestCase):
                 self.assertEqual(auth["user"]["name"], role)
         self.call(None, "login", {"phone": "09111111114", "code": "invalid"}, 401)
 
+    def test_registration_validates_certificate_without_storing_it(self):
+        data = {"phone": "09111111110", "role": "patient", "name": "New patient",
+                "code": "example test passphrase", "certificate_number": "not numeric"}
+        with patch.dict(os.environ, {"PILOT_DEMO_SIGNUP": "1"}):
+            self.call(None, "register", data, 400)
+            data["certificate_number"] = "12345"
+            self.call(None, "register", data)
+        auth = self.call(None, "login", {"phone": data["phone"], "code": data["code"]})
+        self.assertNotIn("certificate_number", auth["user"])
+        with server.transaction() as db:
+            row = db.execute("SELECT * FROM users WHERE id=?", (auth["user"]["id"],)).fetchone()
+            self.assertNotIn("12345", tuple(row))
+
     def test_chat_and_receipts(self):
         doctor = self.uid("physician")
         patient = self.uid("patient")

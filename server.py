@@ -712,6 +712,11 @@ def dispatch(route, data, auth, ip):
         phone = number(clean(data.get("phone"), 24))
         name = clean(data.get("name"), 60)
         password = clean(data.get("code"), 80)
+        certificate = data.get("certificate_number")
+        if "certificate_number" in data and (
+            not isinstance(certificate, str) or not re.fullmatch(r"[0-9]{1,10}", certificate)
+        ):
+            raise Error(400)
         if not re.fullmatch(r"09[0-9]{9}", phone) or len(password) < 12:
             raise Error(400)
         credential = password_hash(password)
