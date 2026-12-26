@@ -284,21 +284,42 @@ def care(db, me, route, d, session):
     if route in ("consent", "share") and type(d.get("allow")) != bool:
         raise Error(400)
     if route == "consent":
-        db.execute("DELETE FROM profiles WHERE uid=?", (uid,))
         if not d["allow"]:
+            db.execute("DELETE FROM profiles WHERE uid=?", (uid,))
             db.execute("UPDATE clinical_permissions SET status='revoked',updated=? WHERE patient=?", (now(), uid))
         permissions_api.audit(db, uid, uid, "sync.enable" if d["allow"] else "sync.revoke", "profile", now())
         if d["allow"]:
-            db.execute("INSERT INTO profiles VALUES(?,?,NULL,?)", (uid, session, now()))
+            db.execute("""INSERT INTO profiles VALUES(?,?,NULL,?)
+                          ON CONFLICT(uid) DO UPDATE SET owner=excluded.owner""", (uid, session, now()))
     if route == "sync":
+        current = db.execute("SELECT data FROM profiles WHERE uid=?", (uid,)).fetchone()
+        if not current:
+            raise Error(403)
+        if "base" not in d and current["data"] and "journal" in json.loads(current["data"]):
+            raise Error(409)
+        if "base" in d:
+            if d["base"] != digest(current["data"] or ""):
+                raise Error(409)
+            db.execute("UPDATE profiles SET owner=? WHERE uid=?", (session, uid))
         p = d.get("profile")
         if (
             not isinstance(p, dict)
-            or set(p) - {"clinical"} != {"name", "medications", "history", "status"}
+            or set(p) - {"clinical", "journal"} != {"name", "medications", "history", "status"}
             or not isinstance(p["medications"], list)
             or len(p["medications"]) > 60
         ):
             raise Error(400)
+        if "journal" in p:
+            if not isinstance(p["journal"], dict):
+                raise Error(400)
+            for key, value in p["journal"].items():
+                if not re.fullmatch(r"local\.(checkin|taken|doses)\.\d{4}-\d{2}-\d{2}", key):
+                    raise Error(400)
+                if key.startswith("local.checkin."):
+                    if not isinstance(value, str):
+                        raise Error(400)
+                elif not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+                    raise Error(400)
         if "clinical" in p:
             chart = p["clinical"]
             if not isinstance(chart, dict) or set(chart) != set(FIELDS):
@@ -323,8 +344,18 @@ def care(db, me, route, d, session):
             if not isinstance(m, dict) or set(m) != {"drug", "details"}:
                 raise Error(400)
             clean(m["drug"], 180)
-            if not isinstance(json.loads(clean(m["details"], 2048)), dict):
+            details = json.loads(clean(m["details"], 2048))
+            if not isinstance(details, dict):
                 raise Error(400)
+            if "journal" in p:
+                types = {"doseForm": str, "doseAmount": str, "doseMode": str, "doseEnd": str,
+                         "doseStart": int, "doseInterval": int, "doseAlerts": bool,
+                         "reminder": list, "doseDays": list}
+                for key, value in details.items():
+                    if type(value) is not types.get(key):
+                        raise Error(400)
+                    if isinstance(value, list) and not all(isinstance(item, str) for item in value):
+                        raise Error(400)
         for k in ("name", "history", "status"):
             if not isinstance(p[k], str):
                 raise Error(400)
@@ -333,6 +364,7 @@ def care(db, me, route, d, session):
             (json.dumps(p, ensure_ascii=False), now(), uid, session),
         ).rowcount:
             raise Error(403)
+        permissions_api.audit(db, uid, uid, "profile.sync", "", now())
     providers = [
         dict(public(u), shared=bool(permissions_api.scopes(db, uid, u["id"])))
         for u in db.execute(
@@ -381,6 +413,8 @@ def care(db, me, route, d, session):
             ).fetchone()
         ),
     )
+    if patient and rows:
+        result["base"] = digest(rows[0]["data"] or "")
     for row in rows:
         if not row["data"]:
             continue
@@ -873,6 +907,22 @@ def dispatch(route, data, auth, ip):
                 (uid, digest(secret), now() + 30 * 86400),
             )
             return {"key": secret}
+        if route == "rename":
+            name = clean(data.get("name"), 60)
+            if any(ch in name for ch in "\n\r\t"):
+                raise Error(400)
+            db.execute("UPDATE users SET name=? WHERE id=?", (name, uid))
+            permissions_api.audit(db, uid, uid, "account.rename", "", now())
+            return {"name": name}
+        if route == "restore_profile":
+            if me["role"] != "patient" or data:
+                raise Error(403)
+            row = db.execute("SELECT data FROM profiles WHERE uid=?", (uid,)).fetchone()
+            if not row:
+                raise Error(403)
+            permissions_api.audit(db, uid, uid, "profile.restore", "", now())
+            return {"profile": json.loads(row["data"]) if row["data"] else None,
+                    "base": digest(row["data"] or "")}
         if route in permissions_api.ROUTES:
             return permissions_api.handle(db, me, route, data, runtime_sys.modules[__name__])
         if route in ("care", "consent", "share", "sync"):

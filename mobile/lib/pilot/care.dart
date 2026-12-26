@@ -50,9 +50,8 @@ class _CarePageState extends State<CarePage> {
     try {
       if (route == 'consent') {
         m.sync = false;
-        m.last = '';
+
         m.revision++;
-        if (args['allow']) await snapshot(me?['id']);
       }
       if (me != s.user) return;
       await s.call(route, args);
@@ -136,7 +135,31 @@ class _CarePageState extends State<CarePage> {
                   subtitle: Text(a['text']),
                 ),
               if (patient) ...[
-                if (!active || !m.sync || d['syncing'] != true)
+                if (d['conflict'] == true) ...[
+                  Text(
+                    t(
+                      'نسخه‌های گوشی و سرور متفاوت‌اند. نسخه انتخابی جایگزین دیگری می‌شود.',
+                      'The selected copy will replace the other one.',
+                    ),
+                  ),
+                  for (final server in [true, false])
+                    OutlinedButton(
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              setState(() => busy = true);
+                              await m.refresh(useServer: server);
+                              if (mounted) setState(() => busy = false);
+                            },
+                      child: Text(
+                        server
+                            ? t('استفاده از نسخه سرور', 'Use server copy')
+                            : t('نگه داشتن نسخه دستگاه', 'Keep device copy'),
+                      ),
+                    ),
+                ] else if (active && !m.sync)
+                  Text(t('سرور نیاز به به‌روزرسانی دارد', 'Update the server'))
+                else if (!active)
                   FilledButton(
                     onPressed: busy
                         ? null
@@ -144,8 +167,8 @@ class _CarePageState extends State<CarePage> {
                             'consent',
                             {'allow': true},
                             t(
-                              'بیماری‌ها، حساسیت‌ها، علائم، نام، داروها، برنامه، سوابق مصرف و وضعیت‌های روزانه این گوشی برای دستیار روی سرور ذخیره شود؟ فقط داده ساختگی وارد کنید. اشتراک‌های قبلی پاک می‌شوند.',
-                              'Store conditions, allergies, symptoms, name, medications, schedules, logs and daily notes on the assistant server? Synthetic data only. Resets prior sharing.',
+                              'بیماری‌ها، حساسیت‌ها، علائم، نام، داروها، برنامه، سوابق مصرف و وضعیت‌های روزانه این گوشی برای دستیار روی سرور ذخیره شود؟ فقط داده ساختگی وارد کنید. ',
+                              'Store conditions, allergies, symptoms, name, medications, schedules, logs and daily notes on the assistant server? Synthetic data only.',
                             ),
                           ),
                     child: Text(

@@ -1,3 +1,4 @@
+import '../../pilot/care.dart';
 import 'account_preferences.dart';
 import '../../pilot/session.dart';
 import '../../pilot/portal.dart';
@@ -96,7 +97,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     if (id == _onlineId) return;
     _onlineId = id;
     final prefs = widget.prefs;
-    _accountPrefs = id == null || prefs == null ? null : AccountPreferences(prefs, id);
+    _accountPrefs = id == null || prefs == null ? null : AccountPreferences(prefs, id, onChanged: _online.monitor.schedule);
     _name = user?['name'] as String?;
     _role = _Role.values.where((role) => role.name == user?['role']).firstOrNull;
     _affiliation = _readProfile()['affiliation'] ?? '';
@@ -118,6 +119,16 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     super.initState();
     if (hasPilot) {
       _online.addListener(_updateOnlineProfile);
+      _online.monitor.onRestored = () {
+        if (!mounted || _onlineId != _online.user?['id']) return;
+        setState(() {
+          _medications = _prefs?.getStringList('local.medications') ?? [];
+          _loadedTakenKey = null;
+          _checkInDay = null;
+          _pendingTaken = null;
+        });
+        syncDoseAlerts(_prefs, _english);
+      };
       _online.restore();
     } else {
       syncDoseAlerts(_prefs, _english);
@@ -282,6 +293,16 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     String? affiliation,
   }) async {
     final prefs = _prefs;
+    if (hasPilot && name != _online.user?['name']) {
+      final current = _online.user;
+      try {
+        final result = await _online.call('rename', {'name': name});
+        if (current == null || current != _online.user) return false;
+        current['name'] = result['name'];
+      } catch (_) {
+        return false;
+      }
+    }
     if (prefs == null) return true;
     return prefs.setString(
       'local.profile',
@@ -2184,6 +2205,13 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                       _online.logout();
                     },
                   ),
+          ),
+        if (hasPilot && _online.user?['role'] == 'patient')
+          _accountLink(
+            context,
+            Icons.cloud_sync_outlined,
+            _t('Health record sync', 'همگام‌سازی پرونده و داروها'),
+            () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CarePage(_online))),
           ),
         if (hasPilot)
           _accountLink(

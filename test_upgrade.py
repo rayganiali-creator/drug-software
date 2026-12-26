@@ -25,6 +25,21 @@ class Upgrade(unittest.TestCase):
             auth = self.call(None, "login", {"phone": phone, "code": code, "role": role})
             self.accounts[role] = auth
 
+    def test_device_sync(self):
+        send = lambda path, data={}: self.call("patient", path, data)
+        base = send("consent", {"allow": True})["base"]
+        profile = dict(name="test", medications=[], history="", status="", journal={"local.taken.2026-01-01": ["A"]})
+        version = send("sync", dict(profile=profile, base=base))["base"]
+        self.assertNotEqual(base, version)
+        self.assertEqual(send("consent", {"allow": True})["base"], version)
+        self.assertEqual(send("restore_profile")["profile"], profile)
+        self.call("patient", "sync", dict(profile=profile, base=base), 409)
+        self.call("patient", "sync", {"profile": profile}, 409)
+        self.call("physician", "restore_profile", {}, 403)
+        self.assertEqual(send("rename", {"name":"New"})["name"], "New")
+        send("consent", {"allow": False})
+        self.call("patient", "restore_profile", {}, 403)
+
     def uid(self, role):
         return self.accounts[role]["user"]["id"]
 
