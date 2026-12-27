@@ -92,10 +92,47 @@ class Upgrade(unittest.TestCase):
         self.call("patient", "reports", expected=403)
         self.assertEqual(len(self.call("admin", "reports")["items"]), 4)
 
+    def test_edits_and_deletion(self):
+        peer = self.uid("admin")
+        self.call("patient","send",{"peer":peer,"nonce":"abc","text":"old"})
+        history = lambda: self.call("admin","history",{"peer":self.uid("patient")})["messages"]
+        mid = history()[0]["id"]
+        edit = {"message_id":mid,"text":"new"}
+        self.call("admin","edit_message",edit,404)
+        self.call("physician","delete_message",edit,404)
+        self.call("patient","edit_message",edit)
+        self.assertEqual(history()[0]["body"],"new")
+        self.call("admin","send",{"peer":self.uid("patient"),"nonce":"def","text":"ok","reply_to":mid})
+        self.assertEqual(history()[0]["quote"],"new")
+        self.call("patient","delete_message",edit)
+        rows = history()
+        self.assertTrue(rows[1]["deleted"])
+        self.assertEqual(rows[1]["body"],"")
+        self.assertIsNone(rows[0]["quote"])
+        self.call("patient","edit_message",edit,404)
+        self.call("admin","react",dict(edit,kind="like"),404)
+        self.call("physician","rename",{"name":"Doc","affiliation":"Clinic"})
+        self.assertEqual(self.call("physician","session")["user"]["affiliation"],"Clinic")
+
+    def test_private_events(self):
+        for role in ("admin","physician","pharmacist","industry"):
+            self.call(role,"my_events",{},403)
+        for _ in range(2):
+            self.call("patient","save_event",{"drug":"A","description":"Example"})
+        rows = self.call("patient","my_events")["items"]
+        self.assertEqual(len(rows),1)
+        self.call("patient","delete_event",{"id":rows[0]["id"]})
+        self.assertEqual(self.call("patient","my_events")["items"],[])
+        self.call("patient","save_event",{"drug":"A","description":"Example"})
+        with server.transaction() as db:
+            db.execute("UPDATE private_events SET created=0")
+        self.assertEqual(self.call("patient","my_events")["items"],[])
+
     def test_interactions(self):
         reply = self.call("patient", "ask", {"question": "آیا وارفارین و آسپرین تداخل دارند؟"})
         self.assertIn("خونریزی", reply["answer"])
-        self.assertIn("NHS", reply["answer"])
+        self.assertNotIn("NHS", reply["answer"])
+        self.assertIn("NHS", str(reply["sources"]))
         result = self.call("patient", "interactions", {"items": ["وارفارین","aspirin","unknown"]})
         self.assertEqual(len(result["unknown"]), 2)
         self.assertEqual(result["matches"][0]["level"], "danger")
@@ -203,7 +240,8 @@ class Upgrade(unittest.TestCase):
         }], "pairs": []}, knowledge.path())
         with patch("server.model_completion", return_value='{"ids":[1],"answer":"ثبت ریتم قلب."}') as model:
             reply = self.call("patient", "ask", {"question": "نوار قلب چیست؟"})
-            self.assertIn("NHS | 2025-01-01", reply["answer"])
+            self.assertIn("NHS | 2025-01-01", str(reply["sources"]))
+            self.assertEqual(reply["answer"], "ثبت ریتم قلب.")
             self.call("patient", "ask", {"question": "نوار قلب برای علی رضایی چیه؟"})
             self.assertEqual(model.call_count, 1)
         self.assertEqual(len(self.call("patient", "assistant_history")["turns"]), 1)

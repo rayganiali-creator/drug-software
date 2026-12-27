@@ -97,7 +97,7 @@ void main() {
     ]);
   });
 
-  testWidgets('assistant composer sends through the session after consent', (
+  testWidgets('assistant composer sends through the session directly', (
     tester,
   ) async {
     final session = RecordingSession()
@@ -108,9 +108,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'What is an ECG?');
+    await tester.pump();
     final button = find.widgetWithIcon(IconButton, Icons.arrow_upward_rounded);
-    expect(tester.widget<IconButton>(button).onPressed, isNull);
-    await tester.tap(find.byType(SwitchListTile));
+    expect(tester.widget<IconButton>(button).onPressed, isNotNull);
+    expect(find.byType(SwitchListTile), findsNothing);
     await tester.pumpAndSettle();
     await tester.tap(button);
     await tester.pumpAndSettle();

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../pilot/care.dart';
 import 'account_preferences.dart';
 import '../../pilot/session.dart';
@@ -100,7 +101,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     _accountPrefs = id == null || prefs == null ? null : AccountPreferences(prefs, id, onChanged: _online.monitor.schedule);
     _name = user?['name'] as String?;
     _role = _Role.values.where((role) => role.name == user?['role']).firstOrNull;
-    _affiliation = _readProfile()['affiliation'] ?? '';
+    _affiliation = user?['affiliation'] as String? ?? _readProfile()['affiliation'] ?? '';
     _profilePhoto = _readProfilePhoto();
     _medications = _prefs?.getStringList('local.medications') ?? [];
     _loadedTakenKey = null;
@@ -293,12 +294,13 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     String? affiliation,
   }) async {
     final prefs = _prefs;
-    if (hasPilot && name != _online.user?['name']) {
+    if (hasPilot && (name != _online.user?['name'] || affiliation != null)) {
       final current = _online.user;
       try {
-        final result = await _online.call('rename', {'name': name});
+        final result = await _online.call('rename', {'name': name, if (affiliation != null) 'affiliation': affiliation});
         if (current == null || current != _online.user) return false;
         current['name'] = result['name'];
+        if (affiliation != null) current['affiliation'] = affiliation;
       } catch (_) {
         return false;
       }
@@ -802,7 +804,15 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                   ? Brightness.light
                   : Brightness.dark,
             ),
-        child: AppBackdrop(child: child!),
+        child: AppBackdrop(child: kIsWeb ? Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: Builder(builder: (c) => MediaQuery(
+              data: MediaQuery.of(c).copyWith(size: Size(MediaQuery.sizeOf(c).width.clamp(0, 620).toDouble(), MediaQuery.sizeOf(c).height)),
+              child: ClipRect(child: child!),
+            )),
+          ),
+        ) : child!),
       ),
     ),
     home: ListenableBuilder(
@@ -1072,7 +1082,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   }
 
   Future<void> _tapBrand(BuildContext context) async {
-    if (_openingOwner) return;
+    if (_openingOwner || (hasPilot && _online.user != null)) return;
     final now = DateTime.now();
     final first = _firstBrandTap;
     if (first == null || now.difference(first) > const Duration(seconds: 5)) {
@@ -1367,10 +1377,27 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                   ),
                 );
               },
-              onSubmitReport: (_, __) => _noticeUnavailable(
-                context,
-                'ارسال گزارش به اتصال سرویس نیاز دارد.',
-              ),
+              onSubmitReport: (id, desc) async {
+                if (!hasPilot || report.state == supplied.AdverseEventSubmissionState.submitting) return;
+                if(id==null || desc.trim().isEmpty || desc.length>2000){
+                  _noticeUnavailable(context,'دارو را انتخاب و شرح عارضه را در ۱ تا ۲۰۰۰ نویسه وارد کنید.');
+                  return;
+                }
+                final owner = _online.user;
+                final allow = await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+                  title:const Text('ذخیره در حساب شخصی؟'),
+                  content:const Text('نام دارو و شرح عارضه تا ۷ روز روی سرور ذخیره می‌شود. برای پزشک یا سازمان غذا و دارو ارسال نمی‌شود.'),
+                  actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('ذخیره'))]));
+                if(!context.mounted||allow!=true||owner!=_online.user)return;
+                void status(supplied.AdverseEventSubmissionState value){
+                  if(context.mounted) refresh(()=>report=supplied.AdverseEventReportInput(medicationId:id,description:desc,state:value));
+                }
+                status(supplied.AdverseEventSubmissionState.submitting);
+                try{
+                  await _online.call('save_event',{'drug':id,'description':desc});
+                  status(supplied.AdverseEventSubmissionState.submitted);
+                }catch(_){status(supplied.AdverseEventSubmissionState.error);}
+              },
             ),
           );
         },
@@ -2071,6 +2098,22 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
   }
 
   Widget _monitoring(BuildContext context) {
+    if(hasPilot) return ValueListenableBuilder<JsonMap?>(
+      valueListenable:_online.monitor.state,
+      builder:(c,data,_){
+        if(data==null)return const LinearProgressIndicator();
+        final records=data['records'] as List? ?? [];
+        final alerts=data['alerts'] as List? ?? [];
+        return Card(child:ListTile(
+          leading:const Icon(Icons.monitor_heart_outlined),
+          title:Text(_t('Monitoring and permissions','پایش و مجوزها')),
+          subtitle:Text(data['error']==true ? _t('Refresh failed. Tap to retry.','به‌روزرسانی نشد. برای تلاش دوباره لمس کنید.') :
+            _t('${records.length} records · ${alerts.length} alerts','${records.length} پرونده · ${alerts.length} هشدار')),
+          trailing:const Icon(Icons.chevron_right),
+          onTap:()=>Navigator.push(c,MaterialPageRoute(builder:(_)=>CarePage(_online))),
+        ));
+      },
+    );
     if (!_professional) {
       return _panel(
         context,
@@ -2143,7 +2186,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       );
 
   Widget _reportsLink(BuildContext context, {bool boxed = false}) =>
-      _workspaceLink(
+      hasPilot ? (_role!=_Role.patient ? const SizedBox.shrink() : _workspaceLink(context,Icons.fact_check_outlined,_t('My saved reactions','عارضه‌های ذخیره‌شدهٔ من'),()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>_PrivateEvents(_online))),boxed:boxed)) : _workspaceLink(
         context,
         Icons.report_outlined,
         _t('Adverse-event reports', 'گزارش عارضهٔ دارویی'),
@@ -2213,13 +2256,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
             _t('Health record sync', 'همگام‌سازی پرونده و داروها'),
             () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CarePage(_online))),
           ),
-        if (hasPilot)
-          _accountLink(
-            context,
-            Icons.admin_panel_settings_outlined,
-            _t('Admin sign-in', 'ورود مدیر'),
-            () => _openAdminSignIn(context),
-          ),
+
         _accountLink(
           context,
           Icons.support_agent_rounded,
@@ -2288,11 +2325,12 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
               _suppliedFollowUp,
             ),
           ),
-        if (_useSupplied)
+        if(hasPilot && patient) _reportsLink(context,boxed:true),
+        if (_useSupplied && (!hasPilot || patient))
           _accountLink(
             context,
             Icons.health_and_safety_outlined,
-            'ثبت پیش‌نویس عارضه دارویی',
+            'ثبت عارضه دارویی',
             () => _openSuppliedReport(context),
           ),
         if (widget.controller != null) ...[
@@ -3702,4 +3740,31 @@ class _HoldToDeleteState extends State<_HoldToDelete>
       ),
     );
   }
+}
+
+class _PrivateEvents extends StatefulWidget {
+ const _PrivateEvents(this.session);
+ final PilotSession session;
+ @override State<_PrivateEvents> createState()=>_PrivateEventsState();
+}
+class _PrivateEventsState extends State<_PrivateEvents>{
+ late final owner=widget.session.user;
+ late Future<JsonMap> entries=widget.session.call('my_events',{});
+ void reload()=>setState(()=>entries=widget.session.call('my_events',{}));
+ @override Widget build(BuildContext context)=>Scaffold(
+ appBar:AppBar(title:const Text('عارضه‌های من'),actions:[IconButton(onPressed:reload,icon:const Icon(Icons.refresh))]),
+ body:ListenableBuilder(listenable:widget.session,builder:(c,_)=>widget.session.user!=owner?const SizedBox.shrink():FutureBuilder<JsonMap>(future:entries,builder:(c,s){
+ if(s.hasError)return Center(child:TextButton(onPressed:reload,child:const Text('بارگذاری نشد؛ تلاش دوباره')));
+ if(!s.hasData)return const Center(child:CircularProgressIndicator());
+ final list=s.data!['items'] as List;
+ return ListView(padding:const EdgeInsets.all(16),children:[
+ const Text('خصوصی · نگهداری تا ۷ روز · بدون ارسال به پزشک یا مرجع رسمی'),
+ if(list.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Text('هنوز عارضه‌ای ذخیره نشده است.')),
+ for(final item in list)Card(child:ListTile(title:Text(item['drug']),subtitle:Text(item['description']),trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:()async{
+ final yes=await showDialog<bool>(context:c,builder:(d)=>AlertDialog(title:const Text('این گزارش حذف شود؟'),actions:[TextButton(onPressed:()=>Navigator.pop(d,false),child:const Text('انصراف')),FilledButton(onPressed:()=>Navigator.pop(d,true),child:const Text('حذف'))]));
+ if(yes!=true||!mounted||owner!=widget.session.user)return;
+ try{await widget.session.call('delete_event',{'id':item['id']});if(mounted)reload();}catch(_){if(c.mounted)ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content:Text('حذف انجام نشد')));}
+ }))),
+ ]);
+ })));
 }

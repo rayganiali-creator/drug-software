@@ -13,6 +13,7 @@ def purge():
         for table, column, ttl in [
             ("devices", "expires", 0),
             ("sessions", "expires", 0),
+            ("private_events", "created", 604800),
             ("profiles", "updated", 604800),
             ("messages", "created", 2592000),
             ("assistant_turns", "created", 2592000),
@@ -55,7 +56,7 @@ def application(env, start):
     path = env.get("PATH_INFO", "")
     if env.get("REQUEST_METHOD") == "GET" and path == "/version":
         start("200 OK", [("Content-Type", "application/json"), ("Cache-Control", "no-store")])
-        return [b'{"release":"care-sync-v5"}']
+        return [b'{"release":"care-chat-v6"}']
     if env.get("REQUEST_METHOD") in ("GET", "HEAD") and not path.startswith("/v1/"):
         root = Path(__file__).with_name("web").resolve()
         target = (root / (path.lstrip("/") or "index.html")).resolve()

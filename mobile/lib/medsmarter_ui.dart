@@ -4232,8 +4232,8 @@ class _AdverseEventReportScreenState extends State<AdverseEventReportScreen> {
                     st == AdverseEventSubmissionState.draftSaved
                         ? '✏️ پیش‌نویس ذخیره شد (هنوز ارسال نشده است).'
                         : (st == AdverseEventSubmissionState.submitted
-                              ? 'سرویس، ثبت و ارسال گزارش را تأیید کرد.'
-                              : (widget.reportState.errorMessage ??
+                              ? 'گزارش در حساب شخصی ذخیره شد.'
+                              : st == AdverseEventSubmissionState.submitting ? 'در حال ذخیره…' : (widget.reportState.errorMessage ??
                                     'گزارش ارسال نشد. دوباره تلاش کنید.')),
                     style: TextStyle(
                       fontFamily: MedSmarterTheme.fontFamily,
@@ -4261,7 +4261,7 @@ class _AdverseEventReportScreenState extends State<AdverseEventReportScreen> {
                     Expanded(
                       flex: 2,
                       child: PuffyButton(
-                        label: 'ثبت و ارسال گزارش',
+                        label: st == AdverseEventSubmissionState.submitting ? 'در حال ذخیره…' : 'ذخیره در حساب',
                         onPressed: () => widget.onSubmitReport(
                           _medId,
                           _descCtrl.text.trim(),

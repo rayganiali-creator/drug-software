@@ -83,6 +83,10 @@ def transaction():
 def init():
     with transaction() as db:
         db.executescript(SCHEMA + permissions_api.SCHEMA + """
+        CREATE TABLE IF NOT EXISTS private_events(
+          id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL REFERENCES users,
+          drug TEXT NOT NULL, description TEXT NOT NULL, created INTEGER NOT NULL,
+          UNIQUE(uid,drug,description));
         CREATE TABLE IF NOT EXISTS message_links(
           child INTEGER PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
           parent INTEGER REFERENCES messages(id) ON DELETE SET NULL);
@@ -92,7 +96,13 @@ def init():
         CREATE TABLE IF NOT EXISTS knowledge_gaps(
           topic TEXT PRIMARY KEY, occurrences INTEGER, updated INTEGER);
         """)
+        message_columns = {c[1] for c in db.execute("PRAGMA table_info(messages)")}
+        for field in ("edited", "deleted"):
+            if field not in message_columns:
+                db.execute(f"ALTER TABLE messages ADD COLUMN {field} INTEGER NOT NULL DEFAULT 0")
         columns = [c[1] for c in db.execute("PRAGMA table_info(users)")]
+        if "affiliation" not in columns:
+            db.execute("ALTER TABLE users ADD COLUMN affiliation TEXT")
         if "specialty" not in columns:
             db.execute("ALTER TABLE users ADD COLUMN specialty TEXT NOT NULL DEFAULT ''")
 
@@ -141,6 +151,13 @@ def normalize(value):
 def number(value):
     value = re.sub(r"[ ()-]", "", normalize(value))
     return re.sub(r"^(?:\+98|0098)", "0", value)
+
+
+def own_profile(row):
+    result = public(row)
+    if row["affiliation"] is not None:
+        result["affiliation"] = row["affiliation"]
+    return result
 
 
 def public(row):
@@ -467,12 +484,12 @@ def answer(db, me, q, session, *, excerpt=False, direct=False):
         mentioned = interactions.mentioned(q)
         if len(mentioned) >= 2:
             assessment = interactions.check(mentioned, knowledge.lookup() + list(interactions.starter_rules()))
-            lines = [interactions.describe(rule) for rule in assessment["matches"]]
+            lines = [interactions.describe(dict(rule, source=None)) for rule in assessment["matches"]]
             lines.append("دامنهٔ بررسی محدود است. نبود هشدار به معنی ایمنی نیست.")
             lines.append("موارد شناسایی‌شده: " + "، ".join(mentioned))
             if assessment["unknown"]:
                 lines.append("برای برخی ترکیب‌ها شواهد کافی در بانک موجود نیست.")
-            return {"answer": "\n".join(lines)}
+            return {"answer": "\n".join(lines), "sources": [r["source"] for r in assessment["matches"] if r.get("source")]}
     selected = [
         g
         for g, aliases in TOPICS.items()
@@ -539,7 +556,7 @@ def answer(db, me, q, session, *, excerpt=False, direct=False):
             result["_try_direct"] = True
         return result
     item = items[0]
-    result = {"answer": item["text"] + "\n" + reference_label(item)}
+    result = {"answer": item["text"], "sources": [reference_label(item)]}
     if direct:
         result["_try_direct"] = True
     if excerpt:
@@ -626,7 +643,7 @@ def add_public_excerpt(result):
     except (Error, OSError, ValueError):
         return result
     if excerpt:
-        result["answer"] = "گزیدهٔ منبع / Source excerpt\n" + excerpt + "\n\n" + result["answer"]
+        result["answer"] = excerpt + "\n\n" + result["answer"]
     return result
 
 
@@ -677,7 +694,7 @@ def answer_public_question(question, fallback):
         if not local_candidates:
             return fallback
         item = local_candidates[0]
-        return {"answer": "گزیدهٔ مرتبط از منبع:\n" + item["text"] + "\n" + reference_label(item)}
+        return {"answer": item["text"], "sources": [reference_label(item)]}
     candidates = semantic_index.rerank(knowledge.path(), safe_question, candidates)
     references = [
         {"id": index, "text": item["text"], "source": reference_label(item),
@@ -688,7 +705,7 @@ def answer_public_question(question, fallback):
     try:
         reply = model_completion([
             {"role": "system", "content": (
-                "You answer health questions in Persian, using ONLY the given references. "
+                "You answer health questions in Persian, using ONLY the given references. Do not put citations, reference titles, IDs or attribution in the answer text. "
                 "Do not diagnose, prescribe or give doses. If the question is about the user's "
                 "own symptoms, give the general information from the references and advise "
                 "seeing a doctor. Reply with JSON only: "
@@ -718,12 +735,12 @@ def answer_public_question(question, fallback):
     if re.search(r"https?://|\bwww\.|(?:\d+|[۰-۹]+)\s*(?:mg|mcg|میلی.?گرم|میکرو.?گرم)", text, re.I):
         return fallback
     warning = "منابع ارجاع‌شده دیدگاه یکسانی ندارند. / Sources disagree.\n" if conflict else ""
-    return {"answer": "پاسخ با بررسی منبع / Source matched by AI\n" + warning + text + "\n" + "\n".join(sources),
+    return {"answer": warning + text, "sources": sources,
             "_context": safe_question}
 
 
 CHAT_WAKE = threading.Condition()
-CHAT_EVENTS = {"send", "react", "receipts", "block"}
+CHAT_EVENTS = {"edit_message", "delete_message", "send", "react", "receipts", "block"}
 
 
 def wait_for_chat(token_hash, uid, cursor):
@@ -797,7 +814,7 @@ def dispatch(route, data, auth, ip):
                 "INSERT OR REPLACE INTO sessions VALUES(?,?,?)",
                 (digest(token), row["id"], now() + (TTL if row["role"] == "admin" else 30 * 86400)),
             )
-            return {"token": token, "user": public(row)}
+            return {"token": token, "user": own_profile(row)}
     if not auth.startswith("Bearer ") or len(auth) > 100:
         raise Error(401)
     token_hash = digest(auth[7:])
@@ -821,7 +838,7 @@ def dispatch(route, data, auth, ip):
             raise Error(401)
         uid = me["id"]
         if route == "session":
-            return {"user": public(me)}
+            return {"user": own_profile(me)}
         if route == "logout":
             db.execute("DELETE FROM sessions WHERE hash=?", (token_hash,))
             return {}
@@ -836,10 +853,20 @@ def dispatch(route, data, auth, ip):
             if route == "assistant_clear":
                 db.execute("DELETE FROM assistant_turns WHERE uid=?", (uid,))
                 return {}
-            return {"turns": [dict(row) for row in db.execute(
+            turns = [dict(row) for row in db.execute(
                 "SELECT question,answer FROM assistant_turns WHERE uid=? ORDER BY id DESC LIMIT 20",
                 (uid,),
-            )]}
+            )]
+            for turn in turns:
+                prefix = "پاسخ با بررسی منبع / Source matched by AI\n"
+                if turn["answer"].startswith(prefix):
+                    parts = turn["answer"][len(prefix):].splitlines()
+                    if len(parts) > 1:
+                        parts.pop()
+                    while len(parts) > 1 and " | " in parts[-1]:
+                        parts.pop()
+                    turn["answer"] = "\n".join(parts)
+            return {"turns": turns}
     if route == "ask":
         with transaction() as db:
             if not db.execute(
@@ -907,10 +934,35 @@ def dispatch(route, data, auth, ip):
                 (uid, digest(secret), now() + 30 * 86400),
             )
             return {"key": secret}
+        if route in ("save_event", "my_events", "delete_event"):
+            if me["role"] != "patient":
+                raise Error(403)
+            db.execute("DELETE FROM private_events WHERE uid=? AND created<=?", (uid, now()-604800))
+            if route == "save_event":
+                drug = clean(data.get("drug"),180)
+                description = clean(data.get("description"),2000)
+                db.execute("INSERT OR IGNORE INTO private_events(uid,drug,description,created) VALUES(?,?,?,?)",
+                           (uid,drug,description,now()))
+                if db.execute("SELECT COUNT(*) FROM private_events WHERE uid=?", (uid,)).fetchone()[0] > 100:
+                    raise Error(409)
+            if route == "delete_event":
+                mid = data.get("id")
+                if type(mid) is not int or not db.execute("DELETE FROM private_events WHERE uid=? AND id=?", (uid,mid)).rowcount:
+                    raise Error(404)
+            permissions_api.audit(db, uid, uid, route, "private_event", now())
+            if route == "my_events":
+                return {"items":[dict(r) for r in db.execute(
+                    "SELECT id,drug,description,created FROM private_events WHERE uid=? ORDER BY id DESC",(uid,))]}
+            return {}
         if route == "rename":
             name = clean(data.get("name"), 60)
             if any(ch in name for ch in "\n\r\t"):
                 raise Error(400)
+            if "affiliation" in data:
+                value = data["affiliation"]
+                if value != "":
+                    value = clean(value, 80)
+                db.execute("UPDATE users SET affiliation=? WHERE id=?", (value, uid))
             db.execute("UPDATE users SET name=? WHERE id=?", (name, uid))
             permissions_api.audit(db, uid, uid, "account.rename", "", now())
             return {"name": name}
@@ -1064,12 +1116,32 @@ def dispatch(route, data, auth, ip):
             db.execute("INSERT OR IGNORE INTO abuse_reports VALUES(?,?,?,?)", (uid, mid, sender[0], now()))
             permissions_api.audit(db, uid, sender[0], "message.report", "", now())
             return {}
+        if route in ("edit_message", "delete_message"):
+            mid = data.get("message_id")
+            if type(mid) is not int:
+                raise Error(400)
+            msg = db.execute("SELECT recipient FROM messages WHERE id=? AND sender=? AND deleted=0", (mid, uid)).fetchone()
+            if not msg:
+                raise Error(404)
+            peer = msg["recipient"]
+            other = db.execute("SELECT * FROM users WHERE id=?", (peer,)).fetchone()
+            if route == "edit_message":
+                if not can_message(db, me, other):
+                    raise Error(403)
+                db.execute("UPDATE messages SET body=?,edited=1 WHERE id=?", (clean(data.get("text"),1200),mid))
+            else:
+                db.execute("UPDATE messages SET body='',deleted=1,edited=0 WHERE id=?", (mid,))
+                db.execute("DELETE FROM reactions WHERE message_id=?", (mid,))
+                db.execute("DELETE FROM message_links WHERE child=? OR parent=?", (mid,mid))
+            permissions_api.audit(db, uid, peer, route, str(mid), now())
+            permissions_api.bump_chat(db, uid, peer)
+            return {}
         if route == "react":
             mid = data.get("message_id")
             kind = data.get("kind") or None
             if type(mid) is not int or kind not in (None, "like", "heart"):
                 raise Error(400)
-            message = db.execute("SELECT * FROM messages WHERE id=?", (mid,)).fetchone()
+            message = db.execute("SELECT * FROM messages WHERE id=? AND deleted=0", (mid,)).fetchone()
             if not message or uid not in (message["sender"], message["recipient"]):
                 raise Error(404)
             peer = message["recipient"] if message["sender"] == uid else message["sender"]
@@ -1105,7 +1177,7 @@ def dispatch(route, data, auth, ip):
             body = clean(data.get("text"), 1200)
             parent = data.get("reply_to")
             if parent is not None and (type(parent) is not int or not db.execute(
-                """SELECT 1 FROM messages WHERE id=? AND ((sender=? AND recipient=?)
+                """SELECT 1 FROM messages WHERE id=? AND deleted=0 AND ((sender=? AND recipient=?)
                    OR (sender=? AND recipient=?))""", (parent, uid, peer, peer, uid)
             ).fetchone()):
                 raise Error(400)
@@ -1132,7 +1204,7 @@ def dispatch(route, data, auth, ip):
         if type(before) != int or not 0 < before < 2**63:
             raise Error(400)
         rows = db.execute(
-            """SELECT m.id, m.sender, m.body, m.created, r.delivered, r.seen,
+            """SELECT m.id, m.sender, m.body, m.created, m.edited, m.deleted, r.delivered, r.seen,
         substr(parent.body,1,160) AS quote, parent.id AS reply_to
         FROM messages m LEFT JOIN message_links link ON link.child=m.id
         LEFT JOIN messages parent ON parent.id=link.parent LEFT JOIN chat_receipts r ON r.message_id=m.id WHERE m.id<? AND
@@ -1155,7 +1227,20 @@ def dispatch(route, data, auth, ip):
             mark = marks.get(message["id"], {"reactions": {}, "mine": None})
             message["reactions"] = mark["reactions"]
             message["mine"] = mark["mine"]
-        return {"messages": messages, "more": len(rows) > 40,
+        loaded = data.get("loaded", [])
+        if not isinstance(loaded, list) or len(loaded)>500 or any(type(i) is not int or not 0<i<2**63 for i in loaded):
+            raise Error(400)
+        changes = []
+        if loaded:
+            slots = ",".join("?" for _ in loaded)
+            changes = [dict(r) for r in db.execute(
+                f"""SELECT id,body,edited,deleted FROM messages WHERE id IN ({slots})
+                AND (edited OR deleted) AND ((sender=? AND recipient=?) OR (sender=? AND recipient=?))""",
+                (*loaded,uid,peer,peer,uid))]
+        for row in messages + changes:
+            row["deleted"] = bool(row["deleted"])
+            row["edited"] = bool(row["edited"])
+        return {"changes": changes, "messages": messages, "more": len(rows) > 40,
                 "revision": permissions_api.chat_version(db, uid)}
 
 
@@ -1235,6 +1320,7 @@ if __name__ == "__main__":
     init()
     if args.action == "purge":
         with transaction() as db:
+            db.execute("DELETE FROM private_events WHERE created<=?", (now()-604800,))
             db.execute("DELETE FROM profiles WHERE updated<?", (now() - 7 * 86400,))
             db.execute("DELETE FROM messages WHERE created<?", (now() - 30 * 86400,))
             db.execute("DELETE FROM sessions WHERE expires<=?", (now(),))

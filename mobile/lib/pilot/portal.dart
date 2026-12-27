@@ -1,3 +1,4 @@
+import '../features/auth/welcome_art.dart';
 import '../features/records/records_screen.dart';
 import 'records.dart';
 import 'care.dart';
@@ -450,20 +451,12 @@ class _LoginState extends State<PilotLogin> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: colors.primaryContainer,
-                            borderRadius: BorderRadius.circular(22),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(18),
-                            child: Icon(
-                              Icons.medication_liquid_outlined,
-                              color: colors.onPrimaryContainer,
-                              size: 31,
-                            ),
+                      Center(
+                        child: CustomPaint(
+                          size: Size.square(welcome ? 126 : 76),
+                          painter: CapsuleBrandLogoPainter(
+                            primary: colors.primary,
+                            mint: const Color(0xff29c6aa),
                           ),
                         ),
                       ),
@@ -780,7 +773,21 @@ Future<void> _openThread(
         listenable: session,
         builder: (c, _) => Scaffold(
           appBar: AppBar(
-            title: Text(p['name'] as String),
+            title: Row(
+              children: [
+                CircleAvatar(
+                  radius: 17,
+                  child: Text((p['name'] as String).characters.first),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    p['name'] as String,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
             actions: [
               if (p['role'] == 'patient' &&
                   [
@@ -942,7 +949,21 @@ class _RelationshipCenterState extends State<_RelationshipCenter> {
         final tiles = <Widget>[
           for (final p in (result['people'] as List? ?? const []))
             ListTile(
-              title: Text(p['name'] as String),
+              title: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 17,
+                    child: Text((p['name'] as String).characters.first),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      p['name'] as String,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
               onTap: widget.route == 'inbox'
                   ? () => _openThread(
                       context,
@@ -1107,11 +1128,7 @@ class _ThreadState extends State<_Thread> {
   final rows = <int, JsonMap>{};
   final acknowledged = <int>{};
   int revision = 0;
-  bool loading = false,
-      sending = false,
-      more = false,
-      blocked = false,
-      consent = false;
+  bool loading = false, sending = false, more = false, blocked = false;
   Object? error;
   String? pending, nonce;
   JsonMap? replying;
@@ -1207,10 +1224,22 @@ class _ThreadState extends State<_Thread> {
       final result = await widget.session.call('history', {
         'peer': widget.peer,
         if (older && before != null) 'before': before,
+        if (!older && rows.isNotEmpty) 'loaded': rows.keys.take(500).toList(),
       });
       if (!mounted || blocked) return;
       setState(() {
         if (!older) revision = result['revision'] as int? ?? revision;
+        for (final change in result['changes'] ?? []) {
+          final id = change['id'];
+          if (rows.containsKey(id))
+            rows[id]!.addAll(Map<String, dynamic>.from(change));
+          for (final item in rows.values) {
+            if (item['reply_to'] == id)
+              item['quote'] = change['deleted'] == true ? null : change['body'];
+          }
+          if (replying?['id'] == id && change['deleted'] == true)
+            replying = null;
+        }
         if (older || rows.isEmpty) more = result['more'] == true;
         for (final row in result['messages']) {
           rows[row['id']] = row;
@@ -1234,7 +1263,7 @@ class _ThreadState extends State<_Thread> {
 
   Future<void> send() async {
     final text = editor.text.trim();
-    if (sending || blocked || text.isEmpty || ai && !consent) return;
+    if (sending || blocked || text.isEmpty) return;
     if (pending != text) {
       final random = Random.secure();
       nonce = List.generate(
@@ -1286,22 +1315,89 @@ class _ThreadState extends State<_Thread> {
     }
   }
 
+  Future<void> changeMessage(JsonMap row, bool erase) async {
+    var draft = row['body'] as String;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(
+          erase
+              ? _t(c, 'حذف برای هر دو نفر؟', 'Delete for both?')
+              : _t(c, 'ویرایش پیام', 'Edit message'),
+        ),
+        content: erase
+            ? Text(draft, maxLines: 3, overflow: TextOverflow.ellipsis)
+            : TextFormField(
+                initialValue: draft,
+                autofocus: true,
+                minLines: 1,
+                maxLines: 5,
+                maxLength: 1200,
+                onChanged: (v) => draft = v,
+              ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(_t(c, 'انصراف', 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(
+              erase ? _t(c, 'حذف', 'Delete') : _t(c, 'ذخیره', 'Save'),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || ok != true || (!erase && draft.trim().isEmpty)) return;
+    try {
+      await widget.session.call(erase ? 'delete_message' : 'edit_message', {
+        'message_id': row['id'],
+        if (!erase) 'text': draft.trim(),
+      });
+      if (mounted) await read();
+    } catch (e) {
+      failed(e);
+    }
+  }
+
   Widget message(String body, {required bool mine, JsonMap? row}) {
     final colors = Theme.of(context).colorScheme;
     final ink = mine ? colors.onPrimaryContainer : colors.onSurface;
     final reactions = row?['reactions'] as Map?;
+    if (row?['deleted'] == true)
+      return Center(
+        child: Chip(label: Text(_t(context, 'پیام حذف شد', 'Message deleted'))),
+      );
     return Align(
       alignment: mine
           ? AlignmentDirectional.centerEnd
           : AlignmentDirectional.centerStart,
-      child: FractionallySizedBox(
-        widthFactor: ai && !mine ? 1 : .85,
-        alignment: mine
-            ? AlignmentDirectional.centerEnd
-            : AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * (ai ? .91 : .79),
+        ),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: mine ? colors.primaryContainer : colors.surface,
+            gradient: mine
+                ? LinearGradient(
+                    colors: [
+                      colors.primaryContainer,
+                      Color.alphaBlend(
+                        colors.tertiary.withValues(alpha: .09),
+                        colors.primaryContainer,
+                      ),
+                    ],
+                  )
+                : null,
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x14002845),
+                blurRadius: 9,
+                offset: Offset(0, 3),
+              ),
+            ],
             border: Border.all(
               color: mine ? colors.primaryContainer : colors.outlineVariant,
             ),
@@ -1366,6 +1462,23 @@ class _ThreadState extends State<_Thread> {
                               ? _t(context, 'دریافت شد', 'Delivered')
                               : _t(context, 'ارسال شد', 'Sent'),
                         ),
+                      if (row['edited'] == true)
+                        Text(
+                          _t(context, 'ویرایش شد', 'Edited'),
+                          style: TextStyle(color: ink, fontSize: 10),
+                        ),
+                      IconButton(
+                        tooltip: _t(context, 'پسندیدن', 'Like'),
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(
+                          row['mine'] == 'like'
+                              ? Icons.thumb_up_rounded
+                              : Icons.thumb_up_outlined,
+                          size: 16,
+                          color: row['mine'] == 'like' ? colors.primary : ink,
+                        ),
+                        onPressed: () => react(row, 'like'),
+                      ),
                       if (reactions != null && reactions.isNotEmpty)
                         Text(
                           reactions.entries
@@ -1383,12 +1496,14 @@ class _ThreadState extends State<_Thread> {
                           'React to message',
                         ),
                         icon: Icon(
-                          Icons.add_reaction_outlined,
+                          Icons.more_horiz_rounded,
                           size: 18,
                           color: ink,
                         ),
                         onSelected: (kind) async {
-                          if (kind == 'reply') {
+                          if (kind == 'edit' || kind == 'delete') {
+                            await changeMessage(row, kind == 'delete');
+                          } else if (kind == 'reply') {
                             setState(() {
                               replying = row;
                               pending = null;
@@ -1410,6 +1525,25 @@ class _ThreadState extends State<_Thread> {
                             value: 'reply',
                             child: Text(_t(context, 'پاسخ', 'Reply')),
                           ),
+                          if (mine) ...[
+                            PopupMenuItem(
+                              value: 'edit',
+                              child: Text(
+                                _t(context, 'ویرایش پیام', 'Edit message'),
+                              ),
+                            ),
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text(
+                                _t(
+                                  context,
+                                  'حذف برای هر دو نفر',
+                                  'Delete for both',
+                                ),
+                                style: TextStyle(color: colors.error),
+                              ),
+                            ),
+                          ],
                           if (!mine)
                             PopupMenuItem(
                               value: 'report',
@@ -1444,49 +1578,34 @@ class _ThreadState extends State<_Thread> {
     final ids = rows.keys.toList()..sort((a, b) => b.compareTo(a));
     final answers = widget.session.answers;
     final count = ai ? answers.length : ids.length;
-    return ColoredBox(
-      color: colors.surfaceContainerLow,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        image: ai
+            ? null
+            : const DecorationImage(
+                image: AssetImage('assets/chat_wallpapers/3.webp'),
+                fit: BoxFit.cover,
+                opacity: .22,
+              ),
+      ),
       child: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 820),
             child: Column(
               children: [
-                if (!ai && widget.peerName != null)
-                  ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: colors.primaryContainer,
-                      child: const Icon(Icons.person_outline),
-                    ),
-                    title: Text(
-                      widget.peerName!,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                  ),
                 if (ai)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-                    child: Card(
-                      margin: EdgeInsets.zero,
-                      elevation: 0,
-                      child: SwitchListTile(
-                        value: consent,
-                        onChanged: (value) => setState(() => consent = value),
-                        title: Text(
-                          _t(
-                            context,
-                            'ارسال سؤال عمومی به آوال‌ای',
-                            'Send public questions to AvalAI',
-                          ),
-                        ),
-                        subtitle: Text(
-                          _t(
-                            context,
-                            'برای آموزش عمومی. اطلاعات شخصی وارد نکنید.',
-                            'For general education. Omit personal data.',
-                          ),
-                        ),
+                    padding: const EdgeInsets.all(8),
+                    child: Text(
+                      _t(
+                        context,
+                        'پرسش عمومی به AvalAI ارسال می‌شود. اطلاعات شخصی ننویسید.',
+                        'Public questions go to AvalAI. Omit personal details.',
                       ),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall,
                     ),
                   ),
                 Expanded(
@@ -1659,10 +1778,7 @@ class _ThreadState extends State<_Thread> {
                           valueListenable: editor,
                           builder: (context, value, _) => IconButton.filled(
                             onPressed:
-                                sending ||
-                                    blocked ||
-                                    ai && !consent ||
-                                    value.text.trim().isEmpty
+                                sending || blocked || value.text.trim().isEmpty
                                 ? null
                                 : send,
                             tooltip: _t(context, 'ارسال', 'Send'),
