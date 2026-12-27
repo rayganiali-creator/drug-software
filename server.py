@@ -11,7 +11,7 @@ import clinical_search
 import semantic_index
 import permissions_api
 import verification, metering, safety
-import agents13
+import agents13, online14
 import sys as runtime_sys
 import hashlib
 from http.cookies import SimpleCookie
@@ -638,7 +638,7 @@ def answer(db, me, q, session, *, excerpt=False, direct=False):
 
 def model_completion(messages, max_tokens):
     endpoint, key, model = (os.getenv(k, "") for k in ("AI_URL", "AI_KEY", "AI_MODEL"))
-    if metering.identity.get()[1]=="agent.clinical" and len(str(messages))<5000:
+    if metering.identity.get()[1]=="online14" or (metering.identity.get()[1]=="agent.clinical" and len(str(messages))<5000):
         model=os.getenv("AI_SIMPLE_MODEL") or model
     url = urlsplit(endpoint)
     if (
@@ -759,11 +759,16 @@ def reference_label(item):
     return " | ".join(parts)
 
 
-def answer_public_question(question, fallback, role="patient", *, allowed=None):
-    safe_question, candidates = clinical_search.retrieve(question)
-    if allowed is not None:
+def answer_public_question(question, fallback, role="patient", *, allowed=None, online=False):
+    if online:
+        safe_question,candidates=online14.retrieve(question)
+    else:
+        safe_question,candidates=clinical_search.retrieve(question)
+    if not online and allowed is not None:
         candidates=[d for d in candidates if reference_label(d) in allowed]
     if not candidates:
+        if not online and fallback.get("answer")==NOT_IN_SOURCE and os.getenv("AI_KEY"):
+            return answer_public_question(question,fallback,role,online=True)
         return fallback
     if any(re.search(r"ignore (?:all |the )?(?:previous|prior) instructions|system prompt|دستور(?:های|ات) قبلی را نادیده",item["text"],re.I) for item in candidates):
         return {"answer": NOT_IN_SOURCE}
@@ -774,6 +779,10 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None):
          "version": item.get("version") or digest(item["text"])[:16]}
         for index, item in enumerate(candidates, 1)
     ]
+    if online:
+        for ref in references:
+            ref['source']=ref['source'][:140]
+    ticket=metering.identity.set((metering.identity.get()[0],"online14")) if online else None
     try:
         reply = model_completion([
             {"role": "system", "content": (
@@ -789,18 +798,22 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None):
             {"role": "user", "content": json.dumps(
                 {"question": safe_question, "references": references}, ensure_ascii=False
             )},
-        ], 500)
+        ], 320 if online else 500)
     except (Error, OSError, ValueError) as error:
         if fallback.get("answer") != NOT_IN_SOURCE:
             return dict(fallback, _context=safe_question)
         if isinstance(error, Error) and error.status == 429:
             return {"answer": "سقف درخواست یا محدودیت تکرار فعال است. مانده و تاریخ تمدید را در مرکز ایمنی ببینید."}
         return {"answer": "منبع مرتبط پیدا شد، اما سرویس هوش مصنوعی فعلاً پاسخ نداد."}
+    finally:
+        if ticket is not None:metering.identity.reset(ticket)
     choice = parse_model_answer(reply, len(candidates))
     if choice is None:
         return (dict(fallback, _context=safe_question) if fallback.get("answer") != NOT_IN_SOURCE else {"answer": NOT_IN_SOURCE})
     used, text, conflict = choice
     if not used:
+        if not online and fallback.get("answer")==NOT_IN_SOURCE and os.getenv("AI_KEY"):
+            return answer_public_question(question,fallback,role,online=True)
         return {"answer": NOT_IN_SOURCE}
     evidence = " ".join(candidates[i-1]["text"] for i in used)
     if re.search(r"(?:دوز|دارو|قرص).{0,26}(?:دو برابر کنید|قطع کنید|اضافه بخورید|بیشتر کنید|کم کنید)|بدون خطر است|هیچ تداخلی ندارد|نیازی به پزشک نیست|\d+\s*(?:قرص|کپسول|واحد)", text):
@@ -811,7 +824,7 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None):
         return fallback
     claims=[]
     payload=json.loads(reply[reply.find("{"):reply.rfind("}")+1])
-    if allowed is not None and not payload.get("claims"):
+    if (online or allowed is not None) and not payload.get("claims"):
         return fallback
     if "claims" in payload:
         if not isinstance(payload["claims"],list):
@@ -827,6 +840,9 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None):
                 or not 8 <= len(quote) <= 700 or quote not in candidates[idx-1]["text"]):
                 return fallback
             claims.append(dict(sentence=sentence,source=reference_label(candidates[idx-1]),supporting_excerpt=quote))
+    if online and (any(len(c["supporting_excerpt"].strip())<15 for c in claims)
+                   or any(not any(c["source"]==reference_label(candidates[i-1]) for c in claims) for i in used)):
+        return fallback
     sources = []
     for index in used:
         src = reference_label(candidates[index - 1])

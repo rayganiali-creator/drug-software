@@ -81,9 +81,7 @@ def execute(api,r,role,tool,q,prior):
     if tool=='clinical':
         local=clinical.assess(q)
         if local:return local
-        if prior[-1].get('references'):
-            return api.answer_public_question(q,dict(answer=api.NOT_IN_SOURCE),role,allowed=prior[-1]['references'])
-        return dict(answer=api.NOT_IN_SOURCE)
+        return api.answer_public_question(q,dict(answer=api.NOT_IN_SOURCE),role,allowed=prior[-1]['references'])
     raise ValueError()
 
 def tick(api):
