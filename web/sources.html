@@ -4,7 +4,10 @@ body{background:#edf5f4;color:#123644;font:16px/1.9 system-ui;max-width:860px;ma
 form,article,details{background:white;border:1px solid #d1e7e4;border-radius:18px;padding:18px;margin:12px 0;overflow-wrap:anywhere}
 input,textarea,button{font:inherit;padding:8px 12px;margin:4px;border-radius:10px;border:1px solid #bbd4d7;box-sizing:border-box;max-width:96%}
 button{background:#056862;color:white;cursor:pointer}textarea{width:96%}summary{cursor:pointer}output{color:#963e34}
-</style><h2>کتابخانهٔ دستیار مداسمارتر</h2>
+html.dark{color-scheme:dark} .dark body{background:#101b22;color:#e3f2f0}
+.dark :is(article,form,details,dialog,input,textarea,select){background:#1b303a;color:#ecf9f8;border-color:#55757c}
+.dark a{color:#8defde}.dark output{color:#ffbfae}.dark button{background:#146862}
+</style><button id="themeSwitch" aria-label="تغییر تم"></button><h2>کتابخانهٔ دستیار مداسمارتر</h2>
 <form id="login"><input required name="phone" placeholder="شماره مدیر" autocomplete="username"><input required name="code" type="password" placeholder="رمز عبور" autocomplete="current-password"><button>ورود مدیر</button></form>
 <output id="msg" role="status"></output>
 <main hidden id="desk"><button id="exit">خروج</button><p id="stats"></p>
@@ -19,6 +22,15 @@ button{background:#056862;color:white;cursor:pointer}textarea{width:96%}summary{
 <form id="find"><input id="query" placeholder="جست‌وجوی متن یا منبع"><button>جست‌وجو</button></form>
 <div id="cards"></div></main>
 <script>
+const themeSwitchButton=document.querySelector('#themeSwitch');
+function applyTheme(v){
+ document.documentElement.classList.toggle('dark',v);
+ themeSwitchButton.textContent=v?'☀ حالت روشن':'☾ حالت تاریک';
+}
+applyTheme(localStorage.getItem('flutter.local.dark')==='true');
+themeSwitchButton.onclick=()=>{const v=!document.documentElement.classList.contains('dark');applyTheme(v);localStorage.setItem('flutter.local.dark',String(v));};
+window.addEventListener('storage',e=>{if(e.key==='flutter.local.dark')applyTheme(e.newValue==='true')});
+
 let token='';
 const el=id=>document.getElementById(id);
 async function api(data,route='assistant_sources'){

@@ -75,7 +75,7 @@ def application(env, start):
     path = env.get("PATH_INFO", "")
     if env.get("REQUEST_METHOD") == "GET" and path == "/version":
         start("200 OK", [("Content-Type", "application/json"), ("Cache-Control", "no-store")])
-        return [b'{"release":"care-access-v12"}']
+        return [b'{"release":"care-agents-v13"}']
     if env.get("REQUEST_METHOD") in ("GET", "HEAD") and not path.startswith("/v1/"):
         root = Path(__file__).with_name("web").resolve()
         target = (root / (path.lstrip("/") or "index.html")).resolve()
@@ -102,6 +102,7 @@ def application(env, start):
 
 def create():
     setup()
+    threading.Thread(target=server.agents13.run,args=(server,),daemon=True).start()
     threading.Thread(target=scheduler,daemon=True).start()
     threading.Thread(target=worker, daemon=True).start()
     return application

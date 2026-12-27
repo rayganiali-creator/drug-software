@@ -24,6 +24,7 @@ REGISTRY = json.loads((ROOT/'registry10.json').read_text())
 with gzip.open(ROOT/'fda10.json.gz','rt') as stream:
     SNAPSHOT = json.load(stream)
 PAPERS=json.loads((ROOT/'papers10.json').read_text())
+PAPERS.update(json.loads((ROOT/'papers13.json').read_text()))
 REGISTRY.append(dict(name='Europe PMC',url='https://europepmc.org/',categories=['H. مطالعات'],topics=sorted({x['fa'] for x in PAPERS.values()}),access='API',license='CC BY (metadata supplied by Europe PMC)',api='https://europepmc.org/RestfulWebService',status='Available',published=None,updated=None,received=None,error=None,restriction='Abstracts only, attribute authors. No individual treatment advice.'))
 PRODUCTS = SNAPSHOT['products']
 SIGNALS = SNAPSHOT['signals']
@@ -129,7 +130,8 @@ def setup():
         CREATE TABLE IF NOT EXISTS revision(value TEXT PRIMARY KEY);
         """)
         release=SNAPSHOT['received']
-        if db.execute('SELECT 1 FROM revision WHERE value=?',(release,)).fetchone():return
+        revision=release+'-'+hashlib.sha256((ROOT/'papers13.json').read_bytes()).hexdigest()
+        if db.execute('SELECT 1 FROM revision WHERE value=?',(revision,)).fetchone():return
         for n,r in PRODUCTS.items():
             ingest(db,'openFDA',n,r['version'],'https://api.fda.gov/drug/label.json?search=set_id:'+r['set_id']+'&limit=1',dt.datetime.strptime(r['date'],'%Y%m%d').date().isoformat(),
                    r['sections'],release,True)
@@ -140,7 +142,7 @@ def setup():
             if paper['license']!='cc by' or paper['isOpenAccess']!='Y':continue
             ingest(db,'Europe PMC',doi,paper['pmid'],'https://doi.org/'+doi,paper['firstPublicationDate'],
                    {'abstract':paper['abstract']},paper['received'],True)
-        db.execute('INSERT INTO revision VALUES(?)',(release,))
+        db.execute('INSERT INTO revision VALUES(?)',(revision,))
 
 def signal_text(items):
     return ' | '.join(str(x['term'])+' '+str(int(x['count'])) for x in items[:5])
@@ -307,6 +309,8 @@ def literature(q):
     with connect() as db:
         for paper in matches:
             if paper['topic']!=topic:continue
+            age=(dt.date.today()-dt.date.fromisoformat(paper['firstPublicationDate'])).days
+            if age<0 or age>1826:continue
             row=db.execute("""SELECT id FROM docs WHERE provider='Europe PMC' AND name=? AND status='active'""",(paper['doi'],)).fetchone()
             if not row:continue
             excerpt=' '.join(zlib.decompress(x[0]).decode() for x in db.execute(
@@ -314,7 +318,11 @@ def literature(q):
             docs.append(dict(source=paper['title']+' | '+paper['authorString']+' | CC BY | https://doi.org/'+paper['doi'],
                 document_id=paper['doi'],version=paper['pmid'],published=paper['firstPublicationDate'],
                 section='abstract',text=paper['title']+' — '+excerpt[:3600]))
-    return 'research overview of '+topic,docs
+    tokens=set(re.findall(r'[a-z]{3,}',text+' '+topic))
+    def rank(d):
+        words=set(re.findall(r'[a-z]{3,}',d['text'].lower()))
+        return (len(tokens & words),d['published'])
+    return 'research overview of '+topic,sorted(docs,key=rank,reverse=True)[:3]
 
 def pharmacovigilance(n):
     if not cv.active() or not path().exists() or n not in SIGNALS:return None

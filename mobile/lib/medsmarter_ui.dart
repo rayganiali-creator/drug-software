@@ -318,7 +318,7 @@ class MedSmarterTheme {
 
 extension MedSmarterThemeX on BuildContext {
   MedSmarterColors get msColors =>
-      Theme.of(this).extension<MedSmarterColors>() ?? MedSmarterColors.light;
+      Theme.of(this).extension<MedSmarterColors>() ?? (Theme.of(this).brightness == Brightness.dark ? MedSmarterColors.dark : MedSmarterColors.light);
 }
 
 // =============================================================================

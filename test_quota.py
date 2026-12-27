@@ -32,6 +32,6 @@ class Quota(unittest.TestCase):
         self.assertEqual((stats["monthly_cap"],stats["used"],stats["remaining"]),(800,800,0))
 
     def test_config(self):
-        for value, expected in [("400",400),("600",600),("800",800),("801",800),("0",0),("oops",0)]:
+        for value, expected in [("400",400),("600",600),("800",800),("801",801),("1000",1000),("1001",1000),("0",0),("oops",0)]:
             with patch.dict(os.environ,AI_MONTHLY_CALLS=value):
                 self.assertEqual(source_manager.monthly_cap(),expected)

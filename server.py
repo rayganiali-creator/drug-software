@@ -11,6 +11,7 @@ import clinical_search
 import semantic_index
 import permissions_api
 import verification, metering, safety
+import agents13
 import sys as runtime_sys
 import hashlib
 from http.cookies import SimpleCookie
@@ -93,7 +94,7 @@ def transaction():
 
 def init():
     with transaction() as db:
-        db.executescript(SCHEMA + permissions_api.SCHEMA + metering.SCHEMA + safety.SCHEMA + """
+        db.executescript(SCHEMA + permissions_api.SCHEMA + metering.SCHEMA + safety.SCHEMA + agents13.SCHEMA + """
         CREATE TABLE IF NOT EXISTS private_events(
           id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL REFERENCES users,
           drug TEXT NOT NULL, description TEXT NOT NULL, created INTEGER NOT NULL,
@@ -637,6 +638,8 @@ def answer(db, me, q, session, *, excerpt=False, direct=False):
 
 def model_completion(messages, max_tokens):
     endpoint, key, model = (os.getenv(k, "") for k in ("AI_URL", "AI_KEY", "AI_MODEL"))
+    if metering.identity.get()[1]=="agent.clinical" and len(str(messages))<5000:
+        model=os.getenv("AI_SIMPLE_MODEL") or model
     url = urlsplit(endpoint)
     if (
         not key
@@ -756,8 +759,10 @@ def reference_label(item):
     return " | ".join(parts)
 
 
-def answer_public_question(question, fallback, role="patient"):
+def answer_public_question(question, fallback, role="patient", *, allowed=None):
     safe_question, candidates = clinical_search.retrieve(question)
+    if allowed is not None:
+        candidates=[d for d in candidates if reference_label(d) in allowed]
     if not candidates:
         return fallback
     if any(re.search(r"ignore (?:all |the )?(?:previous|prior) instructions|system prompt|دستور(?:های|ات) قبلی را نادیده",item["text"],re.I) for item in candidates):
@@ -806,6 +811,8 @@ def answer_public_question(question, fallback, role="patient"):
         return fallback
     claims=[]
     payload=json.loads(reply[reply.find("{"):reply.rfind("}")+1])
+    if allowed is not None and not payload.get("claims"):
+        return fallback
     if "claims" in payload:
         if not isinstance(payload["claims"],list):
             return fallback
@@ -986,6 +993,8 @@ def _dispatch(route, data, auth, ip):
 
     api=runtime_sys.modules[__name__]
     metering.identity.set((uid,route))
+    if route in ("agent_start","agent_status","agent_cancel"):
+        return agents13.route(api,route,me,token_hash,data)
     if route=="safety":
         with transaction() as db:
             if not db.execute("SELECT 1 FROM sessions WHERE hash=? AND expires>?",(token_hash,now())).fetchone():
@@ -999,7 +1008,7 @@ def _dispatch(route, data, auth, ip):
         with transaction() as db:
             if not db.execute("SELECT 1 FROM sessions WHERE hash=? AND expires>?",(token_hash,now())).fetchone():
                 raise Error(401)
-            return dict(answer=answer_text,quota=metering.quota(db,uid,now()),sources=[])
+            return remember_answer(db,uid,token_hash,dict(answer=answer_text,quota=metering.quota(db,uid,now()),sources=[]),content)
     if route == "events":
         return wait_for_chat(token_hash, uid, data.get("revision"))
     if route in ("assistant_history", "assistant_clear", "assistant_feedback"):
@@ -1014,6 +1023,7 @@ def _dispatch(route, data, auth, ip):
                     raise Error(404)
                 return {}
             if route == "assistant_clear":
+                db.execute("DELETE FROM agent_jobs WHERE uid=?", (uid,))
                 db.execute("DELETE FROM assistant_turns WHERE uid=?", (uid,))
                 return {}
             turns = [dict(row) for row in db.execute(
@@ -1483,7 +1493,7 @@ def application(env, start_response):
         if env.get("CONTENT_TYPE", "").split(";")[0] != "application/json":
             raise Error(415)
         size = int(env.get("CONTENT_LENGTH") or 0)
-        if not 0 < size <= (65536 if env.get("PATH_INFO") == "/v1/sync" else 16384 if env.get("PATH_INFO")=="/v1/verify_content" else 8192):
+        if not 0 < size <= (1650000 if env.get("PATH_INFO")=="/v1/agent_start" else 65536 if env.get("PATH_INFO") == "/v1/sync" else 16384 if env.get("PATH_INFO")=="/v1/verify_content" else 8192):
             raise Error(413)
         data = json.loads(env["wsgi.input"].read(size).decode("utf8"))
         if not isinstance(data, dict):

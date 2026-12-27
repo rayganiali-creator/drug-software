@@ -132,7 +132,7 @@ class MainActivity : FlutterActivity() {
                     else -> {
                         val picker = Intent(Intent.ACTION_OPEN_DOCUMENT)
                             .addCategory(Intent.CATEGORY_OPENABLE)
-                            .setType("image/*")
+                            .setType(if (call.argument<Boolean>("pdf") == true) "application/pdf" else "image/*")
                         photoResult = result
                         try {
                             startActivityForResult(picker, photoRequest)

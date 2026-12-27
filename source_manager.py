@@ -14,7 +14,7 @@ def monthly_cap():
         except ValueError:
             return 0
     try:
-        return min(800, max(0, int(os.getenv("AI_MONTHLY_CALLS", "800"))))
+        return min(1000, max(0, int(os.getenv("AI_MONTHLY_CALLS", "800"))))
     except ValueError:
         return 0
 

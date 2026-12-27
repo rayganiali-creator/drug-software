@@ -1,3 +1,4 @@
+import 'pdf_native.dart' if (dart.library.html) 'pdf_web.dart';
 import 'safety.dart';
 
 import 'package:flutter/services.dart';
@@ -1264,7 +1265,9 @@ class _ThreadState extends State<_Thread> {
   Future<void> loadAssistantHistory() async {
     try {
       final result = await widget.session.call('assistant_history', {});
-      if (!mounted || widget.session.answers.isNotEmpty) return;
+      if (!mounted || sending) return;
+      widget.session.answers.clear();
+      widget.session.evidence.clear();
       setState(() {
         for (final turn in (result['turns'] as List? ?? const [])) {
           widget.session.evidence.add(Map<String, dynamic>.from(turn));
@@ -1338,6 +1341,32 @@ class _ThreadState extends State<_Thread> {
     }
   }
 
+  bool verifying = false, multi = false;
+  String? pdf, job;
+  String progress = '';
+  Future<Map<String, dynamic>> runJob(String text) async {
+    var r = await widget.session.call('agent_start', {
+      'question': text,
+      'nonce': nonce,
+      'verify': verifying,
+      if (pdf != null) 'pdf': pdf,
+      if (useMeds && !verifying) 'use_medications': true,
+    });
+    for (var i = 0; i < 100; i++) {
+      if (r['status'] == 'completed') return r;
+      if (!mounted || ['failed', 'cancelled'].contains(r['status']))
+        throw StateError('توقف بررسی');
+      setState(() {
+        job = r['id'];
+        progress = r['progress'] ?? '';
+      });
+      await Future.delayed(const Duration(milliseconds: 1300));
+      if (!mounted) throw StateError('closed');
+      r = await widget.session.call('agent_status', {'id': job});
+    }
+    throw TimeoutException('status');
+  }
+
   Future<void> send() async {
     final text = editor.text.trim();
     if (sending || blocked || text.isEmpty) return;
@@ -1354,21 +1383,26 @@ class _ThreadState extends State<_Thread> {
       error = null;
     });
     try {
-      final result = await widget.session.call(
-        ai ? 'ask' : 'send',
-        ai
-            ? {'question': text, if (useMeds) 'use_medications': true}
-            : {
-                'peer': widget.peer,
-                'text': text,
-                'nonce': nonce,
-                if (replying != null) 'reply_to': replying!['id'],
-              },
-      );
+      final result = ai && (verifying || multi || text.startsWith('https://'))
+          ? await runJob(text)
+          : await widget.session.call(
+              ai ? 'ask' : 'send',
+              ai
+                  ? {'question': text, if (useMeds) 'use_medications': true}
+                  : {
+                      'peer': widget.peer,
+                      'text': text,
+                      'nonce': nonce,
+                      if (replying != null) 'reply_to': replying!['id'],
+                    },
+            );
       if (ai) {
         widget.session.evidence.insert(0, result);
         widget.session.answers.insertAll(0, [result['answer'] as String, text]);
         useMeds = false;
+        pdf = null;
+        verifying = false;
+        multi = false;
       }
       if (!mounted) return;
       pending = null;
@@ -1379,7 +1413,11 @@ class _ThreadState extends State<_Thread> {
     } catch (e) {
       failed(e);
     } finally {
-      if (mounted) setState(() => sending = false);
+      if (mounted)
+        setState(() {
+          sending = false;
+          job = null;
+        });
     }
   }
 
@@ -1937,7 +1975,88 @@ class _ThreadState extends State<_Thread> {
                               }),
                       ),
                     ),
-                  if (ai && widget.session.user?['role'] == 'patient')
+                  if (ai && !sending)
+                    Wrap(
+                      spacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        FilterChip(
+                          avatar: const Icon(Icons.link, size: 17),
+                          label: const Text('راستی‌آزمایی لینک'),
+                          selected: verifying,
+                          onSelected: (v) => setState(() {
+                            verifying = v;
+                            multi = false;
+                            pdf = null;
+                            pending = null;
+                            useMeds = false;
+                          }),
+                        ),
+                        if (!verifying)
+                          FilterChip(
+                            label: const Text('چندمرحله‌ای'),
+                            selected: multi,
+                            onSelected: (v) => setState(() {
+                              multi = v;
+                              pending = null;
+                            }),
+                          ),
+                        if (verifying)
+                          TextButton.icon(
+                            icon: Icon(
+                              pdf == null ? Icons.attach_file : Icons.close,
+                            ),
+                            label: const Text('PDF'),
+                            onPressed: () async {
+                              if (pdf != null) {
+                                setState(() {
+                                  pdf = null;
+                                  pending = null;
+                                  editor.clear();
+                                });
+                                return;
+                              }
+                              try {
+                                final data = await pickPdf();
+                                if (mounted && data != null)
+                                  setState(() {
+                                    pending = null;
+                                    pdf = data;
+                                    editor.text = 'بررسی سند PDF';
+                                  });
+                              } catch (_) {
+                                if (mounted)
+                                  setState(
+                                    () => error =
+                                        'فایل PDF تا ۱٫۲ مگابایت انتخاب کنید',
+                                  );
+                              }
+                            },
+                          ),
+                        if (verifying)
+                          const Text(
+                            'فقط محتوای عمومی بدون اطلاعات شخصی ارسال کنید.',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                      ],
+                    ),
+                  if (job != null)
+                    TextButton(
+                      onPressed: () async {
+                        try {
+                          await widget.session.call('agent_cancel', {
+                            'id': job,
+                          });
+                          if (mounted) setState(() => pending = null);
+                        } catch (e) {
+                          failed(e);
+                        }
+                      },
+                      child: Text('$progress · لغو'),
+                    ),
+                  if (ai &&
+                      !verifying &&
+                      widget.session.user?['role'] == 'patient')
                     CheckboxListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
@@ -1977,7 +2096,11 @@ class _ThreadState extends State<_Thread> {
                                 keyboardType: TextInputType.multiline,
                                 minLines: 1,
                                 maxLines: 4,
-                                maxLength: ai ? 350 : 1200,
+                                maxLength: verifying
+                                    ? 3000
+                                    : ai
+                                    ? 350
+                                    : 1200,
                                 onChanged: (text) {
                                   if (!ai)
                                     widget.session.drafts[widget.peer!] = text;
@@ -1990,7 +2113,9 @@ class _ThreadState extends State<_Thread> {
                                     borderSide: BorderSide.none,
                                   ),
                                   counterText: '',
-                                  hintText: ai
+                                  hintText: verifying
+                                      ? "لینک یا متن ادعا"
+                                      : ai
                                       ? _t(
                                           context,
                                           'سؤال خود را بنویسید',
