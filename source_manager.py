@@ -9,7 +9,7 @@ import knowledge
 
 def monthly_cap():
     try:
-        return min(600, max(0, int(os.getenv("AI_MONTHLY_CALLS", "600"))))
+        return min(800, max(0, int(os.getenv("AI_MONTHLY_CALLS", "800"))))
     except ValueError:
         return 0
 
