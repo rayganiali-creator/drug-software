@@ -35,6 +35,14 @@ Future<JsonMap> snapshot(String uid, [String name = '']) async {
           'drug': name,
           'details': jsonEncode({
             for (final k in [
+              'generic',
+              'brand',
+              'strength',
+              'reason',
+              'notes',
+              'origin',
+              'doseBegin',
+              'muted',
               'doseForm',
               'doseAmount',
               'reminder',
@@ -86,10 +94,22 @@ Future<void> restoreCare(
     for (final e in details.entries) {
       final v = e.value;
       final valid = switch (e.key) {
-        'doseForm' || 'doseAmount' || 'doseMode' || 'doseEnd' => v is String,
+        'doseForm' ||
+        'doseAmount' ||
+        'doseMode' ||
+        'generic' ||
+        'brand' ||
+        'strength' ||
+        'reason' ||
+        'notes' ||
+        'origin' ||
+        'doseBegin' ||
+        'doseEnd' => v is String,
         'doseStart' || 'doseInterval' => v is int,
         'doseAlerts' => v is bool,
-        'reminder' || 'doseDays' => v is List && v.every((x) => x is String),
+        'reminder' ||
+        'muted' ||
+        'doseDays' => v is List && v.every((x) => x is String),
         _ => false,
       };
       if (!valid) throw const PilotError(400);
@@ -109,7 +129,7 @@ Future<void> restoreCare(
   for (final key in p.getKeys()) {
     if (!fields.containsKey(key) &&
         (RegExp(
-              r'^local\.(doseForm|doseAmount|doseMode|doseStart|doseEnd|doseInterval|doseDays|doseAlerts|reminder)\.',
+              r'^local\.(generic|brand|strength|reason|notes|origin|doseBegin|muted|doseForm|doseAmount|doseMode|doseStart|doseEnd|doseInterval|doseDays|doseAlerts|reminder)\.',
             ).hasMatch(key) ||
             journal != null &&
                 RegExp(r'^local\.(checkin|taken|doses)\.\d{4}-\d{2}-\d{2}$')

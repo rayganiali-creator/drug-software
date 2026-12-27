@@ -57,6 +57,8 @@ String doseDateValue(DateTime day) =>
 
 bool isDoseActiveOn(SharedPreferences? prefs, String medicine, DateTime day) {
   if (!doseWeekdays(prefs, medicine).contains(day.weekday)) return false;
+  final begin = prefs?.getString('local.doseBegin.$medicine');
+  if (begin != null && begin.compareTo(doseDateValue(day)) > 0) return false;
   final end = doseEndDate(prefs, medicine);
   if (end == null) return true;
   final last = DateTime(end.year, end.month, end.day);
@@ -133,6 +135,11 @@ List<String> pendingAlerts(SharedPreferences? prefs, DateTime now) {
         in prefs?.getStringList('local.medications') ?? <String>[]) {
       if (prefs?.getBool(doseAlertsKey(medicine)) == false) continue;
       for (final minute in doseMinutesOn(prefs, medicine, day)) {
+        if (prefs
+                ?.getStringList('local.muted.$medicine')
+                ?.contains('$minute') ==
+            true)
+          continue;
         if (taken.contains('${Uri.encodeComponent(medicine)}:$minute'))
           continue;
         final at = DateTime(
@@ -165,7 +172,13 @@ Future<bool> syncDoseAlerts(
           'minutes': {
             for (final medicine in medicines)
               if (prefs?.getBool(doseAlertsKey(medicine)) != false)
-                ...doseMinutesOn(prefs, medicine, DateTime.now()),
+                ...doseMinutesOn(prefs, medicine, DateTime.now()).where(
+                  (v) =>
+                      prefs
+                          ?.getStringList('local.muted.$medicine')
+                          ?.contains('$v') !=
+                      true,
+                ),
           }.toList(),
           'english': english,
         }) ??
@@ -236,6 +249,11 @@ class DoseScheduleScreen extends StatefulWidget {
 }
 
 class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
+  late final muted =
+      (widget.prefs?.getStringList('local.muted.${widget.medicine}') ?? [])
+          .toSet();
+  late String begin =
+      widget.prefs?.getString('local.doseBegin.${widget.medicine}') ?? '';
   late final _minutes = doseMinutes(widget.prefs, widget.medicine);
   late final _amount = TextEditingController(
     text: doseAmount(widget.prefs, widget.medicine),
@@ -276,6 +294,12 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
 
   Future<void> _save() async {
     final english = !context.isRtl;
+    if (_end != null && begin.compareTo(doseDateValue(_end!)) > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('پایان نمی‌تواند پیش از شروع باشد.')),
+      );
+      return;
+    }
     setState(() => _saving = true);
     try {
       final saved =
@@ -297,6 +321,14 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
         await widget.prefs?.setStringList(
           '$_daysPrefix${widget.medicine}',
           (_days.toList()..sort()).map((day) => '$day').toList(),
+        );
+        await widget.prefs?.setString(
+          'local.doseBegin.${widget.medicine}',
+          begin,
+        );
+        await widget.prefs?.setStringList(
+          'local.muted.${widget.medicine}',
+          muted.toList(),
         );
         if (_end case final DateTime end) {
           await widget.prefs?.setString(
@@ -486,10 +518,52 @@ class _DoseScheduleScreenState extends State<DoseScheduleScreen> {
             _text(context, 'Daily schedule', 'برنامهٔ روزانه'),
             style: context.text.h3,
           ),
+          ListTile(
+            title: Text(begin.isEmpty ? 'تاریخ شروع' : begin),
+            leading: const Icon(Icons.today),
+            trailing: IconButton(
+              icon: const Icon(Icons.clear),
+              onPressed: () => setState(() => begin = ''),
+            ),
+            onTap: () async {
+              final d = await showDatePicker(
+                context: context,
+                firstDate: DateTime(1900),
+                lastDate: DateTime(2150),
+              );
+              if (d != null && mounted)
+                setState(() => begin = doseDateValue(d));
+            },
+          ),
           for (final minutes in _minutes)
             GlassCard(
               child: ListTile(
-                leading: const Icon(Icons.schedule),
+                leading: IconButton(
+                  tooltip: 'یادآوری این نوبت',
+                  icon: Icon(
+                    muted.contains('$minutes')
+                        ? Icons.notifications_off_outlined
+                        : Icons.notifications_active_outlined,
+                  ),
+                  onPressed: () => setState(() {
+                    if (!muted.remove('$minutes')) muted.add('$minutes');
+                  }),
+                ),
+                onTap: () async {
+                  final t = await showTimePicker(
+                    context: context,
+                    initialTime: _time(minutes),
+                  );
+                  if (t == null || !mounted) return;
+                  final n = t.hour * 60 + t.minute;
+                  if (_minutes.contains(n)) return;
+                  setState(() {
+                    _minutes.remove(minutes);
+                    _minutes.add(n);
+                    _minutes.sort();
+                    if (muted.remove('$minutes')) muted.add('$n');
+                  });
+                },
                 title: Text(_time(minutes).format(context)),
                 trailing: IconButton(
                   icon: const Icon(Icons.remove_circle_outline),

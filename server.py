@@ -83,6 +83,8 @@ def transaction():
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("PRAGMA secure_delete=ON")
         db.execute("BEGIN IMMEDIATE")
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='medication_log'").fetchone():
+            permissions_api.expire(db,now())
         yield db
         db.commit()
     finally:
@@ -105,8 +107,19 @@ def init():
         CREATE TABLE IF NOT EXISTS knowledge_gaps(
           topic TEXT PRIMARY KEY, occurrences INTEGER, updated INTEGER);
         """)
+        if 'expires' not in {r[1] for r in db.execute("PRAGMA table_info(chart_reviews)")}:
+            db.execute("ALTER TABLE chart_reviews ADD COLUMN expires INTEGER NOT NULL DEFAULT 0")
+        db.execute("""CREATE TABLE IF NOT EXISTS medication_log(
+            id INTEGER PRIMARY KEY,patient TEXT REFERENCES profiles(uid) ON DELETE CASCADE,
+            drug TEXT,action TEXT,amount TEXT,ts INTEGER,details TEXT)""")
+        if "details" not in {r[1] for r in db.execute("PRAGMA table_info(medication_log)")} :
+            db.execute("ALTER TABLE medication_log ADD COLUMN details TEXT")
+        db.execute("CREATE INDEX IF NOT EXISTS medication_owner ON medication_log(patient,id)")
+        db.execute("""CREATE TABLE IF NOT EXISTS message_versions(
+            id INTEGER PRIMARY KEY,message_id INTEGER REFERENCES messages(id) ON DELETE CASCADE,
+            actor TEXT,action TEXT,ts INTEGER,previous TEXT)""")
         message_columns = {c[1] for c in db.execute("PRAGMA table_info(messages)")}
-        for field in ("edited", "deleted"):
+        for field in ("edited", "deleted","edited_at","deleted_at"):
             if field not in message_columns:
                 db.execute(f"ALTER TABLE messages ADD COLUMN {field} INTEGER NOT NULL DEFAULT 0")
         columns = [c[1] for c in db.execute("PRAGMA table_info(users)")]
@@ -381,8 +394,26 @@ def care(db, me, route, d, session):
             details = json.loads(clean(m["details"], 2048))
             if not isinstance(details, dict):
                 raise Error(400)
+            for key in ("generic","strength","brand","reason","notes","origin"):
+                if key in details and (not isinstance(details[key],str) or len(details[key])>200):
+                    raise Error(400)
+            for key in ("doseBegin","doseEnd"):
+                if details.get(key):
+                    try:
+                        datetime.strptime(details[key],"%Y-%m-%d")
+                    except (TypeError,ValueError):
+                        raise Error(400)
+            if details.get("doseBegin") and details.get("doseEnd") and details['doseBegin']>details['doseEnd']:
+                raise Error(400)
+            for key in ("muted","reminder","doseDays"):
+                if key not in details:
+                    continue
+                entries=details[key]
+                if not isinstance(entries,list) or any(not isinstance(x,str) or not re.fullmatch(r"[0-9]{1,4}",x) or
+                    not (1<=int(x)<=7 if key=="doseDays" else 0<=int(x)<1440) for x in entries):
+                    raise Error(400)
             if "journal" in p:
-                types = {"doseForm": str, "doseAmount": str, "doseMode": str, "doseEnd": str,
+                types = {"generic":str,"brand":str,"strength":str,"notes":str,"reason":str,"origin":str,"doseBegin":str,"muted":list,"doseForm": str, "doseAmount": str, "doseMode": str, "doseEnd": str,
                          "doseStart": int, "doseInterval": int, "doseAlerts": bool,
                          "reminder": list, "doseDays": list}
                 for key, value in details.items():
@@ -393,6 +424,16 @@ def care(db, me, route, d, session):
         for k in ("name", "history", "status"):
             if not isinstance(p[k], str):
                 raise Error(400)
+        before={m['drug']:json.loads(m['details']) for m in json.loads(current["data"])["medications"]} if current["data"] else {}
+        after={m['drug']:json.loads(m['details']) for m in p["medications"]}
+        if len(after)!=len(p["medications"]):
+            raise Error(409)
+        for drug in sorted(before.keys()|after.keys()):
+            if before.get(drug)==after.get(drug):
+                continue
+            action="قطع شده" if drug not in after else "افزوده شد" if drug not in before else "ویرایش شد"
+            info=after.get(drug,before.get(drug))
+            db.execute("INSERT INTO medication_log(patient,drug,action,amount,ts,details) VALUES(?,?,?,?,?,?)",(uid,drug,action,str(info.get("doseAmount",""))[:100],now(),json.dumps(info,ensure_ascii=False)))
         if not db.execute(
             "UPDATE profiles SET data=?,updated=? WHERE uid=? AND owner=?",
             (json.dumps(p, ensure_ascii=False), now(), uid, session),
@@ -460,12 +501,15 @@ def care(db, me, route, d, session):
             continue
         p = json.loads(row["data"])
         meds = {normalize(m["drug"]) for m in p["medications"]}
-        record = dict(name=row["name"], id=row["uid"], updated=row["updated"])
+        record = dict(name=("پروندهٔ دارویی" if me["role"]=="industry" else row["name"]), id=row["uid"], updated=row["updated"])
         if route == "record" or (route == "care" and d.get("patient") == row["uid"]):
             if patient:
                 return dict(record, profile=p)
             permissions_api.audit(db, uid, row["uid"], "medical.read", ",".join(sorted(granted)), now())
             filtered = permissions_api.filtered_profile(p, granted)
+            if me["role"]=="industry":
+                for m in filtered.get("medications",[]):
+                    m["details"]=json.dumps({k:v for k,v in json.loads(m["details"]).items() if k in {"generic","brand","strength","doseAmount","doseForm"}},ensure_ascii=False,separators=(",",":"))
             extra = db.execute("SELECT age,sex FROM chart_reviews WHERE patient=? AND peer=? AND status='granted'",(row["uid"],uid)).fetchone()
             if extra:
                 filtered.update({k:extra[k] for k in ("age","sex") if k in granted})
@@ -474,7 +518,7 @@ def care(db, me, route, d, session):
         if not patient:
             permissions_api.audit(db, uid, row["uid"], "medical.list", "", now())
             continue
-        assessment = interactions.check([m["drug"] for m in p["medications"]], rules)
+        assessment = interactions.check([safety.ingredient_name(m) for m in p["medications"]], rules)
         for rule in assessment["matches"]:
             result["alerts"].append(dict(record, level=rule["level"], text=interactions.describe(rule)))
     result["alerts"].extend(safety.reminders(db,uid,now()))
@@ -907,6 +951,11 @@ def _dispatch(route, data, auth, ip):
         if not me:
             raise Error(401)
         uid = me["id"]
+        if route=="medication_history":
+            if me["role"]!="patient":
+                raise Error(403)
+            permissions_api.audit(db,uid,uid,'medication.history','own',now())
+            return {"items":[dict(r) for r in db.execute("SELECT drug,action,amount,ts FROM medication_log WHERE patient=? ORDER BY id DESC LIMIT 200",(uid,))]}
         if route == "assistant_registry":
             if me["role"]!="admin":raise Error(403)
             action=data.get("action","list")
@@ -1296,12 +1345,14 @@ def _dispatch(route, data, auth, ip):
                 raise Error(404)
             peer = msg["recipient"]
             other = db.execute("SELECT * FROM users WHERE id=?", (peer,)).fetchone()
+            db.execute("""INSERT INTO message_versions(message_id,actor,action,ts,previous)
+                SELECT id,?,?,?,body FROM messages WHERE id=?""",(uid,route,now(),mid))
             if route == "edit_message":
                 if not can_message(db, me, other):
                     raise Error(403)
-                db.execute("UPDATE messages SET body=?,edited=1 WHERE id=?", (clean(data.get("text"),1200),mid))
+                db.execute("UPDATE messages SET body=?,edited=1,edited_at=? WHERE id=?", (clean(data.get("text"),1200),now(),mid))
             else:
-                db.execute("UPDATE messages SET body='',deleted=1,edited=0 WHERE id=?", (mid,))
+                db.execute("UPDATE messages SET body='',deleted=1,edited=0,deleted_at=? WHERE id=?", (now(),mid))
                 db.execute("DELETE FROM reactions WHERE message_id=?", (mid,))
                 db.execute("DELETE FROM message_links WHERE child=? OR parent=?", (mid,mid))
             permissions_api.audit(db, uid, peer, route, str(mid), now())
@@ -1375,7 +1426,7 @@ def _dispatch(route, data, auth, ip):
         if type(before) != int or not 0 < before < 2**63:
             raise Error(400)
         rows = db.execute(
-            """SELECT m.id, m.sender, m.body, m.created, m.edited, m.deleted, r.delivered, r.seen,
+            """SELECT m.id, m.sender, m.body, m.created, m.edited, m.deleted,m.edited_at,m.deleted_at, r.delivered, r.seen,
         substr(parent.body,1,160) AS quote, parent.id AS reply_to
         FROM messages m LEFT JOIN message_links link ON link.child=m.id
         LEFT JOIN messages parent ON parent.id=link.parent LEFT JOIN chat_receipts r ON r.message_id=m.id WHERE m.id<? AND
@@ -1405,7 +1456,7 @@ def _dispatch(route, data, auth, ip):
         if loaded:
             slots = ",".join("?" for _ in loaded)
             changes = [dict(r) for r in db.execute(
-                f"""SELECT id,body,edited,deleted FROM messages WHERE id IN ({slots})
+                f"""SELECT id,body,edited,deleted,edited_at,deleted_at FROM messages WHERE id IN ({slots})
                 AND (edited OR deleted) AND ((sender=? AND recipient=?) OR (sender=? AND recipient=?))""",
                 (*loaded,uid,peer,peer,uid))]
         for row in messages + changes:

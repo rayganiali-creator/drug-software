@@ -160,6 +160,13 @@ class Upgrade(unittest.TestCase):
             self.call(actor,"care",{"patient":patient},403)
             self.call(actor,"review_reply",{"peer":patient,"fields":["clinical"]},403)
             self.call("patient","review_reply",{"peer":peer,"fields":["age"],"age":999},400)
+            if actor=="industry":
+                self.call("patient","review_reply",{"peer":peer,"fields":["clinical","medications"]},403)
+                self.call("patient","review_reply",{"peer":peer,"fields":["medications"]})
+                self.assertEqual(set(self.call(actor,"care",{"patient":patient})["profile"]),{"medications"})
+                self.call("patient","review_reply",{"peer":peer,"fields":[],"revoke":True})
+                self.call(actor,"care",{"patient":patient},403)
+                continue
             self.call("patient","review_reply",{"peer":peer,"fields":["clinical","medications","age","sex","history"],"age":33,"sex":"female"})
             view=self.call(actor,"care",{"patient":patient})["profile"]
             self.assertNotIn("status",view)

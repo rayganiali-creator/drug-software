@@ -62,10 +62,19 @@ def publish(db,p,key,priority,text,ts):
             acl.audit(db,p,u,'safety.sent',priority,ts)
 
 
+def ingredient_name(m):
+    # A user-entered generic supplements an unrecognized trade name only.
+    generic=json.loads(m['details']).get('generic')
+    if isinstance(generic,str) and interactions.ingredient(m['drug']) not in interactions.ALIASES and interactions.ingredient(generic) in interactions.ALIASES:
+        return generic
+    return m['drug']
+
+
 def evaluate(db,p,profile,ts):
-    drugs=[m['drug'] for m in profile['medications']]
+    drugs=[ingredient_name(m) for m in profile['medications']]
     rules=knowledge.lookup()+list(interactions.starter_rules())
-    scope=[p,'ddi-11.1',profile['medications'],profile.get('clinical'),profile.get('status'),rules]
+    clinical_meds=[(m['drug'],{k:v for k,v in json.loads(m['details']).items() if k not in ('doseDays','doseMode','doseStart','doseInterval','reminder','muted','doseAlerts')}) for m in profile['medications']]
+    scope=[p,'ddi-12',clinical_meds,profile.get('clinical'),profile.get('status'),rules]
     fingerprint=hashlib.sha256(json.dumps(scope,sort_keys=True).encode()).hexdigest()
     cached=db.execute("SELECT assessment FROM safety_cache WHERE patient=? AND fingerprint=?",(p,fingerprint)).fetchone()
     if cached:
@@ -76,6 +85,7 @@ def evaluate(db,p,profile,ts):
     matches=assessment['matches']
     findings=list(contextual(profile))
     seen=set()
+    active_keys=set()
     for r in sorted(matches,key=lambda r:r['level']!='danger'):
         pair=' + '.join(sorted(r['drugs']))
         if pair in seen:
@@ -84,7 +94,11 @@ def evaluate(db,p,profile,ts):
         detail=interactions.describe(r)
         findings.append(dict(title=pair,detail=detail))
         key=hashlib.sha256(detail.encode()).hexdigest()
+        active_keys.add(key)
         publish(db,p,key,'اولویت بالا' if r['level']=='danger' else 'بررسی',detail,ts)
+    for row in db.execute("SELECT id,key FROM safety_alert WHERE patient=? AND length(key)=64 AND key NOT LIKE 'miss:%'",(p,)).fetchall():
+        if row['key'] not in active_keys:
+            db.execute("UPDATE safety_alert SET state='پایان یافته',key='archived:'||id,updated=? WHERE id=?",(ts,row['id']))
     for flag in evidence_store.profile_flags(drugs):
         if 'هم‌گروه' in flag:
             findings.append(dict(title='هم‌پوشانی احتمالی',detail=flag))
@@ -100,6 +114,8 @@ def evaluate(db,p,profile,ts):
 
 
 def minutes(d,date):
+    if str(d.get('doseBegin',''))>date.isoformat():
+        return []
     if d.get('doseAlerts') is False or (d.get('doseEnd') and str(d['doseEnd'])[:10]<date.isoformat()):
         return []
     if d.get('doseDays') and str(date.isoweekday()) not in d['doseDays']:
@@ -131,6 +147,8 @@ def tick(db,p,profile,ts,begin):
             logs=profile.get('journal',{}).get('local.doses.'+str(date),[])
             taken={x.split('\t')[0] for x in logs}
             for minute in minutes(d,date):
+                if isinstance(d.get("muted"),list) and str(minute) in d["muted"]:
+                    continue
                 due=int(day.timestamp())+minute*60
                 if due>ts:
                     continue
@@ -204,7 +222,7 @@ def handle(api,db,me,d):
     elif act=='respond':
         if type(d.get('id'))!=int or d.get('state') not in ('بررسی شد','رد شد','اطلاعات بیشتر','پاسخ'):
             raise api.Error(400)
-        r=db.execute("SELECT patient FROM safety_alert WHERE peer=? AND id=?",(uid,d['id'])).fetchone()
+        r=db.execute("SELECT patient FROM safety_alert WHERE peer=? AND id=? AND state!='پایان یافته'",(uid,d['id'])).fetchone()
         if not r or not authorized(db,r[0],uid):
             raise api.Error(403)
         db.execute("UPDATE safety_alert SET state=?,reply=?,updated=? WHERE id=?",(d['state'],api.clean(d.get('text'),400),ts,d['id']))
@@ -242,7 +260,7 @@ def contextual(profile):
     import re
     import cv_evidence as cv
     chart=profile.get('clinical',{})
-    names={interactions.ingredient(m['drug']) for m in profile['medications']}
+    names={interactions.ingredient(ingredient_name(m)) for m in profile['medications']}
     for row in chart.get('Allergies',[]):
         name=interactions.ingredient(row['substance'])
         if name in names:

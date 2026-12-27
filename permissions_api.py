@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS audit_events(
 CREATE INDEX IF NOT EXISTS audit_subject ON audit_events(subject,id);
 """
 
-ROUTES = {"review_reply","reviews","block", "blocks", "receipts", "inbox", "medical_request",
+ROUTES = {"review_suspend","review_again","review_reply","reviews","block", "blocks", "receipts", "inbox", "medical_request",
           "medical_permissions", "medical_respond", "medical_revoke", "audit"}
 
 
@@ -64,6 +64,14 @@ def blocked(db, a, b):
     ).fetchone() is not None
 
 
+def expire(db,ts):
+    for p,u in db.execute("SELECT patient,peer FROM chart_reviews WHERE status='granted' AND expires>0 AND expires<=?",(ts,)).fetchall():
+        db.execute("UPDATE chart_reviews SET status='expired',fields='[]',age=NULL,sex=NULL,updated=? WHERE patient=? AND peer=?",(ts,p,u))
+        db.execute("UPDATE clinical_permissions SET status='revoked',updated=? WHERE patient=? AND peer=?",(ts,p,u))
+        audit(db,p,p,'review.expired',u,ts)
+        bump_chat(db,p,u)
+
+
 def scopes(db, patient, peer):
     if blocked(db, patient, peer):
         return set()
@@ -85,6 +93,7 @@ def scopes(db, patient, peer):
     review = db.execute("SELECT fields FROM chart_reviews WHERE patient=? AND peer=? AND status='granted'", (patient,peer)).fetchone()
     shared = set(json.loads(review["fields"])) if review else set()
     eligible = ("medications",) if role["role"] == "industry" else ("medications", "clinical")
+    if role["role"]=="industry": shared &= {"medications"}
     return shared | {
         scope for scope in eligible
         if explicit.get(scope) == "granted"
@@ -94,11 +103,32 @@ def scopes(db, patient, peer):
 def handle(db, me, route, data, api):
     uid, role = me["id"], me["role"]
     timestamp = api.now()
+    if route in ("review_suspend","review_again"):
+        peer=api.clean(data.get("peer"),32)
+        other=db.execute("SELECT * FROM users WHERE id=?",(peer,)).fetchone()
+        if not other or not api.can_message(db,me,other):
+            raise api.Error(403)
+        if route=="review_suspend":
+            if role!="patient" or other["role"] not in api.PUBLIC_ROLES:
+                raise api.Error(403)
+            patient,provider=uid,peer
+            result=db.execute("UPDATE chart_reviews SET status='suspended',fields='[]',age=NULL,sex=NULL,expires=0,updated=? WHERE patient=? AND peer=? AND status='granted'",(timestamp,uid,peer))
+            db.execute("UPDATE clinical_permissions SET status='revoked',updated=? WHERE patient=? AND peer=?",(timestamp,uid,peer))
+        else:
+            if role not in api.PUBLIC_ROLES or other["role"]!="patient":
+                raise api.Error(403)
+            patient,provider=peer,uid
+            result=db.execute("UPDATE chart_reviews SET status='pending',expires=0,updated=? WHERE patient=? AND peer=? AND status IN ('revoked','expired','denied','suspended')",(timestamp,peer,uid))
+        if not result.rowcount:
+            raise api.Error(409)
+        audit(db,uid,patient,route,provider,timestamp)
+        bump_chat(db,uid,peer)
+        return {}
     if route == "reviews":
         if role not in ("patient", *api.PUBLIC_ROLES):
             raise api.Error(403)
         owner, target = ("patient","peer") if role=="patient" else ("peer","patient")
-        rows = db.execute(f"""SELECT u.id AS peer,u.name,u.role,r.status,r.fields,r.updated
+        rows = db.execute(f"""SELECT u.id AS peer,u.name,u.role,r.status,r.fields,r.updated,NULLIF(r.expires,0) expires
             FROM chart_reviews r JOIN users u ON u.id=r.{target}
             WHERE r.{owner}=? AND u.enabled ORDER BY r.updated DESC""",(uid,))
         return {"items":[dict(r,fields=json.loads(r["fields"])) for r in rows if not blocked(db,uid,r["peer"])]}
@@ -120,14 +150,21 @@ def handle(db, me, route, data, api):
         if revoke and fields:
             raise api.Error(400)
         status = "revoked" if revoke else "granted" if fields else "denied"
-        if not db.execute("""UPDATE chart_reviews SET status=?,fields=?,age=?,sex=?,updated=?
-            WHERE patient=? AND peer=? AND status=?""",(status,json.dumps(fields),age,sex,timestamp,uid,peer,"granted" if revoke else "pending")).rowcount:
+        days=data.get("days",30)
+        if type(days)!=int or not 1<=days<=365 or len(set(fields))!=len(fields):
+            raise api.Error(400)
+        if other["role"]=="industry" and set(fields)-{"medications"}:
             raise api.Error(403)
-        if revoke:
-            db.execute("UPDATE clinical_permissions SET status='revoked',updated=? WHERE patient=? AND peer=?",(timestamp,uid,peer))
-        for field in fields:
-            db.execute("UPDATE clinical_permissions SET status='revoked',updated=? WHERE patient=? AND peer=? AND scope=? AND status IN ('pending','granted')",(timestamp,uid,peer,field))
-        audit(db,uid,uid,"review."+status,peer+" "+",".join(fields),timestamp)
+        previous=db.execute("SELECT status FROM chart_reviews WHERE patient=? AND peer=?",(uid,peer)).fetchone()
+        if not previous or (revoke and previous[0] not in ("granted","suspended")):
+            raise api.Error(403)
+        if not revoke and previous[0]!="pending" and not (data.get("renew") is True and fields):
+            raise api.Error(403)
+        expires=timestamp+days*86400 if fields else 0
+        db.execute("""UPDATE chart_reviews SET status=?,fields=?,age=?,sex=?,updated=?,expires=?
+            WHERE patient=? AND peer=?""",(status,json.dumps(fields),age,sex,timestamp,expires,uid,peer))
+        db.execute("UPDATE clinical_permissions SET status='revoked',updated=? WHERE patient=? AND peer=?",(timestamp,uid,peer))
+        audit(db,uid,uid,"review."+status,peer+" "+",".join(fields)+" until "+str(expires),timestamp)
         bump_chat(db,uid,peer)
         return {"status":status}
     if route == "audit":
@@ -272,7 +309,7 @@ def handle(db, me, route, data, api):
 def filtered_profile(profile, permissions):
     response = {k:profile[k] for k in ("history","status") if k in permissions and k in profile}
     if "medications" in permissions:
-        allowed = {"doseForm", "doseAmount", "reminder", "doseMode", "doseInterval",
+        allowed = {"generic","brand","strength","doseBegin","muted","doseForm", "doseAmount", "reminder", "doseMode", "doseInterval",
                    "doseStart", "doseDays", "doseEnd", "doseAlerts", "frequency"}
         response["medications"] = [
             {"drug": medication["drug"], "details": json.dumps(

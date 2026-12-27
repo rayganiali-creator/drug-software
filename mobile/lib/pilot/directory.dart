@@ -125,6 +125,7 @@ class _DirectoryState extends State<_Directory> {
     'sex': t('جنسیت', 'Sex'),
   };
   Future<void> review(dynamic p) async {
+    int duration = 30;
     final selected = <String>{};
     String age = '', sex = '';
     final result = await showDialog<JsonMap>(
@@ -142,32 +143,42 @@ class _DirectoryState extends State<_Directory> {
                 Text(label(p['role']), style: Theme.of(c).textTheme.labelLarge),
                 Text(
                   t(
-                    'برای بررسی داروها، کدام اطلاعات تا زمان لغو مجوز قابل مشاهده باشد؟ تغییرات بعدی هم نمایش داده می‌شوند. رد کردن روی چت اثری ندارد.',
-                    'Choose what to share for medication review until revoked, including updates. Declining keeps chat open.',
+                    'برای بررسی داروها، کدام اطلاعات تا پایان مدت انتخابی یا لغو مجوز قابل مشاهده باشد؟ تغییرات بعدی هم نمایش داده می‌شوند. رد کردن روی چت اثری ندارد.',
+                    'Choose what to share for medication review until expiry or revocation, including updates. Declining keeps chat open.',
                   ),
                 ),
                 if (p['role'] == 'industry')
                   Text(
                     t(
-                      'گیرنده حساب صنعت است.',
+                      'گیرنده حساب صنعت است. فقط فهرست داروها برای بررسی دارویی قابل اشتراک است.',
                       'Recipient is an industry account.',
                     ),
                     style: TextStyle(color: Theme.of(c).colorScheme.error),
                   ),
+                DropdownButtonFormField<int>(
+                  initialValue: duration,
+                  decoration: const InputDecoration(labelText: 'مدت مجوز'),
+                  items: [
+                    for (final n in [1, 7, 30, 90, 365])
+                      DropdownMenuItem(value: n, child: Text('$n روز')),
+                  ],
+                  onChanged: (v) => duration = v ?? 30,
+                ),
                 for (final e in fields.entries)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: Text(e.value),
-                    value: selected.contains(e.key),
-                    onChanged: (v) => update(() {
-                      if (v == true) {
-                        selected.add(e.key);
-                      } else {
-                        selected.remove(e.key);
-                      }
-                    }),
-                  ),
+                  if (p['role'] != 'industry' || e.key == 'medications')
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: Text(e.value),
+                      value: selected.contains(e.key),
+                      onChanged: (v) => update(() {
+                        if (v == true) {
+                          selected.add(e.key);
+                        } else {
+                          selected.remove(e.key);
+                        }
+                      }),
+                    ),
                 if (selected.contains('age'))
                   TextField(
                     key: const ValueKey('years'),
@@ -206,9 +217,17 @@ class _DirectoryState extends State<_Directory> {
                 child: Text(t('بعداً', 'Later')),
               ),
               TextButton(
-                onPressed: () =>
-                    Navigator.pop(c, <String, dynamic>{'fields': []}),
-                child: Text(t('رد درخواست', 'Decline')),
+                onPressed: () => Navigator.pop(
+                  c,
+                  p['status'] == 'pending'
+                      ? <String, dynamic>{'fields': []}
+                      : null,
+                ),
+                child: Text(
+                  p['status'] == 'pending'
+                      ? t('رد درخواست', 'Decline')
+                      : t('انصراف', 'Cancel'),
+                ),
               ),
               FilledButton(
                 onPressed:
@@ -245,57 +264,92 @@ class _DirectoryState extends State<_Directory> {
           return;
       }
     }
-    await decide('review_reply', {'peer': p['peer'], ...result});
+    await decide('review_reply', {
+      'peer': p['peer'],
+      'days': duration,
+      'renew': p['status'] != 'pending',
+      ...result,
+    });
   }
 
   List<Widget> reviewCards() => [
     for (final p in reviews)
-      if (p['status'] == 'pending' || p['status'] == 'granted')
-        Card(
-          child: Column(
-            children: [
-              ListTile(
-                leading: _badge(Icons.health_and_safety_rounded, Colors.teal),
-                title: Text("${p['name']} · ${label(p['role'])}"),
-                subtitle: Text(
+      Card(
+        child: Column(
+          children: [
+            ListTile(
+              leading: _badge(Icons.health_and_safety_rounded, Colors.teal),
+              title: Text("${p['name']} · ${label(p['role'])}"),
+              subtitle: Text(
+                p['status'] == 'pending'
+                    ? (role == 'patient'
+                          ? t(
+                              'اجازه می‌دهید برای بررسی داروها پروندهٔ شما را ببیند؟',
+                              'Allow access for medication review?',
+                            )
+                          : t('در انتظار تصمیم بیمار', 'Awaiting patient'))
+                    : (p['fields'] as List).map((x) => fields[x]).join('، '),
+              ),
+            ),
+            Text(
+              {
+                    'pending': 'در انتظار',
+                    'granted': 'فعال',
+                    'revoked': 'لغو شده',
+                    'expired': 'منقضی',
+                    'denied': 'رد شده',
+                    'suspended': 'معلق',
+                  }[p['status']] ??
+                  '',
+            ),
+            if (p['expires'] != null)
+              Text(
+                "پایان اعتبار • ${DateTime.fromMillisecondsSinceEpoch(p['expires'] * 1000).toLocal().toString().split(' ').first}",
+              ),
+            if (role != 'patient' &&
+                !['granted', 'pending'].contains(p['status']))
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () => decide('review_again', {'peer': p['peer']}),
+                child: const Text('درخواست مجدد'),
+              ),
+            if (role == 'patient' && p['status'] == 'granted')
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () => decide('review_suspend', {'peer': p['peer']}),
+                child: const Text('تعلیق دسترسی'),
+              ),
+            if (role == 'patient')
+              FilledButton.tonal(
+                onPressed: busy ? null : () => review(p),
+                child: Text(
                   p['status'] == 'pending'
-                      ? (role == 'patient'
-                            ? t(
-                                'اجازه می‌دهید برای بررسی داروها پروندهٔ شما را ببیند؟',
-                                'Allow access for medication review?',
-                              )
-                            : t('در انتظار تصمیم بیمار', 'Awaiting patient'))
-                      : (p['fields'] as List).map((x) => fields[x]).join('، '),
+                      ? t('بررسی و پاسخ', 'Review request')
+                      : 'اعطای مجدد یا تمدید',
                 ),
               ),
-              if (role == 'patient' && p['status'] == 'pending')
-                FilledButton.tonal(
-                  onPressed: busy ? null : () => review(p),
-                  child: Text(t('بررسی و پاسخ', 'Review request')),
+            if (p['status'] == 'granted')
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () => role == 'patient'
+                          ? decide('review_reply', {
+                              'peer': p['peer'],
+                              'fields': [],
+                              'revoke': true,
+                            })
+                          : open(CarePage(s)),
+                child: Text(
+                  role == 'patient'
+                      ? t('لغو همهٔ دسترسی‌های این فرد', 'Revoke all access')
+                      : t('مشاهدهٔ پرونده‌های مجاز', 'View permitted records'),
                 ),
-              if (p['status'] == 'granted')
-                TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => role == 'patient'
-                            ? decide('review_reply', {
-                                'peer': p['peer'],
-                                'fields': [],
-                                'revoke': true,
-                              })
-                            : open(CarePage(s)),
-                  child: Text(
-                    role == 'patient'
-                        ? t('لغو همهٔ دسترسی‌های این فرد', 'Revoke all access')
-                        : t(
-                            'مشاهدهٔ پرونده‌های مجاز',
-                            'View permitted records',
-                          ),
-                  ),
-                ),
-            ],
-          ),
+              ),
+          ],
         ),
+      ),
   ];
   Widget heading(String text) => Padding(
     padding: const EdgeInsets.only(top: 18, bottom: 9),

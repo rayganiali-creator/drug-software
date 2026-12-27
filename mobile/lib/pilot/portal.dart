@@ -1,4 +1,7 @@
 import 'safety.dart';
+
+import 'package:flutter/services.dart';
+
 import '../ui/clinical_art_frame.dart';
 import '../ui/dispensary_art.dart';
 import '../features/records/records_screen.dart';
@@ -1108,6 +1111,93 @@ class _ThreadState extends State<_Thread> {
   Object? error;
   String? pending, nonce;
   JsonMap? replying;
+  final scroll = ScrollController();
+  final anchors = <int, GlobalKey>{};
+  final menus = <int, GlobalKey<PopupMenuButtonState<String>>>{};
+  int? highlighted;
+  double drag = 0;
+  int? dragging;
+  Future<void> jump(int? id) async {
+    if (id == null) return;
+    while (mounted && !rows.containsKey(id) && more && !loading) {
+      final n = rows.length;
+      await read(older: true);
+      if (rows.length == n) break;
+    }
+    if (!mounted || !rows.containsKey(id)) return;
+    for (int i = 0; i < 80 && mounted && scroll.hasClients; i++) {
+      final c = anchors[id]?.currentContext;
+      if (c != null) {
+        await Scrollable.ensureVisible(
+          c,
+          alignment: .5,
+          duration: const Duration(milliseconds: 220),
+        );
+        if (!mounted) return;
+        setState(() => highlighted = id);
+        await Future.delayed(const Duration(seconds: 2));
+        if (mounted && highlighted == id) setState(() => highlighted = null);
+        return;
+      }
+      final visible = anchors.keys.where(
+        (k) => anchors[k]?.currentContext != null,
+      );
+      final dir = visible.isEmpty || id < visible.reduce(min) ? 1 : -1;
+      scroll.jumpTo(
+        (scroll.offset + dir * scroll.position.viewportDimension * .8)
+            .clamp(0, scroll.position.maxScrollExtent)
+            .toDouble(),
+      );
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  }
+
+  Widget enter(Widget child, VoidCallback action) => Focus(
+    canRequestFocus: false,
+    onKeyEvent: (node, e) {
+      if (e.logicalKey != LogicalKeyboardKey.enter &&
+          e.logicalKey != LogicalKeyboardKey.numpadEnter)
+        return KeyEventResult.ignored;
+      if (HardwareKeyboard.instance.isShiftPressed)
+        return KeyEventResult.ignored;
+      if (e is KeyDownEvent) action();
+      return KeyEventResult.handled;
+    },
+    child: child,
+  );
+  Widget interactive(JsonMap row, Widget bubble) {
+    final id = row['id'] as int;
+    return GestureDetector(
+      key: anchors.putIfAbsent(id, () => GlobalKey()),
+      onSecondaryTap: () => menus[id]?.currentState?.showButtonMenu(),
+      onHorizontalDragStart: (_) {
+        drag = 0;
+        dragging = id;
+      },
+      onHorizontalDragUpdate: (d) =>
+          setState(() => drag = (drag + d.delta.dx).clamp(0, 84).toDouble()),
+      onHorizontalDragCancel: () => setState(() => dragging = null),
+      onHorizontalDragEnd: (_) {
+        setState(() => dragging = null);
+        if (drag >= 54 && !sending && row['deleted'] != true)
+          setState(() {
+            replying = row;
+            pending = null;
+          });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        color: highlighted == id
+            ? Theme.of(context).colorScheme.secondaryContainer
+            : Colors.transparent,
+        child: Transform.translate(
+          offset: Offset(dragging == id ? drag * .6 : 0, 0),
+          child: bubble,
+        ),
+      ),
+    );
+  }
+
   bool useMeds = false;
   bool get ai => widget.peer == null;
   @override
@@ -1120,6 +1210,13 @@ class _ThreadState extends State<_Thread> {
     }
   }
 
+  Timer? retry;
+  Future<void> pause(int seconds) {
+    final c = Completer<void>();
+    retry = Timer(Duration(seconds: seconds), () => c.complete());
+    return c.future;
+  }
+
   Future<void> listen() async {
     await read();
     while (mounted && !blocked) {
@@ -1127,7 +1224,7 @@ class _ThreadState extends State<_Thread> {
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
           ModalRoute.of(context)?.isCurrent == true;
       if (!active) {
-        await Future<void>.delayed(const Duration(seconds: 1));
+        await pause(1);
         continue;
       }
       try {
@@ -1139,7 +1236,7 @@ class _ThreadState extends State<_Thread> {
       } catch (e) {
         failed(e);
         if (!mounted || blocked) return;
-        await Future<void>.delayed(const Duration(seconds: 3));
+        await pause(3);
         if (mounted && !blocked) await read();
       }
     }
@@ -1147,6 +1244,8 @@ class _ThreadState extends State<_Thread> {
 
   @override
   void dispose() {
+    retry?.cancel();
+    scroll.dispose();
     editor.dispose();
     super.dispose();
   }
@@ -1308,13 +1407,18 @@ class _ThreadState extends State<_Thread> {
         ),
         content: erase
             ? Text(draft, maxLines: 3, overflow: TextOverflow.ellipsis)
-            : TextFormField(
-                initialValue: draft,
-                autofocus: true,
-                minLines: 1,
-                maxLines: 5,
-                maxLength: 1200,
-                onChanged: (v) => draft = v,
+            : enter(
+                TextFormField(
+                  initialValue: draft,
+                  autofocus: true,
+                  minLines: 1,
+                  maxLines: 5,
+                  maxLength: 1200,
+                  onChanged: (v) => draft = v,
+                ),
+                () {
+                  if (draft.trim().isNotEmpty) Navigator.pop(c, true);
+                },
               ),
         actions: [
           TextButton(
@@ -1407,16 +1511,22 @@ class _ThreadState extends State<_Thread> {
                     ),
                   ),
                 if (row?['quote'] != null)
-                  Text(
-                    '↪ ${row!['quote']}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: ink, fontStyle: FontStyle.italic),
+                  InkWell(
+                    onTap: () => jump(row['reply_to']),
+                    child: Text(
+                      '↪ ${row!['quote']}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: ink, fontStyle: FontStyle.italic),
+                    ),
                   ),
-                SelectableText(
-                  body,
-                  style: TextStyle(color: ink, height: 1.65),
-                ),
+                if (row == null)
+                  SelectableText(
+                    body,
+                    style: TextStyle(color: ink, height: 1.65),
+                  )
+                else
+                  Text(body, style: TextStyle(color: ink, height: 1.65)),
                 if (row != null)
                   Wrap(
                     spacing: 8,
@@ -1471,6 +1581,10 @@ class _ThreadState extends State<_Thread> {
                           style: TextStyle(color: ink, fontSize: 12),
                         ),
                       PopupMenuButton<String>(
+                        key: menus.putIfAbsent(
+                          row['id'],
+                          () => GlobalKey<PopupMenuButtonState<String>>(),
+                        ),
                         tooltip: _t(
                           context,
                           'واکنش به پیام',
@@ -1482,6 +1596,10 @@ class _ThreadState extends State<_Thread> {
                           color: ink,
                         ),
                         onSelected: (kind) async {
+                          if (kind == 'copy') {
+                            await Clipboard.setData(ClipboardData(text: body));
+                            return;
+                          }
                           if (kind == 'edit' || kind == 'delete') {
                             await changeMessage(row, kind == 'delete');
                           } else if (kind == 'reply') {
@@ -1505,6 +1623,10 @@ class _ThreadState extends State<_Thread> {
                           PopupMenuItem(
                             value: 'reply',
                             child: Text(_t(context, 'پاسخ', 'Reply')),
+                          ),
+                          PopupMenuItem(
+                            value: 'copy',
+                            child: Text(_t(context, 'کپی', 'Copy')),
                           ),
                           if (mine) ...[
                             PopupMenuItem(
@@ -1570,323 +1692,343 @@ class _ThreadState extends State<_Thread> {
                 opacity: .22,
               ),
       ),
-      child: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 820),
-            child: Column(
-              children: [
-                if (ai)
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(
-                      _t(
-                        context,
-                        'فقط مفاهیم عمومی برای مدل فرستاده می‌شود. نام و شماره تماس ننویسید.',
-                        'Omit identifying details. Only public terms go to the model.',
+      child: Material(
+        type: MaterialType.transparency,
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: Column(
+                children: [
+                  if (ai)
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(
+                        _t(
+                          context,
+                          'فقط مفاهیم عمومی برای مدل فرستاده می‌شود. نام و شماره تماس ننویسید.',
+                          'Omit identifying details. Only public terms go to the model.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall,
                       ),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall,
                     ),
-                  ),
-                Expanded(
-                  child: count == 0
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(28),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  ai
-                                      ? Icons.auto_awesome_outlined
-                                      : Icons.forum_outlined,
-                                  size: 42,
-                                  color: colors.primary,
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  ai
-                                      ? _t(
-                                          context,
-                                          'دربارهٔ سلامت سؤال بپرسید',
-                                          'Ask a health question',
-                                        )
-                                      : _t(
-                                          context,
-                                          'هنوز پیامی نیست',
-                                          'No messages yet',
-                                        ),
-                                  style: theme.textTheme.titleMedium,
-                                ),
-                                if (ai) ...[
+                  Expanded(
+                    child: count == 0
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(28),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    ai
+                                        ? Icons.auto_awesome_outlined
+                                        : Icons.forum_outlined,
+                                    size: 42,
+                                    color: colors.primary,
+                                  ),
                                   const SizedBox(height: 12),
-                                  ActionChip(
-                                    label: Text(
-                                      _t(
+                                  Text(
+                                    ai
+                                        ? _t(
+                                            context,
+                                            'دربارهٔ سلامت سؤال بپرسید',
+                                            'Ask a health question',
+                                          )
+                                        : _t(
+                                            context,
+                                            'هنوز پیامی نیست',
+                                            'No messages yet',
+                                          ),
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                  if (ai) ...[
+                                    const SizedBox(height: 12),
+                                    ActionChip(
+                                      label: Text(
+                                        _t(
+                                          context,
+                                          'فشار خون بالا چه علائمی دارد؟',
+                                          'What are the symptoms of high blood pressure?',
+                                        ),
+                                      ),
+                                      onPressed: () => editor.text = _t(
                                         context,
                                         'فشار خون بالا چه علائمی دارد؟',
                                         'What are the symptoms of high blood pressure?',
                                       ),
                                     ),
-                                    onPressed: () => editor.text = _t(
-                                      context,
-                                      'فشار خون بالا چه علائمی دارد؟',
-                                      'What are the symptoms of high blood pressure?',
-                                    ),
-                                  ),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
-                          ),
-                        )
-                      : ListView.separated(
-                          reverse: true,
-                          padding: const EdgeInsets.all(14),
-                          itemCount: count + (more ? 1 : 0),
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (context, index) {
-                            if (index == count) {
-                              return Center(
-                                child: TextButton(
-                                  onPressed: loading
-                                      ? null
-                                      : () => read(older: true),
-                                  child: Text(
-                                    _t(
-                                      context,
-                                      'پیام‌های قبلی',
-                                      'Older messages',
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }
-                            if (ai) {
-                              final bubble = message(
-                                answers[index],
-                                mine: index.isOdd,
-                              );
-                              if (index.isOdd ||
-                                  index ~/ 2 >= widget.session.evidence.length)
-                                return bubble;
-                              final info = widget.session.evidence[index ~/ 2];
-                              final refs = (info['sources'] as List? ?? [])
-                                  .whereType<String>()
-                                  .toList();
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (info['urgency_level'] == 1 ||
-                                      info['urgency_level'] == 2)
-                                    Text(
-                                      info['urgency_level'] == 1
-                                          ? '🔴 اقدام اورژانسی'
-                                          : '🟠 ارزیابی فوری',
-                                      style: TextStyle(
-                                        color: theme.colorScheme.error,
-                                        fontWeight: FontWeight.bold,
+                          )
+                        : ListView.separated(
+                            controller: scroll,
+                            reverse: true,
+                            padding: const EdgeInsets.all(14),
+                            itemCount: count + (more ? 1 : 0),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, index) {
+                              if (index == count) {
+                                return Center(
+                                  child: TextButton(
+                                    onPressed: loading
+                                        ? null
+                                        : () => read(older: true),
+                                    child: Text(
+                                      _t(
+                                        context,
+                                        'پیام‌های قبلی',
+                                        'Older messages',
                                       ),
                                     ),
-                                  bubble,
-                                  Wrap(
-                                    children: [
-                                      if (refs.isNotEmpty)
-                                        TextButton.icon(
-                                          icon: const Icon(
-                                            Icons.menu_book_outlined,
-                                          ),
-                                          label: Text(
-                                            _t(
-                                              context,
-                                              'مشاهده منابع',
-                                              'Evidence',
-                                            ),
-                                          ),
-                                          onPressed: () => showDialog<void>(
-                                            context: context,
-                                            builder: (ctx) => AlertDialog(
-                                              title: const Text('منابع پاسخ'),
-                                              content: SingleChildScrollView(
-                                                child: SelectableText(
-                                                  refs.join('\n\n'),
-                                                ),
-                                              ),
-                                              actions: [
-                                                TextButton(
-                                                  onPressed: () =>
-                                                      Navigator.pop(ctx),
-                                                  child: const Text('بستن'),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      if (info['turn_id'] != null)
-                                        for (final good in [true, false])
-                                          IconButton(
-                                            tooltip: good
-                                                ? 'مفید بود'
-                                                : 'مفید نبود',
-                                            icon: Icon(
-                                              good
-                                                  ? Icons.thumb_up_alt_outlined
-                                                  : Icons
-                                                        .thumb_down_alt_outlined,
-                                              color: info['helpful'] == good
-                                                  ? theme.colorScheme.primary
-                                                  : null,
-                                            ),
-                                            onPressed: () async {
-                                              try {
-                                                await widget.session.call(
-                                                  'assistant_feedback',
-                                                  {
-                                                    'turn_id': info['turn_id'],
-                                                    'helpful': good,
-                                                  },
-                                                );
-                                                if (mounted)
-                                                  setState(
-                                                    () =>
-                                                        info['helpful'] = good,
-                                                  );
-                                              } catch (e) {
-                                                failed(e);
-                                              }
-                                            },
-                                          ),
-                                    ],
                                   ),
-                                ],
+                                );
+                              }
+                              if (ai) {
+                                final bubble = message(
+                                  answers[index],
+                                  mine: index.isOdd,
+                                );
+                                if (index.isOdd ||
+                                    index ~/ 2 >=
+                                        widget.session.evidence.length)
+                                  return bubble;
+                                final info =
+                                    widget.session.evidence[index ~/ 2];
+                                final refs = (info['sources'] as List? ?? [])
+                                    .whereType<String>()
+                                    .toList();
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (info['urgency_level'] == 1 ||
+                                        info['urgency_level'] == 2)
+                                      Text(
+                                        info['urgency_level'] == 1
+                                            ? '🔴 اقدام اورژانسی'
+                                            : '🟠 ارزیابی فوری',
+                                        style: TextStyle(
+                                          color: theme.colorScheme.error,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    bubble,
+                                    Wrap(
+                                      children: [
+                                        if (refs.isNotEmpty)
+                                          TextButton.icon(
+                                            icon: const Icon(
+                                              Icons.menu_book_outlined,
+                                            ),
+                                            label: Text(
+                                              _t(
+                                                context,
+                                                'مشاهده منابع',
+                                                'Evidence',
+                                              ),
+                                            ),
+                                            onPressed: () => showDialog<void>(
+                                              context: context,
+                                              builder: (ctx) => AlertDialog(
+                                                title: const Text('منابع پاسخ'),
+                                                content: SingleChildScrollView(
+                                                  child: SelectableText(
+                                                    refs.join('\n\n'),
+                                                  ),
+                                                ),
+                                                actions: [
+                                                  TextButton(
+                                                    onPressed: () =>
+                                                        Navigator.pop(ctx),
+                                                    child: const Text('بستن'),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        if (info['turn_id'] != null)
+                                          for (final good in [true, false])
+                                            IconButton(
+                                              tooltip: good
+                                                  ? 'مفید بود'
+                                                  : 'مفید نبود',
+                                              icon: Icon(
+                                                good
+                                                    ? Icons
+                                                          .thumb_up_alt_outlined
+                                                    : Icons
+                                                          .thumb_down_alt_outlined,
+                                                color: info['helpful'] == good
+                                                    ? theme.colorScheme.primary
+                                                    : null,
+                                              ),
+                                              onPressed: () async {
+                                                try {
+                                                  await widget.session.call(
+                                                    'assistant_feedback',
+                                                    {
+                                                      'turn_id':
+                                                          info['turn_id'],
+                                                      'helpful': good,
+                                                    },
+                                                  );
+                                                  if (mounted)
+                                                    setState(
+                                                      () => info['helpful'] =
+                                                          good,
+                                                    );
+                                                } catch (e) {
+                                                  failed(e);
+                                                }
+                                              },
+                                            ),
+                                      ],
+                                    ),
+                                  ],
+                                );
+                              }
+                              final row = rows[ids[index]]!;
+                              return interactive(
+                                row,
+                                message(
+                                  row['body'] as String,
+                                  mine:
+                                      row['sender'] ==
+                                      widget.session.user?['id'],
+                                  row: row,
+                                ),
                               );
-                            }
-                            final row = rows[ids[index]]!;
-                            return message(
-                              row['body'] as String,
-                              mine: row['sender'] == widget.session.user?['id'],
-                              row: row,
-                            );
-                          },
+                            },
+                          ),
+                  ),
+                  if (error != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _error(context, error!),
+                          style: TextStyle(color: colors.error),
                         ),
-                ),
-                if (error != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 6,
-                    ),
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        _error(context, error!),
-                        style: TextStyle(color: colors.error),
                       ),
                     ),
-                  ),
-                if (replying != null && !blocked)
-                  ListTile(
-                    title: Text(
-                      '↪ ${replying!['body']}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  if (replying != null && !blocked)
+                    ListTile(
+                      onTap: () => jump(replying?['id']),
+                      title: Text(
+                        '↪ ${replying!['body']}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: sending
+                            ? null
+                            : () => setState(() {
+                                replying = null;
+                                pending = null;
+                              }),
+                      ),
                     ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: sending
+                  if (ai && widget.session.user?['role'] == 'patient')
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        _t(
+                          context,
+                          'فقط این سؤال با بررسی داروهای ثبت‌شده روی سرور',
+                          'Check saved medicines for this question only',
+                        ),
+                      ),
+                      value: useMeds,
+                      onChanged: sending
                           ? null
-                          : () => setState(() {
-                              replying = null;
-                              pending = null;
-                            }),
+                          : (v) => setState(() => useMeds = v == true),
                     ),
-                  ),
-                if (ai && widget.session.user?['role'] == 'patient')
-                  CheckboxListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
+                  if (sending)
+                    Text(
                       _t(
                         context,
-                        'فقط این سؤال با بررسی داروهای ثبت‌شده روی سرور',
-                        'Check saved medicines for this question only',
+                        'در انتظار پاسخ سرور…',
+                        'Waiting for the server…',
                       ),
                     ),
-                    value: useMeds,
-                    onChanged: sending
-                        ? null
-                        : (v) => setState(() => useMeds = v == true),
-                  ),
-                if (sending && ai)
-                  Text(
-                    _t(
-                      context,
-                      'در انتظار پاسخ سرور…',
-                      'Waiting for the server…',
-                    ),
-                  ),
-                if (sending) const LinearProgressIndicator(minHeight: 2),
-                Material(
-                  color: colors.surface,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 9, 12, 11),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: editor,
-                            enabled: !sending && !blocked,
-                            keyboardType: TextInputType.multiline,
-                            minLines: 1,
-                            maxLines: 4,
-                            maxLength: ai ? 350 : 1200,
-                            onChanged: (text) {
-                              if (!ai)
-                                widget.session.drafts[widget.peer!] = text;
-                            },
-                            decoration: InputDecoration(
-                              filled: true,
-                              fillColor: colors.surfaceContainerHighest,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(26),
-                                borderSide: BorderSide.none,
+                  if (sending) const LinearProgressIndicator(minHeight: 2),
+                  Material(
+                    color: colors.surface,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 9, 12, 11),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: enter(
+                              TextField(
+                                controller: editor,
+                                enabled: !sending && !blocked,
+                                keyboardType: TextInputType.multiline,
+                                minLines: 1,
+                                maxLines: 4,
+                                maxLength: ai ? 350 : 1200,
+                                onChanged: (text) {
+                                  if (!ai)
+                                    widget.session.drafts[widget.peer!] = text;
+                                },
+                                decoration: InputDecoration(
+                                  filled: true,
+                                  fillColor: colors.surfaceContainerHighest,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(26),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                  counterText: '',
+                                  hintText: ai
+                                      ? _t(
+                                          context,
+                                          'سؤال خود را بنویسید',
+                                          'Write your question',
+                                        )
+                                      : _t(
+                                          context,
+                                          'پیام بنویسید',
+                                          'Write a message',
+                                        ),
+                                ),
                               ),
-                              counterText: '',
-                              hintText: ai
-                                  ? _t(
-                                      context,
-                                      'سؤال خود را بنویسید',
-                                      'Write your question',
-                                    )
-                                  : _t(
-                                      context,
-                                      'پیام بنویسید',
-                                      'Write a message',
-                                    ),
+                              send,
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: editor,
-                          builder: (context, value, _) => IconButton.filled(
-                            onPressed:
-                                sending || blocked || value.text.trim().isEmpty
-                                ? null
-                                : send,
-                            tooltip: _t(context, 'ارسال', 'Send'),
-                            icon: const Icon(Icons.arrow_upward_rounded),
-                            style: IconButton.styleFrom(
-                              minimumSize: const Size.square(49),
+                          const SizedBox(width: 8),
+                          ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: editor,
+                            builder: (context, value, _) => IconButton.filled(
+                              onPressed:
+                                  sending ||
+                                      blocked ||
+                                      value.text.trim().isEmpty
+                                  ? null
+                                  : send,
+                              tooltip: _t(context, 'ارسال', 'Send'),
+                              icon: const Icon(Icons.arrow_upward_rounded),
+                              style: IconButton.styleFrom(
+                                minimumSize: const Size.square(49),
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
