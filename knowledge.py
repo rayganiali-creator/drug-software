@@ -275,7 +275,7 @@ def public_candidates(question, *, local_only=False):
 
 def is_followup(question):
     terms = set(question_terms(question))
-    return len(terms) <= 8 and bool(terms & {"اون", "آن", "همون", "همان", "این", "it", "that", "عارضه", "عوارضش", "درمانش"})
+    return len(terms) <= 8 and bool(terms & {"اون", "آن", "همون", "همان", "این", "it", "that", "عارضه", "علائمش", "عوارضش", "درمانش", "تداخلاتش", "تداخلش", "پایشش", "کاربردش"})
 
 
 def sensitive_question(question):

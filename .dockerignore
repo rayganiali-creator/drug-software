@@ -22,3 +22,7 @@
 !interactions.py
 !library_admin.py
 !semantic_index.py
+!cv_evidence.py
+!cv_labels.json
+!cv_topics.txt
+!cv_sources.txt

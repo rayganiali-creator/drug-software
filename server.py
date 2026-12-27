@@ -3,6 +3,7 @@
 import argparse
 import knowledge
 import interactions
+import cv_evidence as cv
 import semantic_index
 import permissions_api
 import sys as runtime_sys
@@ -58,7 +59,7 @@ CREATE TABLE IF NOT EXISTS reactions(
  kind TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(message_id,uid));
 """
 
-NOT_IN_SOURCE = "اطلاعات کافی برای پاسخ معتبر به این سؤال در پایگاه دانش فعلی وجود ندارد."
+NOT_IN_SOURCE = cv.MISSING
 
 
 class Error(Exception):
@@ -494,10 +495,14 @@ TOPICS = {
 
 def answer(db, me, q, session, *, excerpt=False, direct=False):
     key = knowledge.norm(q)
-    if "تداخل" in key or "interaction" in key:
+    if alert := cv.emergency(q):
+        return {"answer": alert}
+    if re.search(r"تداخل|interaction|همزمان|با هم|باهم|\bبا\b|مشکلی", key):
         mentioned = interactions.mentioned(q)
         if len(mentioned) >= 2:
             assessment = interactions.check(mentioned, knowledge.lookup() + list(interactions.starter_rules()))
+            if not assessment["matches"]:
+                return {"answer": NOT_IN_SOURCE}
             lines = [interactions.describe(dict(rule, source=None)) for rule in assessment["matches"]]
             lines.append("دامنهٔ بررسی محدود است. نبود هشدار به معنی ایمنی نیست.")
             lines.append("موارد شناسایی‌شده: " + "، ".join(mentioned))
@@ -697,19 +702,24 @@ def reference_label(item):
     return " | ".join(parts)
 
 
-def answer_public_question(question, fallback):
-    safe_question, candidates = knowledge.public_candidates(question)
-    if knowledge.sensitive_question(question):
-        return fallback
+def answer_public_question(question, fallback, role="patient"):
+    drugs = interactions.mentioned(question)
+    safe_question, candidates = None, []
+    if cv.active() and len(drugs) == 1 and drugs[0] in cv.LABELS:
+        if cv.public_intent(question, drugs[0]):
+            safe_question, candidates = cv.drug_evidence(drugs[0], question)
+        if not candidates:
+            return fallback
+    elif cv.active() and not drugs and cv.public_intent(question):
+        safe_question, candidates = cv.topic_evidence(question)
     if not candidates:
-        if fallback.get("answer") != NOT_IN_SOURCE:
+        if knowledge.sensitive_question(question):
             return fallback
-        _, local_candidates = knowledge.public_candidates(question, local_only=True)
-        if not local_candidates:
+        safe_question, candidates = knowledge.public_candidates(question)
+        if not candidates:
             return fallback
-        item = local_candidates[0]
-        return {"answer": item["text"], "sources": [reference_label(item)]}
-    candidates = semantic_index.rerank(knowledge.path(), safe_question, candidates)
+        candidates = semantic_index.rerank(knowledge.path(), safe_question, candidates)
+    audience = "Use clinical language for a health professional. " if role in ("physician", "pharmacist") else "Use simple everyday language for a patient. "
     references = [
         {"id": index, "text": item["text"], "source": reference_label(item),
          "document_id": item.get("document_id") or digest(item["source"])[:16],
@@ -719,7 +729,7 @@ def answer_public_question(question, fallback):
     try:
         reply = model_completion([
             {"role": "system", "content": (
-                "You answer health questions in Persian, using ONLY the given references. Do not put citations, reference titles, IDs or attribution in the answer text. "
+                audience + "You answer health questions in Persian, using ONLY the given references. Do not put citations, reference titles, IDs or attribution in the answer text. "
                 "Do not diagnose, prescribe or give doses. If the question is about the user's "
                 "own symptoms, give the general information from the references and advise "
                 "seeing a doctor. Reply with JSON only: "
@@ -741,6 +751,9 @@ def answer_public_question(question, fallback):
     used, text, conflict = choice
     if not used:
         return {"answer": NOT_IN_SOURCE}
+    evidence = " ".join(candidates[i-1]["text"] for i in used)
+    if set(interactions.mentioned(text)) - set(interactions.mentioned(evidence)):
+        return fallback
     sources = []
     for index in used:
         src = reference_label(candidates[index - 1])
@@ -900,17 +913,15 @@ def dispatch(route, data, auth, ip):
             ).fetchone()
         if result.pop("_try_direct", False):
             retrieval_question = question
-            if previous and knowledge.is_followup(question):
+            if previous and knowledge.is_followup(question) and not interactions.mentioned(question) and not cv.topic_evidence(question)[0]:
                 retrieval_question = previous["question"] + " " + question
-            response = answer_public_question(retrieval_question, result)
+            response = answer_public_question(retrieval_question, result, me["role"])
             if response["answer"] == NOT_IN_SOURCE:
                 topic, _ = knowledge.public_candidates(retrieval_question)
                 with transaction() as db:
                     db.execute("""INSERT INTO knowledge_gaps VALUES(?,1,?)
                                       ON CONFLICT(topic) DO UPDATE SET occurrences=occurrences+1,updated=excluded.updated""",
                                (topic or "unmatched", now()))
-                if topic:
-                    response["answer"] += " موضوع برای بررسی منابع ثبت شد."
             context = response.pop("_context", None)
             if context:
                 with transaction() as db:

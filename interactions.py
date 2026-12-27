@@ -1,5 +1,7 @@
 """Exact ingredient matching for reviewed medication and food pairs."""
 import itertools
+import re
+import cv_evidence as cv
 import unicodedata
 
 ALIASES = {
@@ -18,15 +20,23 @@ def normalize(value):
     return " ".join(text.replace("\u200c", " ").split())
 
 
+for name, data in cv.LABELS.items():
+    ALIASES.setdefault(name, []).extend([data["fa"], *cv.EXTRA.get(name, [])])
 INDEX = {normalize(label): drug for drug, names in ALIASES.items() for label in [drug, *names]}
 
 
 def ingredient(value):
     name = normalize(value)
-    return INDEX.get(name, name)
+    if name in INDEX:
+        return INDEX[name]
+    bare = re.sub(r"^(?:قرص|کپسول|tablet|capsule) +", "", name)
+    bare = re.sub(r"\s*\d+(?:[.,]\d+)?\s*(?:mg|mcg|میلی گرم|میلیگرم)?$", "", bare).strip()
+    return INDEX.get(bare, name)
 
 
 def starter_rules():
+    if cv.active():
+        yield from cv.rules()
     for drug in ("aspirin", "ibuprofen", "naproxen", "diclofenac"):
         aspirin = drug == "aspirin"
         yield dict(drugs=["warfarin", drug], level="danger",
@@ -65,8 +75,9 @@ def describe(rule):
                       *(rule[key] for key in ("text", "mechanism", "outcome", "management", "source") if rule.get(key))])
 
 
+_NAMES = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(x) for x in sorted(INDEX,key=len,reverse=True)) + r")(?!\w)")
+
+
 def mentioned(question):
-    import re
-    text = normalize(question)
-    return sorted({drug for label, drug in INDEX.items()
-                   if re.search(r"(?<!\w)" + re.escape(label) + r"(?!\w)", text)})
+    text = re.sub(r"[^\w]+", " ", normalize(question))
+    return sorted({INDEX[m.group()] for m in _NAMES.finditer(text)})
