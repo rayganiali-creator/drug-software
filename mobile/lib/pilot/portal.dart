@@ -1106,6 +1106,7 @@ class _ThreadState extends State<_Thread> {
   Object? error;
   String? pending, nonce;
   JsonMap? replying;
+  bool useMeds = false;
   bool get ai => widget.peer == null;
   @override
   void initState() {
@@ -1165,6 +1166,7 @@ class _ThreadState extends State<_Thread> {
       if (!mounted || widget.session.answers.isNotEmpty) return;
       setState(() {
         for (final turn in (result['turns'] as List? ?? const [])) {
+          widget.session.evidence.add(Map<String, dynamic>.from(turn));
           widget.session.answers.addAll([
             turn['answer'] as String,
             turn['question'] as String,
@@ -1254,7 +1256,7 @@ class _ThreadState extends State<_Thread> {
       final result = await widget.session.call(
         ai ? 'ask' : 'send',
         ai
-            ? {'question': text}
+            ? {'question': text, if (useMeds) 'use_medications': true}
             : {
                 'peer': widget.peer,
                 'text': text,
@@ -1262,8 +1264,11 @@ class _ThreadState extends State<_Thread> {
                 if (replying != null) 'reply_to': replying!['id'],
               },
       );
-      if (ai)
+      if (ai) {
+        widget.session.evidence.insert(0, result);
         widget.session.answers.insertAll(0, [result['answer'] as String, text]);
+        useMeds = false;
+      }
       if (!mounted) return;
       pending = null;
       replying = null;
@@ -1575,8 +1580,8 @@ class _ThreadState extends State<_Thread> {
                     child: Text(
                       _t(
                         context,
-                        'پرسش عمومی به AvalAI ارسال می‌شود. اطلاعات شخصی ننویسید.',
-                        'Public questions go to AvalAI. Omit personal details.',
+                        'فقط مفاهیم عمومی برای مدل فرستاده می‌شود. نام و شماره تماس ننویسید.',
+                        'Omit identifying details. Only public terms go to the model.',
                       ),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall,
@@ -1655,8 +1660,105 @@ class _ThreadState extends State<_Thread> {
                                 ),
                               );
                             }
-                            if (ai)
-                              return message(answers[index], mine: index.isOdd);
+                            if (ai) {
+                              final bubble = message(
+                                answers[index],
+                                mine: index.isOdd,
+                              );
+                              if (index.isOdd ||
+                                  index ~/ 2 >= widget.session.evidence.length)
+                                return bubble;
+                              final info = widget.session.evidence[index ~/ 2];
+                              final refs = (info['sources'] as List? ?? [])
+                                  .whereType<String>()
+                                  .toList();
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (info['urgency_level'] == 1 ||
+                                      info['urgency_level'] == 2)
+                                    Text(
+                                      info['urgency_level'] == 1
+                                          ? '🔴 اقدام اورژانسی'
+                                          : '🟠 ارزیابی فوری',
+                                      style: TextStyle(
+                                        color: theme.colorScheme.error,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  bubble,
+                                  Wrap(
+                                    children: [
+                                      if (refs.isNotEmpty)
+                                        TextButton.icon(
+                                          icon: const Icon(
+                                            Icons.menu_book_outlined,
+                                          ),
+                                          label: Text(
+                                            _t(
+                                              context,
+                                              'مشاهده منابع',
+                                              'Evidence',
+                                            ),
+                                          ),
+                                          onPressed: () => showDialog<void>(
+                                            context: context,
+                                            builder: (ctx) => AlertDialog(
+                                              title: const Text('منابع پاسخ'),
+                                              content: SingleChildScrollView(
+                                                child: SelectableText(
+                                                  refs.join('\n\n'),
+                                                ),
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed: () =>
+                                                      Navigator.pop(ctx),
+                                                  child: const Text('بستن'),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      if (info['turn_id'] != null)
+                                        for (final good in [true, false])
+                                          IconButton(
+                                            tooltip: good
+                                                ? 'مفید بود'
+                                                : 'مفید نبود',
+                                            icon: Icon(
+                                              good
+                                                  ? Icons.thumb_up_alt_outlined
+                                                  : Icons
+                                                        .thumb_down_alt_outlined,
+                                              color: info['helpful'] == good
+                                                  ? theme.colorScheme.primary
+                                                  : null,
+                                            ),
+                                            onPressed: () async {
+                                              try {
+                                                await widget.session.call(
+                                                  'assistant_feedback',
+                                                  {
+                                                    'turn_id': info['turn_id'],
+                                                    'helpful': good,
+                                                  },
+                                                );
+                                                if (mounted)
+                                                  setState(
+                                                    () =>
+                                                        info['helpful'] = good,
+                                                  );
+                                              } catch (e) {
+                                                failed(e);
+                                              }
+                                            },
+                                          ),
+                                    ],
+                                  ),
+                                ],
+                              );
+                            }
                             final row = rows[ids[index]]!;
                             return message(
                               row['body'] as String,
@@ -1697,12 +1799,28 @@ class _ThreadState extends State<_Thread> {
                             }),
                     ),
                   ),
+                if (ai && widget.session.user?['role'] == 'patient')
+                  CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      _t(
+                        context,
+                        'فقط این سؤال با بررسی داروهای ثبت‌شده روی سرور',
+                        'Check saved medicines for this question only',
+                      ),
+                    ),
+                    value: useMeds,
+                    onChanged: sending
+                        ? null
+                        : (v) => setState(() => useMeds = v == true),
+                  ),
                 if (sending && ai)
                   Text(
                     _t(
                       context,
-                      'در حال جست‌وجوی منابع و آماده‌سازی پاسخ…',
-                      'Searching references and preparing a response…',
+                      'در انتظار پاسخ سرور…',
+                      'Waiting for the server…',
                     ),
                   ),
                 if (sending) const LinearProgressIndicator(minHeight: 2),

@@ -80,7 +80,7 @@ def fold(q):
 def emergency(q):
     text=fold(q).translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩','01234567890123456789'))
     pregnant=bool(re.search('باردار|حاملگی|زایمان|پره اکلامپسی',text))
-    red=re.search(r'درد (?:قفسه ?سینه|سینه|شدید پشت)|درد دارم.{0,8}سینه|سینه.{0,10}درد|تنگی نفس (?:شدید|ناگهانی)|نفس(?:م)? بالا نمی|افتادگی صورت|ضعف یک طرف|کج شدن صورت|اختلال تکلم|بیهوش|از هوش رفت|غش کردم|تورم زبان|تورم گلو|لب.{0,10}ورم|استفراغ خونی|خونریزی شدید|مدفوع سیاه',text)
+    red=re.search(r'درد (?:قفسه ?سینه|سینه|شدید پشت)|درد دارم.{0,8}سینه|سینه.{0,10}درد|تنگی نفس (?:شدید|ناگهانی)|نفس(?:م)? بالا نمی|افتادگی صورت|ضعف یک طرف|کج شدن صورت|اختلال تکلم|بیهوش|از هوش رفت|غش کردم|تورم زبان|تورم گلو|\bلب.{0,10}\bورم|استفراغ خونی|خونریزی شدید|مدفوع سیاه',text)
     pressure='فشار' in text or pregnant
     flag=pressure and re.search(r'تاری دید|درد بالای شکم|اختلال دید|سردرد شدید|گیجی|تنگی نفس|تشنج|بی حسی',text)
     if red or flag:
@@ -104,7 +104,7 @@ INTENTS = (
  ("contraindications",r"منع مصرف|ممنوع|نباید مصرف|contraindicat","منع مصرف"),
  ("drug_interactions",r"تداخل|interaction|همزمان","تداخلات"),
  ("warnings_and_cautions",r"هشدار|احتیاط|پایش|مانیتور|ایمنی|فارماکو|کلیه|کبد|باردار|شیرده|خطر","هشدار و پایش"),
- ("adverse_reactions",r"عارض|عوارض|side effect|سرفه|ورم|گیجی|سرگیجه|تهوع|خستگی|ادم|عضلانی|خونریزی","عوارض"),
+ ("adverse_reactions",r"عارض|عوارض|side effect|سرفه|\bورم|گیجی|سرگیجه|تهوع|خستگی|ادم|عضلانی|خونریزی","عوارض"),
  ("indications_and_usage",r"چیست|چیه|برای چی|کاربرد|چیکار|چکار|استفاده|واسه چی|به چه درد|مصرف می|درمان|به کار|indication","کاربرد"),
 )
 FOCUS={"سرفه":"cough","تورم":"edema","ورم":"edema","ادم":"edema","کلیه":"renal","کبد":"hepat","باردار":"pregnan","شیرده":"lactat","سرگیجه":"dizziness","عضلانی":"myopath","خونریزی":"bleeding","پتاسیم":"potassium","تهوع":"nausea","خستگی":"fatigue"}
@@ -122,7 +122,7 @@ def drug_evidence(n,q):
     if not key:
         if len(text.split())>3 and not topic_evidence(q)[0]:return None,[]
         key,kind='indications_and_usage','کاربرد'
-    focus=next(((word,needle) for word,needle in FOCUS.items() if word in text),None)
+    focus=next(((word,needle) for word,needle in FOCUS.items() if re.search(r'\b'+re.escape(word),text)),None)
     if focus and key=='indications_and_usage':key,kind="warnings_and_cautions","هشدار"
     canonical=d['fa']+' '+kind+(' '+focus[0] if focus else '')
     topic,_=topic_evidence(q)

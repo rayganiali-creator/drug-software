@@ -39,7 +39,7 @@ def build(path, cards):
                        (key(item), os.environ["MED_EMBED_MODEL"], json.dumps(embed(item["text"]))))
 
 
-def rerank(path, question, candidates):
+def rerank(path, question, candidates, corpus=()):
     target = Path(str(path) + ".vectors")
     if not target.is_file() or not os.getenv("MED_EMBED_MODEL"):
         return candidates
@@ -50,7 +50,18 @@ def rerank(path, question, candidates):
         if not vectors:
             return candidates
         query = embed(question)
+        # Vector neighbors can be absent from lexical hits. Only use still-active items.
+        seen = {key(item) for item in candidates}
         scored = []
+        for item in corpus:
+            uid = key(item)
+            vector = vectors.get(uid)
+            if not vector or uid in seen or len(vector) != len(query):
+                continue
+            cosine = sum(a*b for a,b in zip(query,vector))
+            if cosine >= 0.74:
+                scored.append((cosine,len(candidates)+len(scored),item))
+                seen.add(uid)
         for position, item in enumerate(candidates):
             vector = vectors.get(key(item), [])
             similarity = sum(a*b for a,b in zip(query, vector)) if len(vector) == len(query) else 0

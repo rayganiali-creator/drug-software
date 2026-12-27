@@ -1,4 +1,5 @@
 import '../features/auth/account_preferences.dart';
+
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
@@ -85,6 +86,7 @@ class PilotSession extends ChangeNotifier {
 
   final drafts = <String, String>{};
   final answers = <String>[];
+  final evidence = <Map<String, dynamic>>[];
 
   Future<JsonMap> _request(String path, JsonMap data, String? token) async {
     final base = Uri.parse(origin);
@@ -140,6 +142,7 @@ class PilotSession extends ChangeNotifier {
       throw const PilotError(403);
     drafts.clear();
     answers.clear();
+    evidence.clear();
     _token = kIsWeb && remember ? _webSession : result['token'] as String;
     user = result['user'] as JsonMap;
     if (remember && !kIsWeb) {
@@ -219,6 +222,7 @@ class PilotSession extends ChangeNotifier {
     user = null;
     drafts.clear();
     answers.clear();
+    evidence.clear();
     if (old != null) unawaited(_revoke(old));
     notifyListeners();
   }
