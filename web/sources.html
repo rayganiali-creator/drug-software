@@ -25,7 +25,7 @@ async function api(data,route='assistant_sources'){
 }
 async function run(fn){try{await fn()}catch(e){el('msg').textContent=e.message}}
 async function list(){
- const r=await api({search:el('query').value});el('stats').textContent='بانک متنی • '+r.count+' سند • '+r.matches+' نتیجه (تا ۳۰ مورد) • مدل '+r.model+' • سقف ماهانه '+r.monthly_cap+' • فایل بردار '+(r.vector_file?'موجود':'ناموجود');
+ const r=await api({search:el('query').value});el('stats').textContent='بانک متنی • '+r.count+' سند • '+r.matches+' نتیجه (تا ۳۰ مورد) • مدل '+r.model+' • سقف ماهانه '+r.monthly_cap+' • ماه میلادی UTC '+r.month_utc+' • درخواست ثبت‌شده '+r.used+' • باقی‌مانده '+r.remaining+' • فایل بردار '+(r.vector_file?'موجود':'ناموجود');
  el('cards').replaceChildren();
  for(const x of r.items){
  const a=document.createElement('article');a.textContent=[x.source,x.section,x.version,x.published,x.license,x.expires].filter(Boolean).join(' · ');

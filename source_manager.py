@@ -7,6 +7,13 @@ import sqlite3
 from urllib.parse import urlsplit
 import knowledge
 
+def monthly_cap():
+    try:
+        return min(600, max(0, int(os.getenv("AI_MONTHLY_CALLS", "600"))))
+    except ValueError:
+        return 0
+
+
 def manage(data, reviewer):
     target=Path(knowledge.path()).resolve()
     today=datetime.date.today()
@@ -47,6 +54,6 @@ def manage(data, reviewer):
                   for i in records if term in knowledge.norm(i['text']+' '+i['source'])]
             return dict(count=len(records),matches=len(hits),items=sorted(hits,key=lambda i:not i['managed'])[:30],
                         vector_file=Path(str(target)+'.vectors').is_file(),model=os.getenv('AI_MODEL',''),
-                        monthly_cap=min(400,max(0,int(os.getenv('AI_MONTHLY_CALLS','100')))))
+                        monthly_cap=monthly_cap())
     knowledge._INDEX.clear()
     return {}

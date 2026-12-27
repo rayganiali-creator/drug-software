@@ -606,7 +606,7 @@ def model_completion(messages, max_tokens):
     month = datetime.now(timezone.utc).strftime("%Y-%m")
     limit(
         "ai:" + month,
-        min(400, max(0, int(os.getenv("AI_MONTHLY_CALLS", "100")))),
+        source_manager.monthly_cap(),
         32 * 86400,
     )
     payload = {
@@ -737,9 +737,11 @@ def answer_public_question(question, fallback, role="patient"):
                 {"question": safe_question, "references": references}, ensure_ascii=False
             )},
         ], 500)
-    except (Error, OSError, ValueError):
+    except (Error, OSError, ValueError) as error:
         if fallback.get("answer") != NOT_IN_SOURCE:
             return dict(fallback, _context=safe_question)
+        if isinstance(error, Error) and error.status == 429:
+            return {"answer": "سهمیهٔ ماهانهٔ دستیار برای این سامانه تمام شده است."}
         return {"answer": "منبع مرتبط پیدا شد، اما سرویس هوش مصنوعی فعلاً پاسخ نداد."}
     choice = parse_model_answer(reply, len(candidates))
     if choice is None:
@@ -897,6 +899,11 @@ def dispatch(route, data, auth, ip):
             if me["role"] != "admin":
                 raise Error(403)
             result=source_manager.manage(data,uid)
+            if "monthly_cap" in result:
+                month = datetime.now(timezone.utc).strftime("%Y-%m")
+                row = db.execute("SELECT n FROM limits WHERE k=? AND until_ts>?", ("ai:"+month, now())).fetchone()
+                used = row[0] if row else 0
+                result.update(month_utc=month, used=used, remaining=max(0, result["monthly_cap"]-used))
             permissions_api.audit(db,uid,uid,"knowledge."+data.get("action","list"),"public",now())
             return result
         if route == "session":
