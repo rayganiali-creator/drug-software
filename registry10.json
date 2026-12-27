@@ -1,0 +1,1921 @@
+[
+ {
+  "name": "European Society of Cardiology (ESC)",
+  "url": "https://www.escardio.org/Guidelines",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق",
+   "B. منابع تخصصی فشار خون"
+  ],
+  "topics": [
+   "European Society of Cardiology (ESC)",
+   "ESC Guidelines"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "ESC Clinical Practice Guidelines",
+  "url": "https://www.escardio.org/Guidelines/Clinical-Practice-Guidelines",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق"
+  ],
+  "topics": [
+   "ESC Clinical Practice Guidelines"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "American College of Cardiology (ACC)",
+  "url": "https://www.acc.org/Guidelines",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق"
+  ],
+  "topics": [
+   "American College of Cardiology (ACC)"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "American Heart Association (AHA)",
+  "url": "https://www.heart.org/",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق"
+  ],
+  "topics": [
+   "American Heart Association (AHA)"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "AHA Journals",
+  "url": "https://www.ahajournals.org/",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق"
+  ],
+  "topics": [
+   "AHA Journals"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "American College of Cardiology Clinical Resources",
+  "url": "https://www.acc.org/",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق"
+  ],
+  "topics": [
+   "American College of Cardiology Clinical Resources"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "NICE Guidelines",
+  "url": "https://www.nice.org.uk/guidance",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق",
+   "F. منابع اورژانس و احیا"
+  ],
+  "topics": [
+   "NICE Guidelines",
+   "NICE Emergency Guidance"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "World Health Organization (WHO)",
+  "url": "https://www.who.int/",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق"
+  ],
+  "topics": [
+   "World Health Organization (WHO)"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "KDIGO",
+  "url": "https://kdigo.org/guidelines/",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق"
+  ],
+  "topics": [
+   "KDIGO"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "American Diabetes Association (ADA)",
+  "url": "https://diabetesjournals.org/care/issue",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق"
+  ],
+  "topics": [
+   "American Diabetes Association (ADA)"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "European Respiratory Society",
+  "url": "https://www.ersnet.org/guidelines/",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق"
+  ],
+  "topics": [
+   "European Respiratory Society"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 301,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "European Association of Preventive Cardiology",
+  "url": "https://www.escardio.org/Sub-specialty-communities/European-Association-of-Preventive-Cardiology",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق"
+  ],
+  "topics": [
+   "European Association of Preventive Cardiology"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 404",
+  "restriction": "Check publisher terms before reuse",
+  "http": 404,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Heart Failure Association of the ESC",
+  "url": "https://www.escardio.org/Sub-specialty-communities/Heart-Failure-Association-of-the-ESC",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق"
+  ],
+  "topics": [
+   "Heart Failure Association of the ESC"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 404",
+  "restriction": "Check publisher terms before reuse",
+  "http": 404,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "European Association of Cardiovascular Imaging",
+  "url": "https://www.escardio.org/Sub-specialty-communities/European-Association-of-Cardiovascular-Imaging",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق"
+  ],
+  "topics": [
+   "European Association of Cardiovascular Imaging"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 404",
+  "restriction": "Check publisher terms before reuse",
+  "http": 404,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Society for Cardiovascular Angiography and Interventions",
+  "url": "https://scai.org/",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق"
+  ],
+  "topics": [
+   "Society for Cardiovascular Angiography and Interventions"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 301,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "American Society of Echocardiography",
+  "url": "https://www.asecho.org/",
+  "categories": [
+   "A. راهنماهای رسمی قلب و عروق"
+  ],
+  "topics": [
+   "American Society of Echocardiography"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "AHA High Blood Pressure",
+  "url": "https://www.heart.org/en/health-topics/high-blood-pressure",
+  "categories": [
+   "B. منابع تخصصی فشار خون"
+  ],
+  "topics": [
+   "AHA High Blood Pressure"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "NHLBI Hypertension",
+  "url": "https://www.nhlbi.nih.gov/health/high-blood-pressure",
+  "categories": [
+   "B. منابع تخصصی فشار خون"
+  ],
+  "topics": [
+   "NHLBI Hypertension"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "NICE NG136",
+  "url": "https://www.nice.org.uk/guidance/ng136",
+  "categories": [
+   "B. منابع تخصصی فشار خون"
+  ],
+  "topics": [
+   "NICE NG136"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "KDIGO Blood Pressure in CKD",
+  "url": "https://kdigo.org/guidelines/blood-pressure-in-ckd/",
+  "categories": [
+   "B. منابع تخصصی فشار خون"
+  ],
+  "topics": [
+   "KDIGO Blood Pressure in CKD"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "WHO Hypertension",
+  "url": "https://www.who.int/news-room/fact-sheets/detail/hypertension",
+  "categories": [
+   "B. منابع تخصصی فشار خون"
+  ],
+  "topics": [
+   "WHO Hypertension"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "DASH Diet",
+  "url": "https://www.dashdiet.org/",
+  "categories": [
+   "B. منابع تخصصی فشار خون"
+  ],
+  "topics": [
+   "DASH Diet"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "CDC Heart Disease",
+  "url": "https://www.cdc.gov/heart-disease/",
+  "categories": [
+   "B. منابع تخصصی فشار خون"
+  ],
+  "topics": [
+   "CDC Heart Disease"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "National Heart, Lung, and Blood Institute",
+  "url": "https://www.nhlbi.nih.gov/",
+  "categories": [
+   "B. منابع تخصصی فشار خون",
+   "I. منابع آموزشی و مرجع پزشکی"
+  ],
+  "topics": [
+   "National Heart, Lung, and Blood Institute",
+   "NHLBI"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "DailyMed",
+  "url": "https://dailymed.nlm.nih.gov/",
+  "categories": [
+   "C. منابع دارویی رسمی"
+  ],
+  "topics": [
+   "DailyMed"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 302,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "DailyMed API",
+  "url": "https://dailymed.nlm.nih.gov/dailymed/webservices-help/v2/",
+  "categories": [
+   "C. منابع دارویی رسمی"
+  ],
+  "topics": [
+   "DailyMed API"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": "https://dailymed.nlm.nih.gov/dailymed/webservices-help/v2/",
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 302,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "openFDA",
+  "url": "https://open.fda.gov/apis/drug/",
+  "categories": [
+   "C. منابع دارویی رسمی"
+  ],
+  "topics": [
+   "openFDA"
+  ],
+  "access": "API",
+  "license": "openFDA public data, verify applicable terms",
+  "status": "Metadata Only",
+  "api": "https://api.fda.gov/drug/label.json",
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "https://open.fda.gov/apis/authentication/ • https://open.fda.gov/terms/",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Drugs@FDA",
+  "url": "https://www.accessdata.fda.gov/scripts/cder/daf/",
+  "categories": [
+   "C. منابع دارویی رسمی"
+  ],
+  "topics": [
+   "Drugs@FDA"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "FDA Drug Safety",
+  "url": "https://www.fda.gov/drugs/drug-safety-and-availability",
+  "categories": [
+   "C. منابع دارویی رسمی"
+  ],
+  "topics": [
+   "FDA Drug Safety"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "MedlinePlus Drugs",
+  "url": "https://medlineplus.gov/druginformation.html",
+  "categories": [
+   "C. منابع دارویی رسمی"
+  ],
+  "topics": [
+   "MedlinePlus Drugs"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "RxNorm",
+  "url": "https://www.nlm.nih.gov/research/umls/rxnorm/",
+  "categories": [
+   "C. منابع دارویی رسمی"
+  ],
+  "topics": [
+   "RxNorm"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 301,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "RxNav",
+  "url": "https://rxnav.nlm.nih.gov/",
+  "categories": [
+   "C. منابع دارویی رسمی"
+  ],
+  "topics": [
+   "RxNav"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": "https://lhncbc.nlm.nih.gov/RxNav/APIs/",
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 301,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "EMA Medicines",
+  "url": "https://www.ema.europa.eu/en/medicines",
+  "categories": [
+   "C. منابع دارویی رسمی"
+  ],
+  "topics": [
+   "EMA Medicines"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 429",
+  "restriction": "Check publisher terms before reuse",
+  "http": 429,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "EMA Product Information",
+  "url": "https://www.ema.europa.eu/en/human-regulatory-overview/marketing-authorisation/product-information",
+  "categories": [
+   "C. منابع دارویی رسمی"
+  ],
+  "topics": [
+   "EMA Product Information"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 404",
+  "restriction": "Check publisher terms before reuse",
+  "http": 404,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "FDA Orange Book",
+  "url": "https://www.accessdata.fda.gov/scripts/cder/ob/",
+  "categories": [
+   "C. منابع دارویی رسمی"
+  ],
+  "topics": [
+   "FDA Orange Book"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "FDA Drug Shortages",
+  "url": "https://www.accessdata.fda.gov/scripts/drugshortages/",
+  "categories": [
+   "C. منابع دارویی رسمی"
+  ],
+  "topics": [
+   "FDA Drug Shortages"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "WHO ATC/DDD",
+  "url": "https://www.who.int/tools/atc-ddd-toolkit",
+  "categories": [
+   "C. منابع دارویی رسمی"
+  ],
+  "topics": [
+   "WHO ATC/DDD"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "WHO Drug Dictionary",
+  "url": "https://www.who-umc.org/whodrug/",
+  "categories": [
+   "C. منابع دارویی رسمی",
+   "G. فارماکوویژیلانس و ایمنی دارو"
+  ],
+  "topics": [
+   "WHO Drug Dictionary",
+   "WHO Drug Dictionary"
+  ],
+  "access": "manual",
+  "license": "verify entitlement before integration",
+  "status": "Requires License",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 301,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "AHA CPR & ECC",
+  "url": "https://cpr.heart.org/",
+  "categories": [
+   "F. منابع اورژانس و احیا"
+  ],
+  "topics": [
+   "AHA CPR & ECC"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "European Resuscitation Council",
+  "url": "https://www.erc.edu/",
+  "categories": [
+   "F. منابع اورژانس و احیا"
+  ],
+  "topics": [
+   "European Resuscitation Council"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "American College of Emergency Physicians",
+  "url": "https://www.acep.org/",
+  "categories": [
+   "F. منابع اورژانس و احیا"
+  ],
+  "topics": [
+   "American College of Emergency Physicians"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "ESC Acute Cardiovascular Care",
+  "url": "https://www.escardio.org/",
+  "categories": [
+   "F. منابع اورژانس و احیا"
+  ],
+  "topics": [
+   "ESC Acute Cardiovascular Care"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Resuscitation Journal",
+  "url": "https://www.resuscitationjournal.com/",
+  "categories": [
+   "F. منابع اورژانس و احیا"
+  ],
+  "topics": [
+   "Resuscitation Journal"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Annals of Emergency Medicine",
+  "url": "https://www.annemergmed.com/",
+  "categories": [
+   "F. منابع اورژانس و احیا"
+  ],
+  "topics": [
+   "Annals of Emergency Medicine"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Emergency Medicine Journal",
+  "url": "https://emj.bmj.com/",
+  "categories": [
+   "F. منابع اورژانس و احیا"
+  ],
+  "topics": [
+   "Emergency Medicine Journal"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 429",
+  "restriction": "Check publisher terms before reuse",
+  "http": 429,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Society of Critical Care Medicine",
+  "url": "https://www.sccm.org/",
+  "categories": [
+   "F. منابع اورژانس و احیا"
+  ],
+  "topics": [
+   "Society of Critical Care Medicine"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Surviving Sepsis Campaign",
+  "url": "https://www.sccm.org/SurvivingSepsisCampaign",
+  "categories": [
+   "F. منابع اورژانس و احیا"
+  ],
+  "topics": [
+   "Surviving Sepsis Campaign"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 301,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "WHO Uppsala Monitoring Centre",
+  "url": "https://who-umc.org/",
+  "categories": [
+   "G. فارماکوویژیلانس و ایمنی دارو"
+  ],
+  "topics": [
+   "WHO Uppsala Monitoring Centre"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "VigiBase",
+  "url": "https://idmpinfo.who-umc.org/vigibase-data-access/",
+  "categories": [
+   "G. فارماکوویژیلانس و ایمنی دارو"
+  ],
+  "topics": [
+   "VigiBase"
+  ],
+  "access": "manual",
+  "license": "verify entitlement before integration",
+  "status": "Requires License",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "VigiAccess",
+  "url": "https://www.vigiaccess.org/",
+  "categories": [
+   "G. فارماکوویژیلانس و ایمنی دارو"
+  ],
+  "topics": [
+   "VigiAccess"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 404",
+  "restriction": "Check publisher terms before reuse",
+  "http": 404,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "VigiAccess API",
+  "url": "https://idmpinfo.who-umc.org/vigibase-data-access/vigiaccess-api/",
+  "categories": [
+   "G. فارماکوویژیلانس و ایمنی دارو"
+  ],
+  "topics": [
+   "VigiAccess API"
+  ],
+  "access": "manual",
+  "license": "verify entitlement before integration",
+  "status": "Requires License",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "FDA FAERS",
+  "url": "https://open.fda.gov/data/faers/",
+  "categories": [
+   "G. فارماکوویژیلانس و ایمنی دارو"
+  ],
+  "topics": [
+   "FDA FAERS"
+  ],
+  "access": "API",
+  "license": "openFDA public data, verify applicable terms",
+  "status": "Metadata Only",
+  "api": "https://api.fda.gov/drug/event.json",
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "https://open.fda.gov/apis/authentication/ • https://open.fda.gov/terms/",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "FDA MedWatch",
+  "url": "https://www.fda.gov/safety/medwatch-fda-safety-information-and-adverse-event-reporting-program",
+  "categories": [
+   "G. فارماکوویژیلانس و ایمنی دارو"
+  ],
+  "topics": [
+   "FDA MedWatch"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "EMA Pharmacovigilance",
+  "url": "https://www.ema.europa.eu/en/human-regulatory-overview/pharmacovigilance-overview",
+  "categories": [
+   "G. فارماکوویژیلانس و ایمنی دارو"
+  ],
+  "topics": [
+   "EMA Pharmacovigilance"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 429",
+  "restriction": "Check publisher terms before reuse",
+  "http": 429,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "EudraVigilance",
+  "url": "https://www.ema.europa.eu/en/human-regulatory-overview/research-development/pharmacovigilance-research-development/eudravigilance",
+  "categories": [
+   "G. فارماکوویژیلانس و ایمنی دارو"
+  ],
+  "topics": [
+   "EudraVigilance"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 429",
+  "restriction": "Check publisher terms before reuse",
+  "http": 429,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "ADR Reports",
+  "url": "https://www.adrreports.eu/",
+  "categories": [
+   "G. فارماکوویژیلانس و ایمنی دارو"
+  ],
+  "topics": [
+   "ADR Reports"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "ISMP",
+  "url": "https://www.ismp.org/",
+  "categories": [
+   "G. فارماکوویژیلانس و ایمنی دارو"
+  ],
+  "topics": [
+   "ISMP"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 302,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "MedDRA",
+  "url": "https://www.meddra.org/",
+  "categories": [
+   "G. فارماکوویژیلانس و ایمنی دارو"
+  ],
+  "topics": [
+   "MedDRA"
+  ],
+  "access": "manual",
+  "license": "verify entitlement before integration",
+  "status": "Requires License",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "OpenVigil",
+  "url": "https://openvigil.sourceforge.net/",
+  "categories": [
+   "G. فارماکوویژیلانس و ایمنی دارو"
+  ],
+  "topics": [
+   "OpenVigil"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "WHO Pharmacovigilance",
+  "url": "https://www.who.int/teams/regulation-prequalification/regulation-and-safety/pharmacovigilance",
+  "categories": [
+   "G. فارماکوویژیلانس و ایمنی دارو"
+  ],
+  "topics": [
+   "WHO Pharmacovigilance"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "PubMed",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "PubMed"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": "https://www.ncbi.nlm.nih.gov/books/NBK25497/",
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "PubMed Central",
+  "url": "https://pmc.ncbi.nlm.nih.gov/",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "PubMed Central"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": "https://www.ncbi.nlm.nih.gov/pmc/tools/oa-service/",
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Cochrane Library",
+  "url": "https://www.cochranelibrary.com/",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "Cochrane Library"
+  ],
+  "access": "manual",
+  "license": "verify entitlement before integration",
+  "status": "Requires License",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 419",
+  "restriction": "Check publisher terms before reuse",
+  "http": 419,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "ClinicalTrials.gov",
+  "url": "https://clinicaltrials.gov/",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "ClinicalTrials.gov"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": "https://clinicaltrials.gov/data-api/api",
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "JACC",
+  "url": "https://www.jacc.org/",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "JACC"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "European Heart Journal",
+  "url": "https://academic.oup.com/eurheartj",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "European Heart Journal"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Circulation",
+  "url": "https://www.ahajournals.org/journal/circ",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "Circulation"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "NEJM",
+  "url": "https://www.nejm.org/",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "NEJM"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "JAMA Cardiology",
+  "url": "https://jamanetwork.com/journals/jamacardiology",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "JAMA Cardiology"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "BMJ",
+  "url": "https://www.bmj.com/",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "BMJ"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Annals of Internal Medicine",
+  "url": "https://www.acpjournals.org/journal/aim",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "Annals of Internal Medicine"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Lancet",
+  "url": "https://www.thelancet.com/",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "Lancet"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Heart",
+  "url": "https://heart.bmj.com/",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "Heart"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Pharmacotherapy",
+  "url": "https://accpjournals.onlinelibrary.wiley.com/journal/18759114",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "Pharmacotherapy"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "British Journal of Clinical Pharmacology",
+  "url": "https://bpspubs.onlinelibrary.wiley.com/journal/13652125",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "British Journal of Clinical Pharmacology"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Drug Safety",
+  "url": "https://link.springer.com/journal/40264",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "Drug Safety"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Temporarily Unavailable",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 503",
+  "restriction": "Check publisher terms before reuse",
+  "http": 503,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Pharmacoepidemiology and Drug Safety",
+  "url": "https://onlinelibrary.wiley.com/journal/10991557",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "Pharmacoepidemiology and Drug Safety"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Clinical Pharmacology & Therapeutics",
+  "url": "https://ascpt.onlinelibrary.wiley.com/journal/15326535",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "Clinical Pharmacology & Therapeutics"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "European Journal of Clinical Pharmacology",
+  "url": "https://link.springer.com/journal/228",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "European Journal of Clinical Pharmacology"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Temporarily Unavailable",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 503",
+  "restriction": "Check publisher terms before reuse",
+  "http": 503,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Therapeutic Advances in Drug Safety",
+  "url": "https://journals.sagepub.com/home/taw",
+  "categories": [
+   "H. منابع پژوهشی و مقالات"
+  ],
+  "topics": [
+   "Therapeutic Advances in Drug Safety"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "NCBI Bookshelf",
+  "url": "https://www.ncbi.nlm.nih.gov/books/",
+  "categories": [
+   "I. منابع آموزشی و مرجع پزشکی"
+  ],
+  "topics": [
+   "NCBI Bookshelf"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Merck Manual Professional",
+  "url": "https://www.merckmanuals.com/professional",
+  "categories": [
+   "I. منابع آموزشی و مرجع پزشکی"
+  ],
+  "topics": [
+   "Merck Manual Professional"
+  ],
+  "access": "manual",
+  "license": "verify entitlement before integration",
+  "status": "Requires License",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Merck Manual Consumer",
+  "url": "https://www.merckmanuals.com/home",
+  "categories": [
+   "I. منابع آموزشی و مرجع پزشکی"
+  ],
+  "topics": [
+   "Merck Manual Consumer"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "MedlinePlus",
+  "url": "https://medlineplus.gov/",
+  "categories": [
+   "I. منابع آموزشی و مرجع پزشکی"
+  ],
+  "topics": [
+   "MedlinePlus"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "CDC",
+  "url": "https://www.cdc.gov/",
+  "categories": [
+   "I. منابع آموزشی و مرجع پزشکی"
+  ],
+  "topics": [
+   "CDC"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 301,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "Mayo Clinic",
+  "url": "https://www.mayoclinic.org/",
+  "categories": [
+   "I. منابع آموزشی و مرجع پزشکی"
+  ],
+  "topics": [
+   "Mayo Clinic"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "MSD Manual",
+  "url": "https://www.msdmanuals.com/",
+  "categories": [
+   "I. منابع آموزشی و مرجع پزشکی"
+  ],
+  "topics": [
+   "MSD Manual"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "OpenStax Anatomy & Physiology",
+  "url": "https://openstax.org/subjects/science",
+  "categories": [
+   "I. منابع آموزشی و مرجع پزشکی"
+  ],
+  "topics": [
+   "OpenStax Anatomy & Physiology"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "NCBI Clinical Methods",
+  "url": "https://www.ncbi.nlm.nih.gov/books/NBK201/",
+  "categories": [
+   "I. منابع آموزشی و مرجع پزشکی"
+  ],
+  "topics": [
+   "NCBI Clinical Methods"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "ESC Educational Resources",
+  "url": "https://www.escardio.org/Education",
+  "categories": [
+   "I. منابع آموزشی و مرجع پزشکی"
+  ],
+  "topics": [
+   "ESC Educational Resources"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Metadata Only",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": null,
+  "restriction": "Check publisher terms before reuse",
+  "http": 200,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ },
+ {
+  "name": "AHA Professional Resources",
+  "url": "https://professional.heart.org/",
+  "categories": [
+   "I. منابع آموزشی و مرجع پزشکی"
+  ],
+  "topics": [
+   "AHA Professional Resources"
+  ],
+  "access": "manual",
+  "license": "unverified",
+  "status": "Requires Manual Access",
+  "api": null,
+  "published": null,
+  "updated": null,
+  "received": null,
+  "error": "HEAD 403",
+  "restriction": "Check publisher terms before reuse",
+  "http": 403,
+  "checked": "2026-12-27T18:19:27.527548+00:00"
+ }
+]

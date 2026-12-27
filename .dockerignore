@@ -29,3 +29,7 @@
 !clinical.py
 !clinical_search.py
 !source_manager.py
+!evidence_store.py
+!registry10.json
+!fda10.json.gz
+!papers10.json

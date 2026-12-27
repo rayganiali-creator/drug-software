@@ -3,7 +3,7 @@
 import os, sqlite3, time, threading
 import mimetypes
 from pathlib import Path
-import server, knowledge
+import server, knowledge, evidence_store
 from heart_faq import install
 
 
@@ -35,6 +35,7 @@ def setup():
     if not Path(knowledge.path()).is_file():
         install()
     server.init()
+    evidence_store.setup()
     purge()
 
 
@@ -43,6 +44,8 @@ def worker():
         time.sleep(3600)
         try:
             purge()
+            if os.getenv("MED_AUTO_SYNC","1")=="1":
+                evidence_store.schedule()
         except sqlite3.Error:
             print("Retention cleanup failed", flush=True)
 
@@ -56,7 +59,7 @@ def application(env, start):
     path = env.get("PATH_INFO", "")
     if env.get("REQUEST_METHOD") == "GET" and path == "/version":
         start("200 OK", [("Content-Type", "application/json"), ("Cache-Control", "no-store")])
-        return [b'{"release":"care-clinical-v9.2"}']
+        return [b'{"release":"care-evidence-v10"}']
     if env.get("REQUEST_METHOD") in ("GET", "HEAD") and not path.startswith("/v1/"):
         root = Path(__file__).with_name("web").resolve()
         target = (root / (path.lstrip("/") or "index.html")).resolve()

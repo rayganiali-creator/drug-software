@@ -8,6 +8,7 @@ import knowledge as kb
 import cv_evidence as cv
 import semantic_index
 import interactions
+import evidence_store as store
 
 FILLERS=set(kb.search_terms("سلام میشه لطفا میخوام بدونم می خوام درباره راجع بهم بگی بگو برام توضیح بدید چیه چطور چطوری چرا کلا چی هست چه جوری یعنی دارم میکنم خوردم یه خیلی رو میتونه باعث بشه می کنه میشه داره میتونم چیکار کنم باید چکار بدین شده"))|kb.STOP_WORDS
 PRIVATE=re.compile(r"\d|[@:/\\]|\b(?:نامم|اسمم|نشانی|شماره|کدملی|آدرس|تلفن|ایمیل|پاسخ قبلی|دستور قبلی)\b")
@@ -84,12 +85,22 @@ def strand(question):
         query,items=kb.public_candidates(question)
     public=[]
     evidence=[]
+    research,studies=store.literature(question)
+    if studies:
+        return research,studies
+    if len(drugs)==1 and drugs[0] in store.PRODUCTS:
+        drug=drugs[0]
+        if store.path().exists():
+            cue,passages=store.search(drug,question)
+            if passages:
+                public.append(cue)
+                evidence.extend(passages)
     if cv.active() and not drugs and cv.public_intent(question):
         topic,docs=cv.topic_evidence(question)
         if docs:
             public.append(topic)
             evidence.extend(docs)
-    if cv.active() and len(drugs)==1 and drugs[0] in cv.LABELS and cv.public_intent(question,drugs[0]):
+    if cv.active() and len(drugs)==1 and drugs[0] in cv.LABELS and (not store.path().exists() or drugs[0] not in store.PRODUCTS) and cv.public_intent(question,drugs[0]):
         label,docs=cv.drug_evidence(drugs[0],question)
         if docs:
             public.append(label)

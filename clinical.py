@@ -37,10 +37,17 @@ def assess(q, prior=None, saved=()):
     t=norm(q)
     has=lambda pattern:re.search(pattern,t)
     names=ddi.mentioned(q)
+    oxygen=has(r"(?:اشباع اکسیژن|اکسیژن خونم|اکسیژنم|spo2)(?: شده| روی| الان)? (\d{2,3})\b")
+    if oxygen and 0<int(oxygen[1])<=92:
+        return reply("hypoxia",1,"اشباع اکسیژن پایین",DANGER,["https://www.england.nhs.uk/coronavirus/wp-content/uploads/sites/52/2020/06/C0445-remote-monitoring-in-primary-care-jan-2021-v1.1.pdf"])
+    if has('درد ناگهانی شدید پشت|درد پارگی در سینه|درد ناگهانی و شدید پشت|درد پاره کننده'):
+        return reply("aorta",1,"درد ناگهانی شدید",DANGER,['aorta'])
+    if has('کف صورتی|خلط کف الود|لبم کبود|کبود شدن لب|نفس نمی کشم|تنگی نفس همراه درد'):
+        return reply("respiratory",1,"مشکل تنفسی",DANGER,['ahf','pe'])
     for key,pattern in RED:
         if has(pattern):
             return reply(key,1,'علامت خطر احتمالی',DANGER,[key],avoid='دوز اضافه نخورید.')
-    dizzy=has('سرگیجه|گیج می|گیج میره|گیج میره|گیج می رود|گیج میره|سیاهی چشم|ضعف شدید|حس غش|نزدیک غش')
+    dizzy=has('سرگیجه|گیج می|سیاهی چشم|ضعف شدید|حس غش|نزدیک غش')
     swollen=has(r'\bورم|متورم|ادم پا')
     pulse=has(r'(?:نبض|ضربان)(?: قلب)?(?:م|ش| من)?(?: الان| شده| روی| حدود| بعد از [^ ]+| به| رسیده به)* (\d{2,3})\b')
     rate=int(pulse[1]) if pulse else None
@@ -74,6 +81,10 @@ def assess(q, prior=None, saved=()):
         result['_state']['strength']=strength
         result['_state']['twice']=bool(has('صبح و شب'))
         return result
+    if rate is None and has('ضربانم|ضربان قلبم|نبضم') and has('پایین|کند|کم شده|خیلی سریع|خیلی بالا'):
+        if dizzy or has('غش|تنگی نفس|درد سینه'):
+            return out('unstable',1,'تغییر ضربان همراه علائم',DANGER,['pulse'])
+        return out('pulse',2,'تغییر ضربان','در حالت استراحت نبض و فشار را بررسی کنید. اگر سرگیجه، غش، درد سینه یا تنگی نفس دارید فوراً اورژانس را خبر کنید.',['pulse'],'نبض در دقیقه، نام و مقدار دارو و زمان آخرین مصرف چه بوده؟',AVOID,'برای ارزیابی فوری با مرکز درمانی تماس بگیرید.')
     if rate is not None and (rate<50 or rate>120):
         return out('pulse',2,'ضربان غیرمعمول','اگر ضربان در استراحت است همین حالا ارزیابی پزشکی بگیرید. با سرگیجه، غش، درد سینه یا تنگی نفس فوراً با ۱۱۵ تماس بگیرید.',['pulse'],('در استراحت اندازه گرفتید؟ نوع فرآورده و زمان آخرین مصرف '+cv.LABELS[names[0]]['fa']+' چه بوده؟' if len(names)==1 and names[0] in cv.LABELS else 'در استراحت اندازه گرفتید؟ دارو، نوع فرآورده، مقدار و زمان مصرف چه بوده؟'),AVOID)
     if has('فراموش|یادم رفت|جا انداختم|نخوردم|یادم رفته|دوز جا مانده') or (prior and prior.get('intent')=='missed' and has('میلی گرم|نوبت بعد|دوز بعد')):
@@ -83,6 +94,8 @@ def assess(q, prior=None, saved=()):
         if drug=='losartan' and has('قرص') and not has('پلاس|ترکیبی|همراه|هیدروکلر') and has(r'\d+ میلی گرم') and has('نوبت بعد|دوز بعد'):
             detail='راهنمای قرص ساده لوزارتان می‌گوید نوبت بعدی را طبق برنامه معمول مصرف کنید. اگر فرآورده ترکیبی یا دستور متفاوت دارید با داروساز بررسی کنید.'
         return out('missed',3,'نوبت جاافتاده',detail,refs,('' if drug else 'نام دقیق دارو چیست؟ ')+('' if has('میلی گرم') else 'قدرت و شکل دارو چیست؟ ')+('' if has('نوبت بعد|دوز بعد') else 'زمان معمول و نوبت بعدی چه ساعتی است؟'),'خودسرانه دوز جبرانی یا دوبرابر مصرف نکنید.')
+    if len(names)==1 and has('تداخل') and has('داروهای قلب|داروهای فشار'):
+        return out('clarify_pair',None,'داروی همراه نامشخص','برای بررسی تداخل به نام دقیق داروی همراه نیاز است.',[], 'نام و مقدار هر داروی قلب یا فشار چیست؟')
     if has('ضد التهاب|ضدالتهاب|nsaid') and has('فشار') and has('چرا|چطور|چگونه'):
         return out('education',5,'پرسش آموزشی','بعضی مسکن‌های ضدالتهاب می‌توانند دفع نمک و آب از کلیه را کم کنند و اثر بعضی داروهای فشار را کاهش دهند. فشار در همه افراد یکسان تغییر نمی‌کند.',['https://www.nhs.uk/medicines/nsaids/',cv.source('ibuprofen'),cv.source('losartan')])
     bp=has(r'(?:فشار(?: خون)?(?:م|ش)?(?: الان| شده| حدود| روی| امروز)* |^)(\d{2,3})(?: روی | بر | به | )(\d{1,3})\b')
@@ -143,3 +156,17 @@ def present(r):
                 evidence_type='product_label' if label else 'reference'))
     r['citations']=citations
     return r
+
+def localize(result,country):
+    numbers={'IR':'۱۱۵','US':'۹۱۱','CA':'۹۱۱','GB':'۹۹۹','DE':'۱۱۲','FR':'۱۱۲','AU':'۰۰۰'}
+    number=numbers.get(country.upper()) if isinstance(country,str) else None
+    for key in ('answer','response_text','immediate_actions','avoid_actions','follow_up','referral_recommendation'):
+        def replace(s):
+            s=s.replace(' (ایران ۱۱۵)','').replace(' در ایران شماره اورژانس ۱۱۵ است.','')
+            s=s.replace(' (در ایران ۱۱۵)','').replace('۱۱۵','اورژانس محل')
+            if number and 'اورژانس' in s:
+                s=re.sub(r'اورژانس(?: محل)?','اورژانس ('+number+')',s,count=1)
+            return s
+        if key in result:
+            val=result[key]
+            result[key]=[replace(x) for x in val] if isinstance(val,list) else replace(val)

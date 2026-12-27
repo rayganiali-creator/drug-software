@@ -2,9 +2,12 @@
 import itertools
 import re
 import cv_evidence as cv
+import evidence_store as store
 import unicodedata
 
 ALIASES = {
+    "fluoxetine":["فلوکستین","فلوکستین هیدروکلراید","پروزاک","prozac"],
+    "paroxetine":["پاروکستین","پاکسیل","paxil"],
     "warfarin": ["وارفارین", "coumadin"],
     "aspirin": ["آسپرین", "اسپرین", "acetylsalicylic acid"],
     "ibuprofen": ["ایبوپروفن", "ژلوفن"],
@@ -22,6 +25,12 @@ def normalize(value):
 
 for name, data in cv.LABELS.items():
     ALIASES.setdefault(name, []).extend([data["fa"], *cv.EXTRA.get(name, [])])
+for name, data in store.PRODUCTS.items():
+    names=ALIASES.setdefault(name,[])
+    names.append(data["fa"])
+    for brand in data["fields"].get("brand_name",[]):
+        if len(brand)>3 and brand.isalpha() and brand.lower() not in ALIASES:
+            names.append(brand)
 INDEX = {normalize(label): drug for drug, names in ALIASES.items() for label in [drug, *names]}
 
 
@@ -37,6 +46,17 @@ def ingredient(value):
 def starter_rules():
     if cv.active():
         yield from cv.rules()
+        for antidepressant in ('fluoxetine','paroxetine'):
+            yield dict(drugs=['metoprolol',antidepressant],level='review',
+                       mechanism='مهار CYP2D6 می‌تواند غلظت متوپرولول را افزایش دهد.',
+                       outcome='کندی ضربان یا افت فشار ممکن است رخ دهد.',
+                       management='نبض و فشار را بررسی کنید و برای بازبینی درمان با پزشک تماس بگیرید. اگر ضربان کند همراه غش یا سرگیجه شدید است فوراً اورژانس را خبر کنید.',
+                       source=cv.source('metoprolol'),published=cv.LABELS['metoprolol']['published'])
+            yield dict(drugs=['warfarin',antidepressant],level='review',
+                       mechanism='اثر داروی سروتونرژیک بر پلاکت‌ها همراه با مهار انعقاد.',
+                       outcome='افزایش احتمال خونریزی.',
+                       management='پزشک باید خطر خونریزی و برنامه پایش INR را بررسی کند. خونریزی شدید نیاز به اقدام اورژانسی دارد.',
+                       source=cv.source('warfarin'),published=cv.LABELS['warfarin']['published'])
     for drug in ("aspirin", "ibuprofen", "naproxen", "diclofenac"):
         aspirin = drug == "aspirin"
         yield dict(drugs=["warfarin", drug], level="danger",

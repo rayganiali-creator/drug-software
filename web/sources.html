@@ -8,6 +8,9 @@ button{background:#056862;color:white;cursor:pointer}textarea{width:96%}summary{
 <form id="login"><input required name="phone" placeholder="شماره مدیر" autocomplete="username"><input required name="code" type="password" placeholder="رمز عبور" autocomplete="current-password"><button>ورود مدیر</button></form>
 <output id="msg" role="status"></output>
 <main hidden id="desk"><button id="exit">خروج</button><p id="stats"></p>
+<section><h3>نمایهٔ شواهد</h3><div id="registryTools"></div><div id="totals"></div>
+<details><summary>فهرست و وضعیت دسترسی</summary><input id="sourceFilter" placeholder="منبع، دسته یا وضعیت"><div id="entries"></div></details>
+<details><summary>بررسی سند و مدیریت نسخه‌ها</summary><p>غیرفعال‌سازی فقط در نمایهٔ جدید اعمال می‌شود. هشدارهای ایمنی مستقل و بانک قبلی جداگانه مدیریت می‌شوند.</p><div id="docTools"><input id="product" placeholder="نام دارو، عنوان یا pending"></div><div id="records"></div></details></section>
 <details><summary>ثبت متن علمی بازبینی‌شده</summary>
 <form id="add"><p>فقط متن مجاز و عمومی وارد کنید. تأیید شما متن را مستقیماً در جست‌وجو فعال می‌کند. اطلاعات بیمار وارد نکنید.</p>
 <input required name="title" placeholder="عنوان سند"><input required name="section" placeholder="عنوان بخش"><input required name="version" placeholder="نسخه"><input required name="url" dir="ltr" type="url" placeholder="https://"><input required name="license" placeholder="مجوز استفاده">
@@ -33,8 +36,8 @@ async function list(){
  if(x.managed){const b=document.createElement('button');b.textContent='خروج از جست‌وجو';b.onclick=()=>run(async()=>{if(confirm('این بخش از بانک فعال حذف شود؟')){await api({action:'retire',url:x.url,section:x.section,version:x.version});await list()}});a.append(b)}
  el('cards').append(a)}
 }
-el('login').onsubmit=e=>{e.preventDefault();run(async()=>{const r=await api({...Object.fromEntries(new FormData(el('login'))),role:'admin'},'login');token=r.token;el('login').reset();el('login').hidden=true;el('desk').hidden=false;await list()})};
+el('login').onsubmit=e=>{e.preventDefault();run(async()=>{const r=await api({...Object.fromEntries(new FormData(el('login'))),role:'admin'},'login');token=r.token;el('login').reset();el('login').hidden=true;el('desk').hidden=false;await list();await overview()})};
 el('add').onsubmit=e=>{e.preventDefault();run(async()=>{await api({...Object.fromEntries(new FormData(el('add'))),action:'add',reviewed:true});el('add').reset();el('query').value='';await list()})};
 el('find').onsubmit=e=>{e.preventDefault();run(list)};
 el('exit').onclick=()=>run(async()=>{await api({},'logout');location.reload()});
-</script></html>
+</script><script src="/evidence.js"></script></html>
