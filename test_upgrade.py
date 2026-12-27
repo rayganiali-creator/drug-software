@@ -128,6 +128,61 @@ class Upgrade(unittest.TestCase):
             db.execute("UPDATE private_events SET created=0")
         self.assertEqual(self.call("patient","my_events")["items"],[])
 
+    def test_patient_peer_prohibition(self):
+        phone = "09000000009"
+        code = server.manage("add",phone,"patient","Other Patient")
+        self.accounts["other"] = self.call(None,"login",{"phone":phone,"code":code})
+        peer = self.uid("other")
+        self.assertEqual(self.call("patient","search",{"role":"patient","q":phone})["people"],[])
+        self.call("patient","request",{"peer":peer},403)
+        with server.transaction() as db:
+            db.execute("INSERT INTO grants VALUES(?,?)",(self.uid("patient"),peer))
+        self.call("patient","send",{"peer":peer,"text":"blocked","nonce":"1"},403)
+        self.call("other","history",{"peer":self.uid("patient")},403)
+        self.assertEqual(self.call("physician","search",{"role":"patient","q":"Other"})["people"],[])
+        self.assertEqual(self.call("physician","search",{"role":"patient","q":"Other Patient"})["people"][0]["id"],peer)
+
+    def test_two_stage_both_directions(self):
+        patient = self.uid("patient")
+        self.call("patient","consent",{"allow":True})
+        self.call("patient","sync",{"profile":{"name":"P","status":"notes","history":"log",
+            "medications":[{"drug":"A","details":'{"doseAmount":"1","secret":"hide"}'}],
+            "clinical":{"Conditions":[],"Symptoms":[],"Allergies":[]}}})
+        for actor in server.PUBLIC_ROLES:
+            peer = self.uid(actor)
+            self.call(actor,"request",{"peer":patient})
+            self.call(actor,"send",{"peer":patient,"text":"test","nonce":"hello"},403)
+            self.call("patient","respond",{"peer":peer,"accept":False})
+            self.assertFalse(any(r["peer"]==peer for r in self.call("patient","reviews")["items"]))
+            self.call(actor,"request",{"peer":patient})
+            self.call("patient","respond",{"peer":peer,"accept":True})
+            self.call(actor,"send",{"peer":patient,"text":"test","nonce":"hello"})
+            self.call(actor,"care",{"patient":patient},403)
+            self.call(actor,"review_reply",{"peer":patient,"fields":["clinical"]},403)
+            self.call("patient","review_reply",{"peer":peer,"fields":["age"],"age":999},400)
+            self.call("patient","review_reply",{"peer":peer,"fields":["clinical","medications","age","sex","history"],"age":33,"sex":"female"})
+            view=self.call(actor,"care",{"patient":patient})["profile"]
+            self.assertNotIn("status",view)
+            self.assertEqual(view["age"],33)
+            self.assertEqual(view["sex"],"female")
+            self.assertEqual(view["history"],"log")
+            self.assertIn("clinical",view)
+            self.assertNotIn("secret",view["medications"][0]["details"])
+            self.call("patient","review_reply",{"peer":peer,"fields":[],"revoke":True})
+            self.call(actor,"care",{"patient":patient},403)
+            self.call("patient","history",{"peer":peer})
+
+    def test_patient_initiates_then_refuses_chart(self):
+        p=self.uid("patient")
+        for role in server.PUBLIC_ROLES:
+            peer=self.uid(role)
+            self.call("patient","request",{"peer":peer})
+            self.call(role,"respond",{"peer":p,"accept":True})
+            self.assertTrue(any(x["peer"]==peer and x["status"]=="pending" for x in self.call("patient","reviews")["items"]))
+            self.call("patient","review_reply",{"peer":peer,"fields":[]})
+            self.call(role,"care",{"patient":p},403)
+            self.call("patient","send",{"peer":peer,"text":"ok","nonce":role})
+
     def test_interactions(self):
         reply = self.call("patient", "ask", {"question": "آیا وارفارین و آسپرین تداخل دارند؟"})
         self.assertIn("خونریزی", reply["answer"])

@@ -219,6 +219,10 @@ class _CarePageState extends State<CarePage> {
                           child: Text(
                             [
                               if (p['name'] != null) p['name'],
+                              if (p['age'] != null)
+                                "${t('سن', 'Age')} · ${p['age']}",
+                              if (p['sex'] != null)
+                                "${t('جنسیت', 'Sex')} · ${{'female': t('زن', 'Female'), 'male': t('مرد', 'Male'), 'other': t('سایر', 'Other')}[p['sex']]}",
                               for (final entry in {
                                 'Conditions': t('بیماری‌ها', 'Conditions'),
                                 'Allergies': t('حساسیت‌ها', 'Allergies'),

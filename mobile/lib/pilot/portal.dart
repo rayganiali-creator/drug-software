@@ -12,6 +12,8 @@ import 'package:flutter/material.dart';
 import '../features/auth/local_care_directory.dart';
 import 'session.dart';
 
+part 'directory.dart';
+
 String _t(BuildContext c, String fa, String en) =>
     Directionality.of(c) == TextDirection.rtl ? fa : en;
 String _error(BuildContext c, Object e) => switch (e is PilotError
@@ -113,107 +115,7 @@ class PilotPortal extends StatelessWidget {
               ? _Thread(session, null)
               : support
               ? _People(session, 'admin')
-              : ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    Text(
-                      _t(c, 'گفت‌وگوها', 'Conversations'),
-                      style: Theme.of(c).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 12),
-                    ListTile(
-                      leading: const Icon(Icons.chat_outlined),
-                      title: Text(
-                        _t(c, 'تاریخچهٔ گفت‌وگوها', 'Conversation history'),
-                      ),
-                      onTap: () => Navigator.push(
-                        c,
-                        MaterialPageRoute(
-                          builder: (_) => _RelationshipCenter(session, 'inbox'),
-                        ),
-                      ),
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.person_add_outlined),
-                      title: Text(
-                        _t(c, 'درخواست‌های ارتباط', 'Contact requests'),
-                      ),
-                      onTap: () => Navigator.push(
-                        c,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              _RelationshipCenter(session, 'requests'),
-                        ),
-                      ),
-                    ),
-                    if (role != 'admin')
-                      ListTile(
-                        leading: const Icon(Icons.lock_outline),
-                        title: Text(
-                          _t(c, 'مجوزهای پزشکی', 'Medical permissions'),
-                        ),
-                        onTap: () => Navigator.push(
-                          c,
-                          MaterialPageRoute(
-                            builder: (_) => _RelationshipCenter(
-                              session,
-                              'medical_permissions',
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (role == 'patient')
-                      ListTile(
-                        leading: const Icon(Icons.receipt_long_outlined),
-                        title: Text(_t(c, 'سابقهٔ دسترسی', 'Access history')),
-                        onTap: () => Navigator.push(
-                          c,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                _RelationshipCenter(session, 'audit'),
-                          ),
-                        ),
-                      ),
-                    ListTile(
-                      leading: const Icon(Icons.block_outlined),
-                      title: Text(
-                        _t(c, 'مخاطبان مسدودشده', 'Blocked contacts'),
-                      ),
-                      onTap: () => Navigator.push(
-                        c,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              _RelationshipCenter(session, 'blocks'),
-                        ),
-                      ),
-                    ),
-                    for (final g in _groups.entries)
-                      if (g.key != 'admin' || role != 'admin')
-                        Card(
-                          child: ListTile(
-                            leading: Icon(g.value.icon),
-                            title: Text(g.value.label(en)),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => Navigator.push(
-                              c,
-                              MaterialPageRoute(
-                                builder: (ctx) => ListenableBuilder(
-                                  listenable: session,
-                                  builder: (ctx, _) => Scaffold(
-                                    appBar: AppBar(
-                                      title: Text(g.value.label(en)),
-                                    ),
-                                    body: session.user == me
-                                        ? _People(session, g.key)
-                                        : const SizedBox.shrink(),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                  ],
-                ),
+              : _Directory(session, key: ObjectKey(me)),
         ),
       );
     },
@@ -575,6 +477,7 @@ class _People extends StatefulWidget {
 }
 
 class _PeopleState extends State<_People> {
+  Timer? debounce;
   final query = TextEditingController();
   List people = [];
   int generation = 0;
@@ -588,6 +491,7 @@ class _PeopleState extends State<_People> {
 
   @override
   void dispose() {
+    debounce?.cancel();
     query.dispose();
     super.dispose();
   }
@@ -653,15 +557,29 @@ class _PeopleState extends State<_People> {
     children: [
       TextField(
         controller: query,
+        onChanged: (_) {
+          debounce?.cancel();
+          debounce = Timer(const Duration(milliseconds: 450), search);
+        },
         textInputAction: TextInputAction.search,
         onSubmitted: (_) => search(),
         maxLength: 64,
         decoration: InputDecoration(
-          hintText: _t(
-            context,
-            'نام، تخصص یا شمارهٔ کامل همراه',
-            'Name, specialty or full phone number',
+          prefixIcon: Icon(
+            _groups[widget.role]!.icon,
+            color: _groups[widget.role]!.tint,
           ),
+          hintText: widget.role == 'patient'
+              ? _t(
+                  context,
+                  'نام کامل یا شمارهٔ کامل بیمار',
+                  'Full patient name or phone',
+                )
+              : _t(
+                  context,
+                  'نام، تخصص یا شمارهٔ کامل همراه',
+                  'Name, specialty or full phone number',
+                ),
           counterText: '',
           suffixIcon: IconButton(
             onPressed: search,
@@ -686,7 +604,10 @@ class _PeopleState extends State<_People> {
       for (final p in people)
         Card(
           child: ListTile(
-            leading: Icon(_groups[widget.role]!.icon),
+            leading: _badge(
+              _groups[widget.role]!.icon,
+              _groups[widget.role]!.tint,
+            ),
             title: Text(p['name']),
             subtitle: Text(
               (p['specialty'] as String?)?.isNotEmpty == true
@@ -733,7 +654,20 @@ class _PeopleState extends State<_People> {
                     ),
                   );
                   if (confirmed != true || !mounted) return;
-                  await widget.session.call('request', {'peer': person['id']});
+                  final response = await widget.session.call('request', {
+                    'peer': person['id'],
+                  });
+                  if (response['status'] == 'incoming' && mounted) {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            _RelationshipCenter(widget.session, 'requests'),
+                      ),
+                    );
+                    if (mounted) await search();
+                    return;
+                  }
                   if (mounted)
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
@@ -883,7 +817,8 @@ Future<bool> _threadAction(
 }
 
 class _RelationshipCenter extends StatefulWidget {
-  const _RelationshipCenter(this.session, this.route);
+  const _RelationshipCenter(this.session, this.route, {this.reviewOwner});
+  final _DirectoryState? reviewOwner;
   final PilotSession session;
   final String route;
   @override
@@ -897,13 +832,17 @@ class _RelationshipCenterState extends State<_RelationshipCenter> {
   Future<void> act(String route, JsonMap args) async {
     if (busy) return;
     setState(() => busy = true);
-    await _threadAction(
+    final saved = await _threadAction(
       context,
       widget.session,
       route,
       args,
       _t(context, 'تغییر ثبت شد.', 'Change saved.'),
     );
+    if (mounted && saved && route == 'respond' && args['accept'] == true) {
+      Navigator.pop(context);
+      return;
+    }
     if (mounted) {
       setState(() {
         busy = false;
@@ -945,6 +884,29 @@ class _RelationshipCenterState extends State<_RelationshipCenter> {
         final result = snap.data ?? {};
         final patient = widget.session.user?['role'] == 'patient';
         final tiles = <Widget>[
+          if (widget.reviewOwner case final _DirectoryState directory)
+            if (directory.mounted &&
+                directory.reviews.any(
+                  (r) => ['pending', 'granted'].contains(r['status']),
+                ))
+              ListTile(
+                leading: _badge(Icons.verified_user_rounded, Colors.teal),
+                title: Text(
+                  _t(
+                    context,
+                    'مجوزهای بررسی پرونده',
+                    'Record review permissions',
+                  ),
+                ),
+                subtitle: Text(
+                  _t(
+                    context,
+                    'مشاهده و مدیریت در گفت‌وگوها',
+                    'View and manage in conversations',
+                  ),
+                ),
+                onTap: () => Navigator.pop(context),
+              ),
           for (final p in (result['people'] as List? ?? const []))
             ListTile(
               title: Row(
@@ -983,9 +945,14 @@ class _RelationshipCenterState extends State<_RelationshipCenter> {
             ),
           for (final r in (result['incoming'] as List? ?? const []))
             ListTile(
+              leading: _badge(Icons.waving_hand_rounded, Colors.teal),
               title: Text(r['name'] as String),
               subtitle: Text(
-                _t(context, 'درخواست دریافتی', 'Incoming request'),
+                _t(
+                  context,
+                  'می‌خواهد با شما گفت‌وگو کند. اجازه می‌دهید؟',
+                  'Wants to chat. Allow?',
+                ),
               ),
               trailing: Wrap(
                 children: [
@@ -1102,7 +1069,16 @@ class _RelationshipCenterState extends State<_RelationshipCenter> {
         ];
         return tiles.isEmpty
             ? Center(
-                child: Text(_t(context, 'موردی ثبت نشده', 'Nothing here yet')),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _badge(Icons.inbox_rounded, Colors.teal),
+                    const SizedBox(height: 12),
+                    Text(
+                      _t(context, 'فعلاً موردی اینجا نیست', 'Nothing here yet'),
+                    ),
+                  ],
+                ),
               )
             : ListView(padding: const EdgeInsets.all(12), children: tiles);
       },

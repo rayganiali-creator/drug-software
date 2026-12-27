@@ -207,6 +207,11 @@ def manage(action, phone, role=None, name=None, peer=None):
             )
             db.execute(sql, (uid, other["id"]))
             if action == "revoke":
+                pair = (uid, other["id"])
+                db.execute("UPDATE chart_reviews SET status='revoked',fields='[]',age=NULL,sex=NULL WHERE patient=? AND peer=?",pair)
+                db.execute("UPDATE clinical_permissions SET status='revoked',updated=? WHERE patient=? AND peer=?",(now(),*pair))
+                db.execute("UPDATE chat_requests SET status='rejected',responded=? WHERE (sender=? AND recipient=?) OR (recipient=? AND sender=?)",(now(),*pair,*pair))
+                permissions_api.audit(db,uid,uid,"contact.revoked",other["id"],now())
                 db.execute(
                     "DELETE FROM shares WHERE patient=? AND peer=?", (uid, other["id"])
                 )
@@ -224,6 +229,7 @@ def manage(action, phone, role=None, name=None, peer=None):
         if action == "disable":
             db.execute("DELETE FROM profiles WHERE uid=?", (uid,))
             db.execute("DELETE FROM shares WHERE peer=?", (uid,))
+            db.execute("UPDATE chart_reviews SET status='revoked',fields='[]',age=NULL,sex=NULL WHERE patient=? OR peer=?", (uid,uid))
             db.execute("DELETE FROM grants WHERE patient=? OR peer=?", (uid, uid))
             db.execute("UPDATE clinical_permissions SET status='revoked',updated=? WHERE patient=? OR peer=?", (now(), uid, uid))
         permissions_api.audit(db, uid, uid, f"account.{action}", "", now())
@@ -269,6 +275,8 @@ PUBLIC_ROLES = ("physician", "pharmacist", "industry")
 
 def connected(db, a, b):
     if a["id"] == b["id"] or not b["enabled"] or permissions_api.blocked(db, a["id"], b["id"]):
+        return False
+    if a["role"] == b["role"] == "patient":
         return False
     if a["role"] == "admin" or b["role"] == "admin":
         return True
@@ -395,6 +403,7 @@ def care(db, me, route, d, session):
             raise Error(403)
         if d["allow"]:
             raise Error(403)
+        db.execute("UPDATE chart_reviews SET status='revoked',fields='[]',age=NULL,sex=NULL WHERE patient=? AND peer=?", (uid,peer))
         db.execute("DELETE FROM shares WHERE patient=? AND peer=?", (uid, peer))
         db.execute(
             "UPDATE clinical_permissions SET status='revoked',updated=? WHERE patient=? AND peer=?",
@@ -404,8 +413,9 @@ def care(db, me, route, d, session):
         return {}
     rows = db.execute(
         """SELECT p.*,u.name FROM profiles p JOIN users u ON u.id=p.uid WHERE u.enabled
-           AND (p.uid=? OR EXISTS(SELECT 1 FROM clinical_permissions g WHERE g.patient=p.uid AND g.peer=? AND g.status='granted'))""",
-        (uid, uid),
+           AND (p.uid=? OR EXISTS(SELECT 1 FROM clinical_permissions g WHERE g.patient=p.uid AND g.peer=? AND g.status='granted')
+             OR EXISTS(SELECT 1 FROM chart_reviews v WHERE v.patient=p.uid AND v.peer=? AND v.status='granted'))""",
+        (uid, uid, uid),
     ).fetchall()
     rules = knowledge.lookup() + list(interactions.starter_rules())
     if os.getenv("DEMO_ALERTS") == "1":
@@ -445,7 +455,11 @@ def care(db, me, route, d, session):
             if patient:
                 return dict(record, profile=p)
             permissions_api.audit(db, uid, row["uid"], "medical.read", ",".join(sorted(granted)), now())
-            return dict(record, profile=permissions_api.filtered_profile(p, granted), scopes=sorted(granted))
+            filtered = permissions_api.filtered_profile(p, granted)
+            extra = db.execute("SELECT age,sex FROM chart_reviews WHERE patient=? AND peer=? AND status='granted'",(row["uid"],uid)).fetchone()
+            if extra:
+                filtered.update({k:extra[k] for k in ("age","sex") if k in granted})
+            return dict(record, profile=filtered, scopes=sorted(granted))
         result["records"].append(record)
         if not patient:
             permissions_api.audit(db, uid, row["uid"], "medical.list", "", now())
@@ -983,6 +997,8 @@ def dispatch(route, data, auth, ip):
             role = data.get("role")
             if role not in ROLES:
                 raise Error(400)
+            if me["role"] == role == "patient":
+                return {"people":[]}
             query = normalize(clean(data.get("q"), 64)) if data.get("q") else ""
             users = db.execute(
                 "SELECT * FROM users WHERE enabled AND role=? ORDER BY name,id", (role,)
@@ -994,7 +1010,8 @@ def dispatch(route, data, auth, ip):
                     if u["id"] != uid and not permissions_api.blocked(db, uid, u["id"]) and (
                         role in PUBLIC_ROLES
                         or connected(db, me, u)
-                        or (role == "patient" and query and number(query) == u["phone"])
+                        or (role == "patient" and query and (number(query) == u["phone"]
+                            or (me["role"] in PUBLIC_ROLES and len(query)>=3 and normalize(u["name"])==query)))
                     )
                     and (
                         not query
@@ -1026,8 +1043,10 @@ def dispatch(route, data, auth, ip):
             if "want_profile" in data and type(data.get("want_profile")) is not bool:
                 raise Error(400)
             want = data.get("want_profile") is True
-            if want or permissions_api.blocked(db, uid, peer):
+            if me["role"] == other["role"] == "patient" or want or permissions_api.blocked(db, uid, peer):
                 raise Error(403)
+            if db.execute("SELECT 1 FROM chat_requests WHERE sender=? AND recipient=? AND status='pending'",(peer,uid)).fetchone():
+                return {"status":"incoming"}
             if connected(db, me, other) and not want:
                 return {"status": "connected"}
             db.execute(
@@ -1048,6 +1067,7 @@ def dispatch(route, data, auth, ip):
                         want_profile=False, created=r["created"], status=r["status"],
                     )
                     for r in db.execute(query, (uid,))
+                    if not (me["role"]==r["role"]=="patient") and not permissions_api.blocked(db,uid,r["peer"])
                 ]
             return {
                 "incoming": requests(
@@ -1072,7 +1092,7 @@ def dispatch(route, data, auth, ip):
             other = db.execute("SELECT * FROM users WHERE id=?", (peer,)).fetchone()
             if not row or not other or not other["enabled"]:
                 raise Error(404)
-            if permissions_api.blocked(db, uid, peer):
+            if me["role"] == other["role"] == "patient" or permissions_api.blocked(db, uid, peer):
                 raise Error(403)
             status = "accepted" if data["accept"] else "rejected"
             db.execute(
@@ -1090,6 +1110,12 @@ def dispatch(route, data, auth, ip):
                     "INSERT OR IGNORE INTO grants VALUES(?,?)",
                     (patient["id"], peer_user["id"]),
                 )
+                if peer_user["role"] in PUBLIC_ROLES:
+                    pair = (patient["id"],peer_user["id"])
+                    if peer_user["role"]=="industry":
+                        db.execute("INSERT OR IGNORE INTO industry_purpose VALUES(?,?,?)",(*pair,"medication_review"))
+                    db.execute("INSERT OR IGNORE INTO chart_reviews(patient,peer,status,updated) VALUES(?,?,'pending',?)",(*pair,now()))
+                    permissions_api.audit(db,peer_user["id"],patient["id"],"review.pending","medication_review",now())
             return {"status": status}
         if route == "interactions":
             names = data.get("items")
