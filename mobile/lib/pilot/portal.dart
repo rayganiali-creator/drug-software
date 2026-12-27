@@ -1,4 +1,5 @@
-import '../features/auth/welcome_art.dart';
+import '../ui/clinical_art_frame.dart';
+import '../ui/dispensary_art.dart';
 import '../features/records/records_screen.dart';
 import 'records.dart';
 import 'care.dart';
@@ -452,12 +453,9 @@ class _LoginState extends State<PilotLogin> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Center(
-                        child: CustomPaint(
-                          size: Size.square(welcome ? 126 : 76),
-                          painter: CapsuleBrandLogoPainter(
-                            primary: colors.primary,
-                            mint: const Color(0xff29c6aa),
-                          ),
+                        child: ClinicalArtFrame(
+                          key: ValueKey(step),
+                          child: DispensaryArt(width: welcome ? 214 : 122),
                         ),
                       ),
                       const SizedBox(height: 22),

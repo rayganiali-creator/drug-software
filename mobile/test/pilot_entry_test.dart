@@ -1,3 +1,5 @@
+import 'package:medsmarter_mobile/ui/dispensary_art.dart';
+import 'package:medsmarter_mobile/ui/clinical_art_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medsmarter_mobile/pilot/portal.dart';
@@ -39,10 +41,19 @@ void main() {
     final session = RecordingSession();
     addTearDown(session.dispose);
     await tester.pumpWidget(MaterialApp(home: PilotLogin(session, null)));
+    final art = find.byType(DispensaryArt);
+    expect(
+      find.ancestor(of: art, matching: find.byType(ClinicalArtFrame)),
+      findsOneWidget,
+    );
+    final start = tester.getRect(art);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(art).width, greaterThan(start.width));
     expect(find.text('Register'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
+    expect(art, findsOneWidget);
     expect(
       tester
           .widget<EditableText>(find.byType(EditableText).first)
