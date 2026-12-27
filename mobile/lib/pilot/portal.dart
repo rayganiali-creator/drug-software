@@ -1,3 +1,4 @@
+import 'safety.dart';
 import '../ui/clinical_art_frame.dart';
 import '../ui/dispensary_art.dart';
 import '../features/records/records_screen.dart';
@@ -78,6 +79,7 @@ class PilotPortal extends StatelessWidget {
         appBar: AppBar(
           title: Text(ai ? _t(c, 'دستیار هوشمند', 'AI Assistant') : me['name']),
           actions: [
+            SafetyButton(session),
             if ([
               'patient',
               'physician',

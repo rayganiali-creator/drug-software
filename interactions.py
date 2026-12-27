@@ -6,6 +6,9 @@ import evidence_store as store
 import unicodedata
 
 ALIASES = {
+    "st johns wort":["st john's wort","گل راعی","علف چای","هوفاریقون"],
+    "vitamin k supplement":["مکمل ویتامین کا","مکمل ویتامین k","vitamin k supplements"],
+    "cranberry juice":["آب کرنبری","آب کرن بری"],
     "fluoxetine":["فلوکستین","فلوکستین هیدروکلراید","پروزاک","prozac"],
     "paroxetine":["پاروکستین","پاکسیل","paxil"],
     "warfarin": ["وارفارین", "coumadin"],
@@ -44,6 +47,11 @@ def ingredient(value):
 
 
 def starter_rules():
+    for other in ("st johns wort","vitamin k supplement","cranberry juice"):
+        yield dict(drugs=["warfarin",other],level="review",
+                   text="راهنمای NHS نسبت به مصرف هم‌زمان این فرآورده با وارفارین هشدار می‌دهد.",
+                   management="پیش از مصرف با داروساز هماهنگ کنید. نسخهٔ درمانی را خودسرانه تغییر ندهید.",
+                   source="NHS | https://www.nhs.uk/medicines/warfarin/",published="2026-03-05")
     if cv.active():
         yield from cv.rules()
         for antidepressant in ('fluoxetine','paroxetine'):

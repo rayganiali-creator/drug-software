@@ -39,6 +39,22 @@ def setup():
     purge()
 
 
+def scheduler():
+    while True:
+        try:
+            with server.transaction() as db:
+                patients=[r[0] for r in db.execute("SELECT uid FROM profiles JOIN users ON id=uid WHERE enabled AND data IS NOT NULL")]
+            for uid in patients:
+                try:
+                    with server.transaction() as db:
+                        server.safety.process(db,uid,server.now())
+                except (ValueError,TypeError,KeyError,sqlite3.Error):
+                    print("Safety evaluation deferred",flush=True)
+        except sqlite3.Error:
+            print("Scheduler deferred",flush=True)
+        time.sleep(60)
+
+
 def worker():
     while True:
         time.sleep(3600)
@@ -59,7 +75,7 @@ def application(env, start):
     path = env.get("PATH_INFO", "")
     if env.get("REQUEST_METHOD") == "GET" and path == "/version":
         start("200 OK", [("Content-Type", "application/json"), ("Cache-Control", "no-store")])
-        return [b'{"release":"care-evidence-v10"}']
+        return [b'{"release":"care-safety-v11"}']
     if env.get("REQUEST_METHOD") in ("GET", "HEAD") and not path.startswith("/v1/"):
         root = Path(__file__).with_name("web").resolve()
         target = (root / (path.lstrip("/") or "index.html")).resolve()
@@ -86,6 +102,7 @@ def application(env, start):
 
 def create():
     setup()
+    threading.Thread(target=scheduler,daemon=True).start()
     threading.Thread(target=worker, daemon=True).start()
     return application
 

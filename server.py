@@ -10,6 +10,7 @@ import evidence_store
 import clinical_search
 import semantic_index
 import permissions_api
+import verification, metering, safety
 import sys as runtime_sys
 import hashlib
 from http.cookies import SimpleCookie
@@ -90,7 +91,7 @@ def transaction():
 
 def init():
     with transaction() as db:
-        db.executescript(SCHEMA + permissions_api.SCHEMA + """
+        db.executescript(SCHEMA + permissions_api.SCHEMA + metering.SCHEMA + safety.SCHEMA + """
         CREATE TABLE IF NOT EXISTS private_events(
           id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL REFERENCES users,
           drug TEXT NOT NULL, description TEXT NOT NULL, created INTEGER NOT NULL,
@@ -397,6 +398,7 @@ def care(db, me, route, d, session):
             (json.dumps(p, ensure_ascii=False), now(), uid, session),
         ).rowcount:
             raise Error(403)
+        safety.process(db,uid,now())
         permissions_api.audit(db, uid, uid, "profile.sync", "", now())
     providers = [
         dict(public(u), shared=bool(permissions_api.scopes(db, uid, u["id"])))
@@ -471,12 +473,11 @@ def care(db, me, route, d, session):
         result["records"].append(record)
         if not patient:
             permissions_api.audit(db, uid, row["uid"], "medical.list", "", now())
-        if not patient and "medications" not in granted:
             continue
         assessment = interactions.check([m["drug"] for m in p["medications"]], rules)
         for rule in assessment["matches"]:
-            if patient or rule["level"] == "danger":
-                result["alerts"].append(dict(record, level=rule["level"], text=interactions.describe(rule)))
+            result["alerts"].append(dict(record, level=rule["level"], text=interactions.describe(rule)))
+    result["alerts"].extend(safety.reminders(db,uid,now()))
     if "patient" in d or route == "record":
         raise Error(403)
     return result
@@ -604,20 +605,18 @@ def model_completion(messages, max_tokens):
         or url.port not in (None, 443)
     ):
         raise Error(503)
-    month = datetime.now(timezone.utc).strftime("%Y-%m")
-    limit(
-        "ai:" + month,
-        source_manager.monthly_cap(),
-        32 * 86400,
-    )
     payload = {
         "model": model,
         "max_tokens": max_tokens,
         "stream": False,
         "messages": messages,
     }
-    con = HTTPSConnection(url.hostname, timeout=12)
+    api=runtime_sys.modules[__name__]
+    ticket=metering.reserve(api,payload)
+    receipt=None
+    con=None
     try:
+        con = HTTPSConnection(url.hostname, timeout=12)
         con.request(
             "POST",
             url.path,
@@ -628,11 +627,15 @@ def model_completion(messages, max_tokens):
         if response.status != 200:
             raise Error(502)
         result = json.loads(response.read(65536))
-        return clean(result["choices"][0]["message"]["content"], 4000)
+        reply=clean(result["choices"][0]["message"]["content"], 4000)
+        receipt=result
+        return reply
     except Exception:
         raise Error(502) from None
     finally:
-        con.close()
+        if con is not None:
+            con.close()
+        metering.finish(api,ticket,receipt)
 
 
 def suggest(question):
@@ -742,7 +745,7 @@ def answer_public_question(question, fallback, role="patient"):
         if fallback.get("answer") != NOT_IN_SOURCE:
             return dict(fallback, _context=safe_question)
         if isinstance(error, Error) and error.status == 429:
-            return {"answer": "سهمیهٔ ماهانهٔ دستیار برای این سامانه تمام شده است."}
+            return {"answer": "سقف درخواست یا محدودیت تکرار فعال است. مانده و تاریخ تمدید را در مرکز ایمنی ببینید."}
         return {"answer": "منبع مرتبط پیدا شد، اما سرویس هوش مصنوعی فعلاً پاسخ نداد."}
     choice = parse_model_answer(reply, len(candidates))
     if choice is None:
@@ -823,6 +826,14 @@ def remember_answer(db, uid, token_hash, response, question):
 
 
 def dispatch(route, data, auth, ip):
+    token=metering.identity.set(("system",route))
+    try:
+        return _dispatch(route,data,auth,ip)
+    finally:
+        metering.identity.reset(token)
+
+
+def _dispatch(route, data, auth, ip):
     if route == "register":
         if os.getenv("PILOT_DEMO_SIGNUP") != "1":
             raise Error(404)
@@ -924,6 +935,22 @@ def dispatch(route, data, auth, ip):
             return {}
     limit("user:" + uid, 90, 60)
 
+    api=runtime_sys.modules[__name__]
+    metering.identity.set((uid,route))
+    if route=="safety":
+        with transaction() as db:
+            if not db.execute("SELECT 1 FROM sessions WHERE hash=? AND expires>?",(token_hash,now())).fetchone():
+                raise Error(401)
+            return safety.handle(api,db,me,data)
+    if route=="verify_content" or (route=="ask" and str(data.get("question","")).strip().lower().startswith(("https://","http://"))):
+        limit("verify:"+uid,5,60)
+        metering.identity.set((uid,"verify_content"))
+        content=clean(data.get("content" if route=="verify_content" else "question"),3000)
+        answer_text=verification.verify(api,content)
+        with transaction() as db:
+            if not db.execute("SELECT 1 FROM sessions WHERE hash=? AND expires>?",(token_hash,now())).fetchone():
+                raise Error(401)
+            return dict(answer=answer_text,quota=metering.quota(db,uid,now()),sources=[])
     if route == "events":
         return wait_for_chat(token_hash, uid, data.get("revision"))
     if route in ("assistant_history", "assistant_clear", "assistant_feedback"):
@@ -983,6 +1010,12 @@ def dispatch(route, data, auth, ip):
                 if not local:
                     local = clinical.reply("profile",None,"اطلاعات ناکافی","برای بررسی تداخل، نام دقیق داروها را وارد کنید. از ثبت و همگام‌سازی داروها مطمئن شوید.",[])
                 local["answer"] += "\nداروهای شناسایی‌شده در پرونده برای این بررسی: " + ("، ".join(meds) or "هیچ‌کدام") + ". فهرست ممکن است ناقص باشد."
+                if medications and re.search(r'تداخل|همزمان|با هم|interaction|داروهایم|داروهام',question,re.I):
+                    assessment=safety.evaluate(db,uid,json.loads(profile["data"]),now())
+                    local["answer"]+="\n"+assessment["status"]
+                    for finding in assessment['findings'][:5]:
+                        local["answer"]+="\n"+finding["title"]+"\n"+finding["detail"]
+                    local["answer"]+="\nنبود هشدار به معنی ایمن بودن ترکیب نیست."
                 flags=evidence_store.profile_flags([m["drug"] for m in medications])
                 if flags:
                     local["answer"]+="\n"+"\n".join(flags)+"\nبدون نظر پزشک درمان را تغییر ندهید."
@@ -1399,7 +1432,7 @@ def application(env, start_response):
         if env.get("CONTENT_TYPE", "").split(";")[0] != "application/json":
             raise Error(415)
         size = int(env.get("CONTENT_LENGTH") or 0)
-        if not 0 < size <= (65536 if env.get("PATH_INFO") == "/v1/sync" else 8192):
+        if not 0 < size <= (65536 if env.get("PATH_INFO") == "/v1/sync" else 16384 if env.get("PATH_INFO")=="/v1/verify_content" else 8192):
             raise Error(413)
         data = json.loads(env["wsgi.input"].read(size).decode("utf8"))
         if not isinstance(data, dict):

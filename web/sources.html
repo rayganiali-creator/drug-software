@@ -8,6 +8,7 @@ button{background:#056862;color:white;cursor:pointer}textarea{width:96%}summary{
 <form id="login"><input required name="phone" placeholder="شماره مدیر" autocomplete="username"><input required name="code" type="password" placeholder="رمز عبور" autocomplete="current-password"><button>ورود مدیر</button></form>
 <output id="msg" role="status"></output>
 <main hidden id="desk"><button id="exit">خروج</button><p id="stats"></p>
+<details><summary>مصرف مدل و سقف هر حساب</summary><form id="policy"><label>سقف ماهانهٔ هر حساب<input type="number" min="0" max="100000" required id="cap"></label><button>ثبت</button></form><button id="refreshUsage">تازه‌سازی</button><div id="usage"></div></details>
 <section><h3>نمایهٔ شواهد</h3><div id="registryTools"></div><div id="totals"></div>
 <details><summary>فهرست و وضعیت دسترسی</summary><input id="sourceFilter" placeholder="منبع، دسته یا وضعیت"><div id="entries"></div></details>
 <details><summary>بررسی سند و مدیریت نسخه‌ها</summary><p>غیرفعال‌سازی فقط در نمایهٔ جدید اعمال می‌شود. هشدارهای ایمنی مستقل و بانک قبلی جداگانه مدیریت می‌شوند.</p><div id="docTools"><input id="product" placeholder="نام دارو، عنوان یا pending"></div><div id="records"></div></details></section>
@@ -27,7 +28,10 @@ async function api(data,route='assistant_sources'){
  return r.json();
 }
 async function run(fn){try{await fn()}catch(e){el('msg').textContent=e.message}}
+async function usage(payload={}){const r=await api(payload,"safety");el("cap").value=r.quota.cap;el("usage").replaceChildren(...r.usage.map(x=>{const p=document.createElement("p");p.textContent=[x.period,x.model,x.feature,x.calls+" درخواست",x.measured+" مورد اندازه‌گیری", "ورودی "+(x.input??"نامشخص"),"خروجی "+(x.output??"نامشخص"),"برآورد تومان "+(x.priced===x.calls?x.toman.toFixed(2):"نامشخص")].join(" • ");return p}))}
+el("policy").onsubmit=e=>{e.preventDefault();run(()=>usage({action:"cap",value:Number(el("cap").value)}))};el("refreshUsage").onclick=()=>run(()=>usage());
 async function list(){
+ await usage();
  const r=await api({search:el('query').value});el('stats').textContent='بانک متنی • '+r.count+' سند • '+r.matches+' نتیجه (تا ۳۰ مورد) • مدل '+r.model+' • سقف ماهانه '+r.monthly_cap+' • ماه میلادی UTC '+r.month_utc+' • درخواست ثبت‌شده '+r.used+' • باقی‌مانده '+r.remaining+' • فایل بردار '+(r.vector_file?'موجود':'ناموجود');
  el('cards').replaceChildren();
  for(const x of r.items){

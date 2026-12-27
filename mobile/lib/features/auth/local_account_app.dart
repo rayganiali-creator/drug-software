@@ -1,3 +1,4 @@
+import '../../pilot/safety.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../pilot/care.dart';
 import 'account_preferences.dart';
@@ -2773,6 +2774,7 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if(hasPilot) SafetyButton(_online, wide:true),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.medication_outlined, color: colors.primary),

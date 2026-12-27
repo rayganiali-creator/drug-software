@@ -8,6 +8,11 @@ from urllib.parse import urlsplit
 import knowledge
 
 def monthly_cap():
+    if "AI_SERVICE_CAP" in os.environ:
+        try:
+            return max(0,int(os.environ["AI_SERVICE_CAP"]))
+        except ValueError:
+            return 0
     try:
         return min(800, max(0, int(os.getenv("AI_MONTHLY_CALLS", "800"))))
     except ValueError:

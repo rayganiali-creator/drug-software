@@ -33,3 +33,9 @@
 !registry10.json
 !fda10.json.gz
 !papers10.json
+
+!verification.py
+!metering.py
+!safety.py
+!pypdf-7.4.2-py3-none-any.whl
+!pdf_reader.py

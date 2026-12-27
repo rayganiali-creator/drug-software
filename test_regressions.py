@@ -238,7 +238,7 @@ class Demo(unittest.TestCase):
                 if r != "admin":
                     self.call("medical_request", r, peer=self.uid("patient"), scope="medications", purpose="medication_review")
                     self.call("medical_respond", "patient", peer=self.uid(r), scope="medications", accept=True)
-                    self.assertEqual(len(self.call("care", r)["alerts"]), 1)
+                    self.assertFalse(self.call("care", r)["alerts"])  # Chart access alone does not permit automatic delivery.
                     self.assertEqual(
                         self.call("care", r, patient=self.uid("patient"))["profile"],
                         {"medications": p["medications"]},
@@ -339,6 +339,8 @@ class Demo(unittest.TestCase):
             self.assertEqual(self.call("pulse", "job"), {"event": ""})
             self.call("medical_request", "physician", peer=self.uid("patient"), scope="medications")
             self.call("medical_respond", "patient", peer=self.uid("physician"), scope="medications", accept=True)
+            self.assertEqual(self.call("pulse", "job"), {"event": ""})
+            self.call("safety","patient",action="consent",peer=self.uid("physician"),allow=True)
             r = self.call("pulse", "job")
             self.assertEqual(list(r), ["event"])
             self.assertRegex(r["event"], "^[0-9a-f]{64}$")
