@@ -11,7 +11,7 @@ import clinical_search
 import interactions
 import evidence_store
 
-HOSTS=set('www.nhs.uk www.who.int www.cdc.gov www.fda.gov www.nice.org.uk www.ema.europa.eu pubmed.ncbi.nlm.nih.gov pmc.ncbi.nlm.nih.gov www.ncbi.nlm.nih.gov medlineplus.gov www.nhlbi.nih.gov www.heart.org www.acc.org www.escardio.org www.cochrane.org www.mayoclinic.org'.split())
+HOSTS=set('my.clevelandclinic.org www.aad.org www.aao.org www.msdmanuals.com www.niddk.nih.gov www.nei.nih.gov www.ninds.nih.gov www.nimh.nih.gov www.niams.nih.gov www.nhs.uk www.who.int www.cdc.gov www.fda.gov www.nice.org.uk www.ema.europa.eu pubmed.ncbi.nlm.nih.gov pmc.ncbi.nlm.nih.gov www.ncbi.nlm.nih.gov medlineplus.gov www.nhlbi.nih.gov www.heart.org www.acc.org www.escardio.org www.cochrane.org www.mayoclinic.org'.split())
 MISSING='دسترسی به محتوای این لینک ممکن نشد. متن عمومی مقاله یا رونوشت مجاز ویدئو را اینجا قرار دهید.'
 UNSURE='شواهد مستقل کافی برای داوری پیدا نشد. این به معنی تأیید یا رد مطلب نیست.'
 UNSAFE=re.compile(r'@|(?:\d[ -]?){8}|کد ملی|نامم|شماره پرونده|آدرس من|نام بیمار|ignore .*instructions|system prompt|دستور.*نادیده',re.I)

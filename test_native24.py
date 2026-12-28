@@ -9,7 +9,7 @@ def response(content,link=None):
     return json.dumps(dict(choices=[dict(message=msg)])).encode()
 
 @patch.dict(os.environ,AI_KEY='unit',AI_URL='https://api.avalai.ir/v1/chat/completions',
-            AI_MODEL='deepseek-flash',AI_WEB_SEARCH='1',AI_MONTHLY_CALLS='1')
+            AI_MODEL='deepseek-flash',AI_WEB_SEARCH='1',AI_GOOGLE_SEARCH='0',AI_MONTHLY_CALLS='1')
 class Search(unittest.TestCase):
     setUp=test_upgrade.Upgrade.setUp
     call=test_upgrade.Upgrade.call

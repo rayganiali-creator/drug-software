@@ -122,8 +122,26 @@ def execute(key):
     return dict(tool=key[0],args=list(key[1:]),status=state,ms=int((time.monotonic()-start)*1000),documents=len(docs)),docs
 
 def collect(api,q,local):
+    import google25
+    if not google25.enabled():
+        return scientific(api,q,local)
+    result=google25.collect(api,q)
+    status=result['trace']['calls'][0]['status']
+    if result['docs'] or status in ('account','global','pending','repeat','provider','no_safe_query'):
+        return result
+    # Keep the clinical fallback independent of the model's ability to supply URL annotations.
+    if options(q):
+        alternate=scientific(api,q,local,skip_native=True)
+        if alternate['docs']:
+            alternate['trace']['calls'][:0]=result['trace']['calls']
+            return alternate
+        result['trace']['calls'].extend(alternate['trace']['calls'])
+    return result
+
+
+def scientific(api,q,local,skip_native=False):
     import native24
-    native=native24.collect(api,q) if native24.enabled() else None
+    native=native24.collect(api,q) if not skip_native and native24.enabled() else None
     if native and (native['docs'] or native['trace']['calls'][0]['status'] in ('global','account','provider','pending','repeat')):
         return native
     keys=options(q)
@@ -132,7 +150,7 @@ def collect(api,q,local):
     if not keys or os.getenv('AI_WEB_SEARCH','1')!='1':
         trace['reason']='disabled' if os.getenv('AI_WEB_SEARCH','1')!='1' else 'no_safe_query'
         return dict(trace=trace,docs=[],query='')
-    calls,trace['planner']=(list(range(min(3,len(keys)))),'fallback') if native else plan(api,q,keys,local)
+    calls,trace['planner']=(list(range(min(3,len(keys)))),'fallback') if native or skip_native else plan(api,q,keys,local)
     docs=[]
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         for record,rows in pool.map(execute,[keys[i] for i in calls]):
@@ -144,6 +162,16 @@ def collect(api,q,local):
 
 def limitation(result):
     trace=result['trace']
+    if trace.get('planner')=='google_search':
+        if result['docs']:return 'در صفحه‌های بررسی‌شده پاسخ کافی به این پرسش پیدا نشد.'
+        return {'empty':'گوگل نتیجهٔ پزشکی قابل استفاده‌ای برنگرداند.',
+                'no_safe_query':'موضوع پزشکی را کوتاه و بدون اطلاعات شناسایی بنویسید.',
+                'unreadable':'نتایج گوگل پیدا شدند، ولی متن مرتبط قابل خواندن نبود.',
+                'global':'سهمیهٔ ماهانهٔ سامانه تمام شده است.','account':'سهمیهٔ حساب تمام شده است.',
+                'provider':'اول‌ای‌آی درخواست را محدود کرده است.',
+                'http_429':'سرویس جست‌وجو درخواست را محدود کرده است.',
+                'http_403':'دسترسی جست‌وجوی گوگل در سرویس اول‌ای‌آی رد شد.',
+                'repeat':'این درخواست به تازگی انجام شده است.'}.get(trace['calls'][0]['status'],'اتصال به سرویس جست‌وجو موفق نبود.')
     if trace.get('calls') and trace['calls'][0]['tool']=='deepseek_web_search':
         status=trace['calls'][0]['status']
         if result['docs']:return 'منابع بازیابی‌شده پاسخ کافی به این پرسش ندادند.'
@@ -160,7 +188,7 @@ def selection(api,q,local,result):
     docs=result['docs']
     if not docs:return dict(answer=limitation(result),limited=True,research_trace=trace)
     d=docs[0]
-    if trace.get('planner')=='deepseek_web':return result['query'],docs
+    if trace.get('planner') in ('deepseek_web','google_search'):return result['query'],docs
     if d.get('section')=='directory':
         dates=('تاریخ انتشار '+d['published']+' ' if d.get('published') else '')+('و تاریخ بازبینی درج‌شده '+d['version'] if d.get('version') else '')
         return dict(answer='راهنمای '+d['document_id'].upper()+' در سایت NICE پیدا شد. '+dates+

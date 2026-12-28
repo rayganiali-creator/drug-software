@@ -10,7 +10,7 @@ import evidence_store
 import clinical_search
 import semantic_index
 import permissions_api
-import verification, metering, safety, native24
+import verification, metering, safety, native24, google25
 import engine16
 import agents13, online14, conversations15, intent15
 import sys as runtime_sys
@@ -672,7 +672,7 @@ def model_completion(messages, max_tokens):
             max_tokens=max(max_tokens,min(16384,int(budget)))
         else:
             max_tokens=max(max_tokens,8192 if feature=="online14" else 4096)
-    if engine16.stage.get()=="simple":
+    if engine16.stage.get()=="simple" and feature!="google_query":
         max_tokens=max(max_tokens,1600)
     payload = {
         "model": model,
@@ -804,14 +804,17 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
     explicit=online14.requested(question)
     native_search=native24.enabled()
     if native_search and research is None:
-        if online or explicit or not candidates or engine16.year.search(question):
+        if google25.enabled() or online or explicit or not candidates or engine16.year.search(question):
             research=engine16.collect(api,question,candidates)
     elif research is None and (online or explicit or (os.getenv("AI_KEY") and engine16.requires(question,candidates)
                              and (candidates or fallback.get("answer")==NOT_IN_SOURCE or engine16.options(question)))):
         research=engine16.collect(api,question,candidates)
     if research is not None:
         choice=engine16.selection(api,question,candidates,research)
-        if isinstance(choice,dict):return choice
+        if isinstance(choice,dict):
+            if google25.enabled() and not research.get('docs') and fallback.get('sources') and fallback.get('answer')!=NOT_IN_SOURCE:
+                return dict(fallback,answer=fallback['answer']+'\n\n'+choice['answer']+' پاسخ بالا از منابع داخلی است.',research_trace=research['trace'])
+            return choice
         safe_question,candidates=choice
         online=True
     if not candidates:return fallback
@@ -945,11 +948,13 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
     if re.search(r"https?://|\bwww\.|(?:\d+|[۰-۹]+)\s*(?:mg|mcg|میلی.?گرم|میکرو.?گرم)", text, re.I):
         return unsupported()
     if online:
+        if research['trace']['calls'] and research['trace']['calls'][0]['tool']=='google_search' and research['trace']['calls'][0]['status']!='ok':
+            text+='\nجست‌وجوی گوگل متن قابل استفاده نداد. پاسخ بر اساس جست‌وجوی علمی جایگزین است.'
         if conflict and len({candidates[i-1].get('document_id') or candidates[i-1]['source'] for i in used})<2:
             return dict(answer='دو منبع مستقل برای تأیید تعارض پیدا نشد.',limited=True,research_trace=research['trace'])
         if len(engine16.drugs(question))>1 and any(not any(n.lower() in candidates[i-1]['text'].lower() for i in used) for n in engine16.drugs(question)):
             return dict(answer='شواهد قابل استناد برای همهٔ داروهای مقایسه در دسترس نبود.',sources=sources,research_trace=research['trace'])
-        if any(c['status'] not in ('ok','empty') and c['tool']!='deepseek_web_search' for c in research['trace']['calls']):
+        if any(c['status'] not in ('ok','empty') and c['tool'] not in ('deepseek_web_search','google_search') for c in research['trace']['calls']):
             text+='\n'+engine16.limitation(research)
     warning = "منابع ارجاع‌شده دیدگاه یکسانی ندارند. / Sources disagree.\n" if conflict else ""
     return {**({"research_trace":research["trace"]} if online else {}),"answer": warning + text, "sources": sources, "claims":claims,
@@ -1260,7 +1265,7 @@ def _dispatch(route, data, auth, ip):
             if local:
                 topic = "بررسی بالینی • " + local.get("urgency_reason","گزارش عوارض")
                 return remember_answer(db,uid,token_hash,local,question if "chat" in data else topic,chat,nonce)
-            direct = os.getenv("AI_ASSISTANT_DIRECT") == "1"
+            direct = google25.enabled() or os.getenv("AI_ASSISTANT_DIRECT") == "1"
             result = answer(
                 db, me, intent15.normalize_query(resolved), token_hash,
                 excerpt=not direct and os.getenv("AI_ASSISTANT_EXCERPT") == "1",

@@ -36,6 +36,7 @@ def reply(intent,level,reason,action,refs,missing='',avoid='',follow=''):
 # Symptom reports in either word order, including Persian possessive clitics.
 _SITE = r'(?:قلب|سینه|سین)(?: ?(?:ام|اش|م|ش))?'
 _CHEST = re.compile(
+    r'\b(?:درد|فشار|سنگینی) (?:شدید |ناگهانی )+(?:در |روی )?(?:قفسه )?سینه\b|'
     rf'\b{_SITE} (?:خیلی |شدید |بدجور |یه کم |یکم |الان )*'
     r'(?:درد(?:م)?(?! (?:نمی|ندار|نیست|نکرد))|تیر می ?کش[هد]|سنگین(?:ه| شده| است)|می ?سوز[هد]|گرفته)\b'
     rf'|\b(?:درد|سنگینی|فشار) (?:توی |در |روی )?{_SITE} (?:دارم|داره|داریم|دارند|دارم الان)\b'
