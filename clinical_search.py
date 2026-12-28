@@ -1,4 +1,5 @@
 """Corpus-driven retrieval. Build external queries from public vocabulary only."""
+import handbook17
 import collections
 import difflib
 import math
@@ -134,4 +135,4 @@ def retrieve(question):
                 merged.setdefault((item['source'],item['text']),item)
     rows,_=inventory((kb.index() or {}).get('stamp',()),cv.active())
     ranked=semantic_index.rerank(kb.path(),query,list(merged.values()),(r[0] for r in rows))
-    return query,ranked[:7]
+    return query,handbook17.rerank(question,ranked[:7])

@@ -1033,6 +1033,17 @@ def _dispatch(route, data, auth, ip):
             else:raise Error(400)
             permissions_api.audit(db,uid,uid,"registry."+action,str(data.get("id",""))[:20],now())
             return result
+        if route == "handbook":
+            if me["role"] != "admin":
+                raise Error(403)
+            import handbook17
+            try:
+                result=handbook17.manage(db,data)
+            except ValueError:
+                raise Error(400)
+            action="import" if data.get("action")=="import" else "search"
+            permissions_api.audit(db,uid,uid,"handbook."+action,handbook17.VERSION[:16],now())
+            return result
         if route == "assistant_sources":
             if me["role"] != "admin":
                 raise Error(403)
@@ -1578,7 +1589,7 @@ def application(env, start_response):
         if env.get("CONTENT_TYPE", "").split(";")[0] != "application/json":
             raise Error(415)
         size = int(env.get("CONTENT_LENGTH") or 0)
-        if not 0 < size <= (1650000 if env.get("PATH_INFO")=="/v1/agent_start" else 65536 if env.get("PATH_INFO") == "/v1/sync" else 16384 if env.get("PATH_INFO")=="/v1/verify_content" else 8192):
+        if not 0 < size <= (480000 if env.get("PATH_INFO")=="/v1/handbook" else 1650000 if env.get("PATH_INFO")=="/v1/agent_start" else 65536 if env.get("PATH_INFO") == "/v1/sync" else 16384 if env.get("PATH_INFO")=="/v1/verify_content" else 8192):
             raise Error(413)
         data = json.loads(env["wsgi.input"].read(size).decode("utf8"))
         if not isinstance(data, dict):

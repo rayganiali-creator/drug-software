@@ -11,6 +11,11 @@ html.dark{color-scheme:dark} .dark body{background:#101b22;color:#e3f2f0}
 <form id="login"><input required name="phone" placeholder="شماره مدیر" autocomplete="username"><input required name="code" type="password" placeholder="رمز عبور" autocomplete="current-password"><button>ورود مدیر</button></form>
 <output id="msg" role="status"></output>
 <main hidden id="desk"><button id="exit">خروج</button><p id="stats"></p>
+<details><summary>جزوهٔ قلب و عروق • بازبینی مدیر</summary>
+<p>نسخهٔ اصلی متنی را بدون ویرایش بارگذاری کنید. متن برای بررسی علمی است و مجوز تجویز نیست.</p>
+<input type="file" id="guideFile" accept=".txt"><button id="guideImport">ثبت جزوه</button>
+<input id="guideQuery" placeholder="واژه‌های جست‌وجو در جزوه" maxlength="250"><button id="guideSearch">جست‌وجو و وضعیت</button>
+<div id="guideResults" aria-live="polite"></div></details>
 <details><summary>مصرف مدل و سقف هر حساب</summary><form id="policy"><label>سقف ماهانهٔ هر حساب<input type="number" min="0" max="100000" required id="cap"></label><button>ثبت</button></form><button id="refreshUsage">تازه‌سازی</button><div id="usage"></div></details>
 <section><h3>نمایهٔ شواهد</h3><div id="registryTools"></div><div id="totals"></div>
 <details><summary>فهرست و وضعیت دسترسی</summary><input id="sourceFilter" placeholder="منبع، دسته یا وضعیت"><div id="entries"></div></details>
@@ -56,4 +61,25 @@ el('login').onsubmit=e=>{e.preventDefault();run(async()=>{const r=await api({...
 el('add').onsubmit=e=>{e.preventDefault();run(async()=>{await api({...Object.fromEntries(new FormData(el('add'))),action:'add',reviewed:true});el('add').reset();el('query').value='';await list()})};
 el('find').onsubmit=e=>{e.preventDefault();run(list)};
 el('exit').onclick=()=>run(async()=>{await api({},'logout');location.reload()});
+
+async function guide(upload){
+ const box=el('guideResults');
+ box.textContent='';
+ const data={query:el('guideQuery').value};
+ if(upload){
+   const file=el('guideFile').files[0];
+   if(!file || file.size>150000)throw Error('فایل متنی اصلی جزوه را انتخاب کنید.');
+   data.action='import';
+   data.text=await file.text();
+ }
+ const result=await api(data,'handbook');
+ box.textContent=result.count+' قطعه ثبت شده • '+result.hits.length+' نتیجهٔ نمایش‌داده‌شده';
+ for(const item of result.hits){
+   const p=document.createElement('p');
+   p.textContent='بخش '+item.section+' • '+item.text;
+   box.append(p);
+ }
+}
+el('guideImport').onclick=()=>run(()=>guide(true));
+el('guideSearch').onclick=()=>run(()=>guide(false));
 </script><script src="/evidence.js"></script></html>
