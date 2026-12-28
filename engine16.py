@@ -122,15 +122,17 @@ def execute(key):
     return dict(tool=key[0],args=list(key[1:]),status=state,ms=int((time.monotonic()-start)*1000),documents=len(docs)),docs
 
 def collect(api,q,local):
-    import overview23
-    if overview23.enabled():
-        return overview23.collect(api,q)
+    import native24
+    native=native24.collect(api,q) if native24.enabled() else None
+    if native and (native['docs'] or native['trace']['calls'][0]['status'] in ('global','account','provider','pending','repeat')):
+        return native
     keys=options(q)
     trace=dict(calls=[],planner='policy',date=dt.date.today().isoformat())
+    if native:trace['calls'].extend(native['trace']['calls'])
     if not keys or os.getenv('AI_WEB_SEARCH','1')!='1':
         trace['reason']='disabled' if os.getenv('AI_WEB_SEARCH','1')!='1' else 'no_safe_query'
         return dict(trace=trace,docs=[],query='')
-    calls,trace['planner']=plan(api,q,keys,local)
+    calls,trace['planner']=(list(range(min(3,len(keys)))),'fallback') if native else plan(api,q,keys,local)
     docs=[]
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         for record,rows in pool.map(execute,[keys[i] for i in calls]):
@@ -142,10 +144,12 @@ def collect(api,q,local):
 
 def limitation(result):
     trace=result['trace']
-    if trace.get('planner')=='google_ai_overview' and trace.get('calls'):
-        import overview23
-        if result['docs']:return 'خلاصهٔ گوگل برای پاسخ به این سؤال اطلاعات کافی نداشت.'
-        return overview23.limitation(trace)
+    if trace.get('calls') and trace['calls'][0]['tool']=='deepseek_web_search':
+        status=trace['calls'][0]['status']
+        if result['docs']:return 'منابع بازیابی‌شده پاسخ کافی به این پرسش ندادند.'
+        return {'global':'سهمیهٔ ماهانهٔ سامانه تمام شده است.','account':'سهمیهٔ حساب تمام شده است.',
+                'provider':'اول‌ای‌آی درخواست را محدود کرده است.','repeat':'این جست‌وجو به‌تازگی انجام شده است.',
+                'pending':'درخواست قبلی هنوز در حال پردازش است.'}.get(status,'از جست‌وجوی دیپ‌سیک منبع قابل بررسی دریافت نشد.')
     if trace.get('reason')=='disabled' :return 'جست‌وجوی آنلاین در تنظیمات سرور غیرفعال است.'
     if trace.get('reason'):return 'عبارت عمومی مطمئنی برای جست‌وجو پیدا نکردم. نام دقیق دارو یا بیماری را بدون اطلاعات شخصی می‌نویسید؟'
     if any(c['status'] not in ('ok','empty') for c in trace['calls']):return 'دسترسی به یک یا چند منبع آنلاین ناموفق بود. بررسی کامل نشد.'
@@ -156,7 +160,7 @@ def selection(api,q,local,result):
     docs=result['docs']
     if not docs:return dict(answer=limitation(result),limited=True,research_trace=trace)
     d=docs[0]
-    if trace.get('planner')=='google_ai_overview':return result['query'],docs
+    if trace.get('planner')=='deepseek_web':return result['query'],docs
     if d.get('section')=='directory':
         dates=('تاریخ انتشار '+d['published']+' ' if d.get('published') else '')+('و تاریخ بازبینی درج‌شده '+d['version'] if d.get('version') else '')
         return dict(answer='راهنمای '+d['document_id'].upper()+' در سایت NICE پیدا شد. '+dates+
@@ -204,7 +208,7 @@ def display_config():
                 simple=simple_model(),
                 document=os.getenv('AI_DOCUMENT_MODEL') or base,
                 direct=os.getenv('AI_ASSISTANT_DIRECT')=='1',
-                web=os.getenv('AI_WEB_SEARCH','1')=='1',google_overview=bool(os.getenv('SERPAPI_KEY','').strip()),
+                web=os.getenv('AI_WEB_SEARCH','1')=='1',deepseek_web=__import__('native24').enabled(),
                 key_present=bool(os.getenv('AI_KEY')),configured=bool(os.getenv('AI_URL')),
                 embeddings=os.getenv('MED_EMBED_MODEL'),protocol='validated JSON tool plan')
 

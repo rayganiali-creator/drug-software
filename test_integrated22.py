@@ -45,7 +45,7 @@ class Integrated(unittest.TestCase):
     def test_routing_transport_stub(self):
         import json
         heart_faq.install()
-        with patch.dict(os.environ,AI_KEY='unit',AI_URL='https://api.avalai.ir/v1/chat/completions',AI_MODEL='deepseek-flash',AI_SIMPLE_MODEL=''),patch('server.HTTPSConnection') as http:
+        with patch.dict(os.environ,AI_KEY='unit',AI_URL='https://api.avalai.ir/v1/chat/completions',AI_MODEL='deepseek-flash',AI_SIMPLE_MODEL='',AI_WEB_SEARCH='0'),patch('server.HTTPSConnection') as http:
             response=http.return_value.getresponse.return_value
             response.status=200
             response.read.return_value=b'{"choices":[{"message":{"content":"invalid model response"}}]}'

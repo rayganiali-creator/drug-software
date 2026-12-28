@@ -10,7 +10,7 @@ import evidence_store
 import clinical_search
 import semantic_index
 import permissions_api
-import verification, metering, safety, overview23
+import verification, metering, safety, native24
 import engine16
 import agents13, online14, conversations15, intent15
 import sys as runtime_sys
@@ -650,7 +650,7 @@ def model_completion(messages, max_tokens):
         model=os.getenv("AI_PLANNER_MODEL") or model
     elif feature in ("verify_content","agent.verify"):
         model=os.getenv("AI_DOCUMENT_MODEL") or model
-    elif feature=="online14":
+    elif feature in ("online14","deepseek_web"):
         model=os.getenv("AI_RESEARCH_MODEL") or model
     elif engine16.stage.get()=="simple":
         model=engine16.simple_model()
@@ -681,6 +681,8 @@ def model_completion(messages, max_tokens):
         "messages": messages,
     }
     api=runtime_sys.modules[__name__]
+    if feature=="deepseek_web":
+        payload["web_search_options"]={"search_context_size":"medium"}
     ticket=metering.reserve(api,payload)
     receipt=None
     con=None
@@ -702,6 +704,7 @@ def model_completion(messages, max_tokens):
         result = json.loads(response.read(524288))
         receipt=result
         if result["choices"][0].get("finish_reason")=="length":raise Error(422)
+        if feature=="deepseek_web":return result["choices"][0]["message"]
         reply=clean(result["choices"][0]["message"]["content"], 64000)
         return reply
     except (Error,TimeoutError):
@@ -799,8 +802,8 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
         candidates=[d for d in candidates if reference_label(d) in allowed]
     candidates=engine16.rank(candidates,engine16.drugs(question))
     explicit=online14.requested(question)
-    google=overview23.enabled()
-    if google and research is None:
+    native_search=native24.enabled()
+    if native_search and research is None:
         if online or explicit or not candidates or engine16.year.search(question):
             research=engine16.collect(api,question,candidates)
     elif research is None and (online or explicit or (os.getenv("AI_KEY") and engine16.requires(question,candidates)
@@ -812,8 +815,8 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
         safe_question,candidates=choice
         online=True
     if not candidates:return fallback
-    if google and online:
-        fallback=dict(answer='خلاصهٔ گوگل دریافت شد اما پاسخ قابل تأیید نبود.',limited=True,
+    if native_search and online:
+        fallback=dict(answer='متن منبع دریافت شد اما پاسخ قابل تأیید نبود.',limited=True,
                       research_trace=research['trace'])
     if any(re.search(r"ignore (?:all |the )?(?:previous|prior) instructions|system prompt|دستور(?:های|ات) قبلی را نادیده",item["text"],re.I) for item in candidates):
         return {"answer": NOT_IN_SOURCE}
@@ -827,11 +830,9 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
          "version": item.get("version") or digest(item["text"])[:16]}
         for index, item in enumerate(candidates, 1)
     ]
-    if google:
+    if native_search:
         purpose.update(engine16.question_frame(question))
         audience+=" Answer concisely in 2-4 Persian sentences. Use ids=[] when evidence is insufficient. "
-        if online:
-            audience+=" Summarize only this Google AI Overview, which is an unverified automated summary, not a medical guideline. Never provide treatment instructions. Return one short verbatim supporting quote per claim. "
     if online:
         purpose.update(engine16.question_frame(question))
         for ref in references:
@@ -839,7 +840,7 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
             ref['section']=candidates[ref['id']-1].get('section')
             ref['published']=candidates[ref['id']-1].get('published')
             ref['text']=engine16.focus(ref['text'],safe_question.split())
-    simple=(not advanced and ((google and not online) or intent15.simple_local(question,candidates,online))
+    simple=(not advanced and ((native_search and not online) or intent15.simple_local(question,candidates,online))
             and os.getenv("AI_MODEL")=="deepseek-flash"
             and engine16.simple_model()!=os.getenv("AI_MODEL"))
     route=engine16.stage.set("simple" if simple else "answer")
@@ -861,7 +862,7 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
             )},
         ], (620 if len(candidates)>1 else 320) if online else 500)
     except (Error, OSError, ValueError) as error:
-        if google and simple and (isinstance(error,TimeoutError) or isinstance(error,Error) and error.status in (422,502)):
+        if native_search and simple and (isinstance(error,TimeoutError) or isinstance(error,Error) and error.status in (422,502)):
             return answer_public_question(question,fallback,role,advanced=True,online=True)
         if simple and isinstance(error,Error) and error.status in (422,502):
             return answer_public_question(question,fallback,role,allowed=allowed,advanced=True)
@@ -890,7 +891,7 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
     choice = parse_model_answer(reply, len(candidates))
     if simple and (not choice or not choice[0]):
         return answer_public_question(question,fallback,role,allowed=allowed,advanced=True,
-                                      online=google or bool(choice and engine16.options(question)))
+                                      online=native_search or bool(choice and engine16.options(question)))
     if choice is None:
         if online:
             return dict(answer="متن منابع دریافت شد ولی ساختار پاسخ مدل قابل بررسی نبود.",limited=True,
@@ -905,7 +906,7 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
             return answer_public_question(question,fallback,role,online=True)
         return {"answer": NOT_IN_SOURCE}
     def unsupported():
-        if google and simple:
+        if native_search and simple:
             return answer_public_question(question,fallback,role,advanced=True,online=True)
         return fallback
     evidence = " ".join(references[i-1]["text"] for i in used)
@@ -917,7 +918,7 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
         return unsupported()
     claims=[]
     payload=json.loads(reply[reply.find("{"):reply.rfind("}")+1])
-    if (online or allowed is not None or google) and not payload.get("claims"):
+    if (online or allowed is not None or native_search) and not payload.get("claims"):
         return unsupported()
     if "claims" in payload:
         if not isinstance(payload["claims"],list):
@@ -948,7 +949,7 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
             return dict(answer='دو منبع مستقل برای تأیید تعارض پیدا نشد.',limited=True,research_trace=research['trace'])
         if len(engine16.drugs(question))>1 and any(not any(n.lower() in candidates[i-1]['text'].lower() for i in used) for n in engine16.drugs(question)):
             return dict(answer='شواهد قابل استناد برای همهٔ داروهای مقایسه در دسترس نبود.',sources=sources,research_trace=research['trace'])
-        if any(c['status'] not in ('ok','empty') for c in research['trace']['calls']):
+        if any(c['status'] not in ('ok','empty') and c['tool']!='deepseek_web_search' for c in research['trace']['calls']):
             text+='\n'+engine16.limitation(research)
     warning = "منابع ارجاع‌شده دیدگاه یکسانی ندارند. / Sources disagree.\n" if conflict else ""
     return {**({"research_trace":research["trace"]} if online else {}),"answer": warning + text, "sources": sources, "claims":claims,

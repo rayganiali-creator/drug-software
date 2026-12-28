@@ -49,7 +49,7 @@ def route(api,route,me,session,data):
                     merged.append(p)
             for p in merged:
                 plan.append(['retrieve',p])
-                if api.online14.requested(p) or (not api.overview23.enabled() and api.engine16.need.search(p)):plan.append(['web',p])
+                if api.online14.requested(p) or (not api.native24.enabled() and api.engine16.need.search(p)):plan.append(['web',p])
                 plan.append(['clinical',p])
     with api.transaction() as db:
         if not active(db,session,uid,api.now()):raise api.Error(401)
