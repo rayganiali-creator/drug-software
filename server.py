@@ -663,6 +663,10 @@ def model_completion(messages, max_tokens):
         or url.port not in (None, 443)
     ):
         raise Error(503)
+    if model.startswith("deepseek-") and feature in ("ask","agent.clinical","online14") and engine16.stage.get()!="planner":
+        budget=os.getenv("AI_ANSWER_TOKENS","")
+        if budget.isascii() and budget.isdigit() and len(budget)<=4:
+            max_tokens=max(max_tokens,min(1600,int(budget)))
     payload = {
         "model": model,
         "max_tokens": max_tokens,
@@ -682,6 +686,10 @@ def model_completion(messages, max_tokens):
             {"Authorization": "Bearer " + key, "Content-Type": "application/json"},
         )
         response = con.getresponse()
+        if response.status == 429:
+            err=Error(429)
+            err.reason="provider"
+            raise err
         if response.status != 200:
             raise Error(502)
         result = json.loads(response.read(65536))
@@ -830,14 +838,21 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
         ], (620 if len(candidates)>1 else 320) if online else 500)
     except (Error, OSError, ValueError) as error:
         if isinstance(error,Error) and error.status==422:
-            return dict(answer='پاسخ مدل به سقف طول رسید و کامل نشد. لطفاً یک بخش از سؤال را جدا بپرسید.')
+            return dict(answer='پاسخ مدل به سقف طول همین پاسخ رسید. در همین گفت‌وگو یک بخش را کوتاه‌تر بپرسید.',limited=True)
+        if isinstance(error,Error) and error.status==429:
+            message={
+                'repeat':'درخواست یکسان در ۳۰ ثانیهٔ گذشته ارسال شده است. کمی صبر کنید.',
+                'pending':'درخواست قبلی هنوز در حال پردازش است. کمی صبر کنید.',
+                'global':'سقف ماهانهٔ کل سامانه پر شده است. مدیر مصرف ماهانه را بررسی کند.',
+                'account':'سقف ماهانهٔ حساب شما پر شده است. تاریخ تمدید در مرکز ایمنی است.',
+                'provider':'سرویس مدل درخواست را محدود کرد. اعتبار و نرخ درخواست سرویس را بررسی کنید.'
+            }.get(getattr(error,'reason',None),'درخواست محدود شده است. کمی صبر کنید.')
+            return dict(answer=message,limited=True)
         if online and (not isinstance(error,Error) or error.status!=429):
             return dict(answer="منابع پیدا شدند، اما تولید پاسخ مدل ناموفق بود. نتیجهٔ بالینی تأیید نشده است.",
                         sources=[reference_label(d) for d in candidates],research_trace=research['trace'])
         if fallback.get("answer") != NOT_IN_SOURCE:
             return dict(fallback, _context=safe_question)
-        if isinstance(error, Error) and error.status == 429:
-            return {"answer": "سقف درخواست یا محدودیت تکرار فعال است. مانده و تاریخ تمدید را در مرکز ایمنی ببینید."}
         return {"answer": "منبع مرتبط پیدا شد، اما سرویس هوش مصنوعی فعلاً پاسخ نداد."}
     finally:
         if ticket is not None:metering.identity.reset(ticket)

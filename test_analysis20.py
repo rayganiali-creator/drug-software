@@ -28,3 +28,23 @@ class Analysis(unittest.TestCase):
         with server.transaction() as db:
             row=metering.stats(db,server.now())[0]
             self.assertEqual((row['model'],row['reported']),('requested','reported'))
+
+    def test_limit_reasons(self):
+        import os
+        from unittest.mock import patch
+        with patch.dict(os.environ,AI_KEY='unit',AI_URL='https://example.org/chat',AI_MODEL='deepseek-flash',AI_ANSWER_TOKENS='1200'),patch('server.HTTPSConnection') as http:
+            import json
+            token=metering.identity.set(('u','ask'))
+            self.addCleanup(metering.identity.reset,token)
+            res=http.return_value.getresponse.return_value
+            res.status=200
+            res.read.return_value=b'{"choices":[{"message":{"content":"ok"}}]}'
+            server.model_completion([],500)
+            self.assertEqual(json.loads(http.return_value.request.call_args.args[2])['max_tokens'],1200)
+            with self.assertRaises(server.Error) as err:
+                server.model_completion([],500)
+            self.assertEqual(err.exception.reason,'repeat')
+            res.status=429
+            with self.assertRaises(server.Error) as err:
+                server.model_completion([{}],500)
+            self.assertEqual(err.exception.reason,'provider')

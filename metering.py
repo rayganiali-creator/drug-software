@@ -43,7 +43,10 @@ def reserve(api,payload):
         recent=db.execute("SELECT 1 FROM ai_meter WHERE uid=? AND fingerprint=? AND created>?",(uid,key,ts-30)).fetchone()
         pending=db.execute("SELECT COUNT(*) FROM ai_meter WHERE uid=? AND period=? AND state='pending'",(uid,period)).fetchone()[0]
         if recent or pending>=q['remaining'] or not q['global_left']:
-            raise api.Error(429)
+            err=api.Error(429)
+            err.reason=('global' if not q['global_left'] else 'account' if not q['remaining']
+                        else 'repeat' if recent else 'pending')
+            raise err
         db.execute("UPDATE ai_meter SET fingerprint=hex(randomblob(24)) WHERE uid=? AND fingerprint=?",(uid,key))
         db.execute("INSERT INTO ai_meter(uid,period,fingerprint,created,feature,model,state,job_id) VALUES(?,?,?,?,?,?,'pending',?)",(uid,period,key,ts,feature,payload['model'],job_id.get()))
         db.execute("INSERT INTO limits VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1",('ai:'+period,ts+32*86400))
