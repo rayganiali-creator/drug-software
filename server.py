@@ -649,8 +649,8 @@ def model_completion(messages, max_tokens):
         model=os.getenv("AI_DOCUMENT_MODEL") or model
     elif feature=="online14":
         model=os.getenv("AI_RESEARCH_MODEL") or model
-    elif feature in ("ask","agent.clinical") and len(str(messages))<4200 and max_tokens<=500:
-        model=os.getenv("AI_SIMPLE_MODEL") or model
+    elif engine16.stage.get()=="simple":
+        model=engine16.simple_model()
     url = urlsplit(endpoint)
     if (
         not key
@@ -783,7 +783,7 @@ def reference_label(item):
     return " | ".join(parts)
 
 
-def answer_public_question(question, fallback, role="patient", *, allowed=None, online=False, research=None):
+def answer_public_question(question, fallback, role="patient", *, allowed=None, online=False, research=None, advanced=False):
     api=runtime_sys.modules[__name__]
     purpose=intent15.purpose(question)
     question=intent15.normalize_query(question)
@@ -819,6 +819,10 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
             ref['section']=candidates[ref['id']-1].get('section')
             ref['published']=candidates[ref['id']-1].get('published')
             ref['text']=engine16.focus(ref['text'],safe_question.split())
+    simple=(not advanced and intent15.simple_local(question,candidates,online)
+            and os.getenv("AI_MODEL")=="deepseek-flash"
+            and engine16.simple_model()!=os.getenv("AI_MODEL"))
+    route=engine16.stage.set("simple" if simple else "answer")
     ticket=metering.identity.set((metering.identity.get()[0],"online14")) if online else None
     try:
         reply = model_completion([
@@ -837,6 +841,8 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
             )},
         ], (620 if len(candidates)>1 else 320) if online else 500)
     except (Error, OSError, ValueError) as error:
+        if simple and isinstance(error,Error) and error.status in (422,502):
+            return answer_public_question(question,fallback,role,allowed=allowed,advanced=True)
         if isinstance(error,Error) and error.status==422:
             return dict(answer='پاسخ مدل به سقف طول همین پاسخ رسید. در همین گفت‌وگو یک بخش را کوتاه‌تر بپرسید.',limited=True)
         if isinstance(error,Error) and error.status==429:
@@ -855,14 +861,18 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
             return dict(fallback, _context=safe_question)
         return {"answer": "منبع مرتبط پیدا شد، اما سرویس هوش مصنوعی فعلاً پاسخ نداد."}
     finally:
+        engine16.stage.reset(route)
         if ticket is not None:metering.identity.reset(ticket)
     choice = parse_model_answer(reply, len(candidates))
+    if simple and (not choice or not choice[0]):
+        return answer_public_question(question,fallback,role,allowed=allowed,advanced=True,
+                                      online=bool(choice and engine16.options(question)))
     if choice is None:
         return (dict(fallback, _context=safe_question) if fallback.get("answer") != NOT_IN_SOURCE else {"answer": NOT_IN_SOURCE})
     used, text, conflict = choice
     if not used:
         if online:return dict(answer=engine16.limitation(research),limited=True,research_trace=research['trace'])
-        if not online and os.getenv("AI_KEY") and engine16.options(question):
+        if not online and not advanced and os.getenv("AI_KEY") and engine16.options(question):
             return answer_public_question(question,fallback,role,online=True)
         return {"answer": NOT_IN_SOURCE}
     evidence = " ".join(references[i-1]["text"] for i in used)
@@ -1156,9 +1166,7 @@ def _dispatch(route, data, auth, ip):
             question = clean(data.get("question"), 350)
             parent=data.get('parent')
             if parent is not None and (type(parent)!=int or not 0<parent<2**63):raise Error(400)
-            previous = db.execute(
-                "SELECT question,state FROM assistant_turns JOIN assistant_detail ON turn=id WHERE uid=? AND chat=? AND ((? IS NULL AND session=? AND created>?) OR id=?) ORDER BY id DESC LIMIT 1",
-                (uid,chat,parent,token_hash,now()-1800,parent)).fetchone()
+            previous=intent15.recall(db,uid,chat,parent,token_hash,now(),question)
             if parent and not previous:raise Error(404)
             state = json.loads(previous["state"]) if previous else None
             resolved,ambiguity=intent15.resolve(question,previous["question"] if previous else None,state)

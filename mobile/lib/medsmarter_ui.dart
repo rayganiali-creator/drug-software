@@ -318,7 +318,10 @@ class MedSmarterTheme {
 
 extension MedSmarterThemeX on BuildContext {
   MedSmarterColors get msColors =>
-      Theme.of(this).extension<MedSmarterColors>() ?? (Theme.of(this).brightness == Brightness.dark ? MedSmarterColors.dark : MedSmarterColors.light);
+      Theme.of(this).extension<MedSmarterColors>() ??
+      (Theme.of(this).brightness == Brightness.dark
+          ? MedSmarterColors.dark
+          : MedSmarterColors.light);
 }
 
 // =============================================================================
@@ -2108,10 +2111,14 @@ class MedicationsListScreen extends StatefulWidget {
   const MedicationsListScreen({
     super.key,
     required this.medications,
+    this.safety,
+    this.onManage,
     required this.onAddMedicationTap,
     required this.onSelectMedication,
   });
 
+  final Widget? safety;
+  final void Function(MedicationItem, int)? onManage;
   final List<MedicationItem> medications;
   final VoidCallback onAddMedicationTap;
   final ValueChanged<MedicationItem> onSelectMedication;
@@ -2156,6 +2163,7 @@ class _MedicationsListScreenState extends State<MedicationsListScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.safety != null) widget.safety!,
                 Container(
                   margin: const EdgeInsets.fromLTRB(16, 16, 16, 6),
                   padding: const EdgeInsets.all(18),
@@ -2273,27 +2281,58 @@ class _MedicationsListScreenState extends State<MedicationsListScreen> {
                                   ],
                                 ),
                               ),
-                              Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    m.reminderEnabled
-                                        ? Icons.notifications_active_outlined
-                                        : Icons.notifications_off_outlined,
-                                    size: 18,
-                                    color: m.reminderEnabled
-                                        ? c.primary
-                                        : c.muted,
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    m.reminderEnabled ? 'فعال' : 'خاموش',
-                                    style: t.labelSmall?.copyWith(
-                                      color: c.muted,
+                              if (widget.onManage != null)
+                                PopupMenuButton<int>(
+                                  tooltip: 'گزینه‌های دارو',
+                                  icon: const Icon(Icons.more_vert_rounded),
+                                  onSelected: (i) => widget.onManage!(m, i),
+                                  itemBuilder: (ctx) => [
+                                    for (final entry in [
+                                      (Icons.edit_outlined, 'ویرایش نام و دوز'),
+                                      (Icons.schedule_rounded, 'برنامه مصرف'),
+                                      (Icons.stop_circle_outlined, 'قطع مصرف'),
+                                    ].indexed)
+                                      PopupMenuItem(
+                                        value: entry.$1,
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              entry.$2.$1,
+                                              color: entry.$1 == 2
+                                                  ? Theme.of(ctx)
+                                                        .colorScheme
+                                                        .error
+                                                  : c.primary,
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Flexible(child: Text(entry.$2.$2)),
+                                          ],
+                                        ),
+                                      ),
+                                  ],
+                                )
+                              else
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      m.reminderEnabled
+                                          ? Icons.notifications_active_outlined
+                                          : Icons.notifications_off_outlined,
+                                      size: 18,
+                                      color: m.reminderEnabled
+                                          ? c.primary
+                                          : c.muted,
                                     ),
-                                  ),
-                                ],
-                              ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      m.reminderEnabled ? 'فعال' : 'خاموش',
+                                      style: t.labelSmall?.copyWith(
+                                        color: c.muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                             ],
                           ),
                         ),
@@ -4233,7 +4272,9 @@ class _AdverseEventReportScreenState extends State<AdverseEventReportScreen> {
                         ? '✏️ پیش‌نویس ذخیره شد (هنوز ارسال نشده است).'
                         : (st == AdverseEventSubmissionState.submitted
                               ? 'گزارش در حساب شخصی ذخیره شد.'
-                              : st == AdverseEventSubmissionState.submitting ? 'در حال ذخیره…' : (widget.reportState.errorMessage ??
+                              : st == AdverseEventSubmissionState.submitting
+                              ? 'در حال ذخیره…'
+                              : (widget.reportState.errorMessage ??
                                     'گزارش ارسال نشد. دوباره تلاش کنید.')),
                     style: TextStyle(
                       fontFamily: MedSmarterTheme.fontFamily,
@@ -4261,7 +4302,9 @@ class _AdverseEventReportScreenState extends State<AdverseEventReportScreen> {
                     Expanded(
                       flex: 2,
                       child: PuffyButton(
-                        label: st == AdverseEventSubmissionState.submitting ? 'در حال ذخیره…' : 'ذخیره در حساب',
+                        label: st == AdverseEventSubmissionState.submitting
+                            ? 'در حال ذخیره…'
+                            : 'ذخیره در حساب',
                         onPressed: () => widget.onSubmitReport(
                           _medId,
                           _descCtrl.text.trim(),

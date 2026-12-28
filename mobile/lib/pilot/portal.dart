@@ -82,7 +82,23 @@ class PilotPortal extends StatelessWidget {
         return RecordsScreen(key: ObjectKey(me), client: PilotRecords(session));
       return Scaffold(
         appBar: AppBar(
-          title: Text(ai ? _t(c, 'دستیار هوشمند', 'AI Assistant') : me['name']),
+          title: ai
+              ? Text(_t(c, 'دستیار هوشمند', 'AI Assistant'))
+              : Row(
+                  children: [
+                    Icon(
+                      Icons.forum_rounded,
+                      color: Theme.of(c).colorScheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _t(c, 'گفت‌وگوها', 'Chats'),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
           actions: [
             SafetyButton(session),
             if ([

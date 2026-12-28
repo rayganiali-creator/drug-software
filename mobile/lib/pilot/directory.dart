@@ -275,79 +275,112 @@ class _DirectoryState extends State<_Directory> {
   List<Widget> reviewCards() => [
     for (final p in reviews)
       Card(
-        child: Column(
-          children: [
-            ListTile(
-              leading: _badge(Icons.health_and_safety_rounded, Colors.teal),
-              title: Text("${p['name']} · ${label(p['role'])}"),
-              subtitle: Text(
-                p['status'] == 'pending'
-                    ? (role == 'patient'
-                          ? t(
-                              'اجازه می‌دهید برای بررسی داروها پروندهٔ شما را ببیند؟',
-                              'Allow access for medication review?',
-                            )
-                          : t('در انتظار تصمیم بیمار', 'Awaiting patient'))
-                    : (p['fields'] as List).map((x) => fields[x]).join('، '),
-              ),
-            ),
-            Text(
-              {
-                    'pending': 'در انتظار',
-                    'granted': 'فعال',
-                    'revoked': 'لغو شده',
-                    'expired': 'منقضی',
-                    'denied': 'رد شده',
-                    'suspended': 'معلق',
-                  }[p['status']] ??
-                  '',
-            ),
-            if (p['expires'] != null)
-              Text(
-                "پایان اعتبار • ${DateTime.fromMillisecondsSinceEpoch(p['expires'] * 1000).toLocal().toString().split(' ').first}",
-              ),
-            if (role != 'patient' &&
-                !['granted', 'pending'].contains(p['status']))
-              TextButton(
-                onPressed: busy
-                    ? null
-                    : () => decide('review_again', {'peer': p['peer']}),
-                child: const Text('درخواست مجدد'),
-              ),
-            if (role == 'patient' && p['status'] == 'granted')
-              TextButton(
-                onPressed: busy
-                    ? null
-                    : () => decide('review_suspend', {'peer': p['peer']}),
-                child: const Text('تعلیق دسترسی'),
-              ),
-            if (role == 'patient')
-              FilledButton.tonal(
-                onPressed: busy ? null : () => review(p),
-                child: Text(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: _badge(Icons.verified_user_rounded, Colors.teal),
+                title: Text("${p['name']} · ${label(p['role'])}"),
+                subtitle: Text(
                   p['status'] == 'pending'
-                      ? t('بررسی و پاسخ', 'Review request')
-                      : 'اعطای مجدد یا تمدید',
+                      ? (role == 'patient'
+                            ? t(
+                                'اجازه می‌دهید برای بررسی داروها پروندهٔ شما را ببیند؟',
+                                'Allow access for medication review?',
+                              )
+                            : t('در انتظار تصمیم بیمار', 'Awaiting patient'))
+                      : (p['fields'] as List).map((x) => fields[x]).join('، '),
                 ),
               ),
-            if (p['status'] == 'granted')
-              TextButton(
-                onPressed: busy
-                    ? null
-                    : () => role == 'patient'
-                          ? decide('review_reply', {
-                              'peer': p['peer'],
-                              'fields': [],
-                              'revoke': true,
-                            })
-                          : open(CarePage(s)),
-                child: Text(
-                  role == 'patient'
-                      ? t('لغو همهٔ دسترسی‌های این فرد', 'Revoke all access')
-                      : t('مشاهدهٔ پرونده‌های مجاز', 'View permitted records'),
-                ),
+              const Divider(height: 24),
+              Wrap(
+                spacing: 16,
+                runSpacing: 6,
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  Text(
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    {
+                          'pending': 'در انتظار',
+                          'granted': 'فعال',
+                          'revoked': 'لغو شده',
+                          'expired': 'منقضی',
+                          'denied': 'رد شده',
+                          'suspended': 'معلق',
+                        }[p['status']] ??
+                        '',
+                  ),
+                  if (p['expires'] != null)
+                    Text(
+                      "پایان اعتبار • ${DateTime.fromMillisecondsSinceEpoch(p['expires'] * 1000).toLocal().toString().split(' ').first}",
+                    ),
+                ],
               ),
-          ],
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                alignment: WrapAlignment.center,
+                children: [
+                  if (role != 'patient' &&
+                      !['granted', 'pending'].contains(p['status']))
+                    TextButton(
+                      onPressed: busy
+                          ? null
+                          : () => decide('review_again', {'peer': p['peer']}),
+                      child: const Text('درخواست مجدد'),
+                    ),
+                  if (role == 'patient' && p['status'] == 'granted')
+                    TextButton.icon(
+                      icon: const Icon(Icons.pause_circle_outline),
+                      onPressed: busy
+                          ? null
+                          : () => decide('review_suspend', {'peer': p['peer']}),
+                      label: const Text('تعلیق دسترسی'),
+                    ),
+                  if (role == 'patient')
+                    FilledButton.tonal(
+                      onPressed: busy ? null : () => review(p),
+                      child: Text(
+                        p['status'] == 'pending'
+                            ? t('بررسی و پاسخ', 'Review request')
+                            : 'اعطای مجدد یا تمدید',
+                      ),
+                    ),
+                  if (p['status'] == 'granted')
+                    TextButton(
+                      onPressed: busy
+                          ? null
+                          : () => role == 'patient'
+                                ? decide('review_reply', {
+                                    'peer': p['peer'],
+                                    'fields': [],
+                                    'revoke': true,
+                                  })
+                                : open(CarePage(s)),
+                      child: Text(
+                        role == 'patient'
+                            ? t(
+                                'لغو همهٔ دسترسی‌های این فرد',
+                                'Revoke all access',
+                              )
+                            : t(
+                                'مشاهدهٔ پرونده‌های مجاز',
+                                'View permitted records',
+                              ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
   ];
@@ -461,9 +494,14 @@ class _DirectoryState extends State<_Directory> {
               children: [
                 for (final key in groups)
                   SizedBox(
-                    width: (box.maxWidth - 10) / 2,
+                    width: box.maxWidth < 340
+                        ? box.maxWidth
+                        : (box.maxWidth - 10) / 2,
                     child: Material(
-                      color: colors.surfaceContainerLow,
+                      color: Color.alphaBlend(
+                        _groups[key]!.tint.withValues(alpha: 0.06),
+                        colors.surface,
+                      ),
                       borderRadius: BorderRadius.circular(20),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(20),
@@ -474,30 +512,26 @@ class _DirectoryState extends State<_Directory> {
                           ),
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.all(13),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                            horizontal: 10,
+                          ),
+                          child: Row(
                             children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  _badge(
-                                    _groups[key]!.icon,
-                                    _groups[key]!.tint,
-                                  ),
-                                  Icon(
-                                    Icons.search_rounded,
-                                    color: colors.onSurfaceVariant,
-                                    size: 20,
-                                  ),
-                                ],
+                              _badge(_groups[key]!.icon, _groups[key]!.tint),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  label(key),
+                                  style: theme.textTheme.titleSmall,
+                                ),
                               ),
-                              const SizedBox(height: 8),
-                              Text(
-                                label(key),
-                                style: theme.textTheme.titleSmall,
-                              ),
+                              if (box.maxWidth > 410)
+                                Icon(
+                                  Icons.arrow_forward_ios_rounded,
+                                  color: colors.onSurfaceVariant,
+                                  size: 15,
+                                ),
                             ],
                           ),
                         ),

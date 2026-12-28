@@ -108,9 +108,15 @@ def evaluate(db,p,profile,ts):
     status=('اولویت بالا • بررسی سریع با متخصص' if any(r['level']=='danger' for r in matches)
             else 'نیاز به بررسی' if findings else 'شواهد ناکافی' if assessment['unknown']
             else 'کمتر از دو دارو برای مقایسه')
+    known=set(interactions.INDEX.values())
+    recognized={interactions.ingredient(d) for d in drugs}
+    code=('alert' if matches else 'clear' if len(recognized)>=2 and recognized<=known
+          and not findings else 'unknown')
+    if code=='clear':
+        status='بررسی محدود به تداخل‌های ثبت‌شده است'
     if assessment['unknown']:
         findings.append(dict(title='زوج‌های بدون شواهد کافی',detail='\n'.join(' + '.join(pair) for pair in assessment['unknown'][:50])))
-    return dict(status=status,findings=findings[:50])
+    return dict(status=status,findings=findings[:50],interaction=code)
 
 
 def minutes(d,date):

@@ -55,6 +55,19 @@ def route(api,route,me,session,data):
         if not active(db,session,uid,api.now()):raise api.Error(401)
         if route=='agent_start':
             api.conversations15.require(api,db,uid,data.get('chat',''))
+            if not check and not data.get('use_medications'):
+                # Resolve within the same chat and then within the current multipart request.
+                row=api.intent15.recall(db,uid,data.get('chat',''),None,session,api.now(),q)
+                anchor=row['question'] if row else ''
+                for step in plan:
+                    if step[0]=='retrieve':
+                        original=step[1]
+                        resolved,uncertain=api.intent15.resolve(original,anchor,{})
+                        if uncertain:
+                            resolved=original
+                        anchor=resolved
+                    if step[0] in ('retrieve','web','clinical'):
+                        step[1]=resolved
             db.execute('INSERT OR IGNORE INTO agent_jobs(id,uid,session,nonce,question,plan,created,updated,chat) VALUES(?,?,?,?,?,?,?,?,?)',
                        (secrets.token_hex(16),uid,session,nonce,'بررسی سند PDF' if 'pdf' in data else q,json.dumps(plan),api.now(),api.now(),data.get("chat","")))
             r=db.execute('SELECT * FROM agent_jobs WHERE uid=? AND session=? AND nonce=?',(uid,session,nonce)).fetchone()

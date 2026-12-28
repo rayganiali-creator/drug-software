@@ -175,11 +175,22 @@ def focus(body,terms,limit=1100):
             limit-=len(sentence)+3
     return ' … '.join(chosen[i] for i in sorted(chosen)) or body[:1100]
 
+def simple_model():
+    from urllib.parse import urlsplit
+    base=os.getenv("AI_MODEL","")
+    configured=os.getenv("AI_SIMPLE_MODEL")
+    if configured:
+        return configured
+    if base=="deepseek-flash" and urlsplit(os.getenv("AI_URL","")).hostname=="api.avalai.ir":
+        return "gpt-4.1-nano"
+    return base
+
+
 def display_config():
     base=os.getenv('AI_MODEL')
     return dict(model=base,planner=os.getenv('AI_PLANNER_MODEL') or base,
                 research=os.getenv('AI_RESEARCH_MODEL') or base,
-                simple=os.getenv('AI_SIMPLE_MODEL') or base,
+                simple=simple_model(),
                 document=os.getenv('AI_DOCUMENT_MODEL') or base,
                 direct=os.getenv('AI_ASSISTANT_DIRECT')=='1',
                 web=os.getenv('AI_WEB_SEARCH','1')=='1',

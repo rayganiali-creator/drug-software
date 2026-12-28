@@ -825,21 +825,28 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
                     constraints: const BoxConstraints(maxWidth: 620),
                     child: Align(
                       alignment: Alignment.centerRight,
-                      child: SizedBox.square(
-                        dimension: 36,
-                        child: IconButton(
-                          padding: EdgeInsets.zero,
-                          iconSize: 19,
-                          tooltip: _dark ? 'حالت روشن' : 'حالت تاریک',
-                          icon: Icon(
-                            _dark
-                                ? Icons.light_mode_outlined
-                                : Icons.dark_mode_outlined,
+                      child: Material(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
+                        shape: const CircleBorder(),
+                        child: SizedBox.square(
+                          dimension: 40,
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            iconSize: 19,
+                            key: const ValueKey('theme-switch'),
+                            icon: Icon(
+                              _dark
+                                  ? Icons.light_mode_outlined
+                                  : Icons.dark_mode_outlined,
+                              semanticLabel: _dark ? 'حالت روشن' : 'حالت تاریک',
+                            ),
+                            onPressed: () {
+                              setState(() => _dark = !_dark);
+                              widget.prefs?.setBool('local.dark', _dark);
+                            },
                           ),
-                          onPressed: () {
-                            setState(() => _dark = !_dark);
-                            widget.prefs?.setBool('local.dark', _dark);
-                          },
                         ),
                       ),
                     ),
@@ -1006,9 +1013,14 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     };
   }
 
-  Widget _sectionPage(AppSection section, Widget child) => Theme(
-    data: _suppliedTheme(_dark, section: section),
-    child: AppBackdrop(child: child),
+  Widget _sectionPage(AppSection section, Widget child) => Builder(
+    builder: (ctx) => Theme(
+      data: _suppliedTheme(
+        Theme.of(ctx).brightness == Brightness.dark,
+        section: section,
+      ),
+      child: AppBackdrop(child: child),
+    ),
   );
 
   ThemeData _suppliedTheme(bool dark, {AppSection? section}) {
@@ -1101,36 +1113,20 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
         onLogDoseTap: (entry) => _logSuppliedDose(context, entry, today),
         onProfileTap: () => setState(() => _tab = 4),
       ),
-      1 when patient => Column(
-        children: [
-          SafeArea(
-            bottom: false,
-            child: Wrap(
-              children: [
-                if (hasPilot) SafetyButton(_online),
-                TextButton.icon(
-                  onPressed: () => _manage(context),
-                  icon: const Icon(Icons.tune),
-                  label: const Text('مدیریت و نوبت‌ها'),
-                ),
-                if (hasPilot)
-                  IconButton(
-                    icon: const Icon(Icons.history),
-                    tooltip: 'سابقهٔ تغییرات',
-                    onPressed: () => _archive(context),
-                  ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: supplied.MedicationsListScreen(
-              medications: _medications.map(_suppliedMedication).toList(),
-              onAddMedicationTap: () => _openSuppliedMedication(context),
-              onSelectMedication: (medicine) =>
-                  _openSuppliedMedication(context, medicine),
-            ),
-          ),
-        ],
+      1 when patient => supplied.MedicationsListScreen(
+        medications: _medications.map(_suppliedMedication).toList(),
+        onAddMedicationTap: () => _openSuppliedMedication(context),
+        onSelectMedication: (medicine) =>
+            _openSuppliedMedication(context, medicine),
+        onManage: (m, action) => _manage(context, (m.name, action)),
+        safety: hasPilot
+            ? SafetyPage(
+                _online,
+                inline: true,
+                key: ValueKey(_medications.join('|')),
+                onHistory: () => _archive(context),
+              )
+            : null,
       ),
       2 when patient => supplied.RemindersScreen(
         dateLabel: MaterialLocalizations.of(context).formatFullDate(today),
@@ -3197,43 +3193,45 @@ class _LocalAccountAppState extends State<LocalAccountApp> {
     }
   }
 
-  Future<void> _manage(BuildContext c) async {
+  Future<void> _manage(BuildContext c, [(String, int)? direct]) async {
     final prefs = _prefs;
     if (prefs == null) return;
-    final choice = await showModalBottomSheet<(String, int)>(
-      context: c,
-      showDragHandle: true,
-      builder: (d) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            if (_medications.isEmpty)
-              const ListTile(title: Text('اول دارو را اضافه کنید.')),
-            for (final n in _medications)
-              ListTile(
-                title: Text(n),
-                subtitle: const Text('ویرایش مشخصات'),
-                onTap: () => Navigator.pop(d, (n, 0)),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: 'برنامه مصرف',
-                      icon: const Icon(Icons.schedule),
-                      onPressed: () => Navigator.pop(d, (n, 1)),
+    final choice =
+        direct ??
+        await showModalBottomSheet<(String, int)>(
+          context: c,
+          showDragHandle: true,
+          builder: (d) => SafeArea(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                if (_medications.isEmpty)
+                  const ListTile(title: Text('اول دارو را اضافه کنید.')),
+                for (final n in _medications)
+                  ListTile(
+                    title: Text(n),
+                    subtitle: const Text('ویرایش مشخصات'),
+                    onTap: () => Navigator.pop(d, (n, 0)),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'برنامه مصرف',
+                          icon: const Icon(Icons.schedule),
+                          onPressed: () => Navigator.pop(d, (n, 1)),
+                        ),
+                        IconButton(
+                          tooltip: 'قطع دارو',
+                          icon: const Icon(Icons.remove_circle_outline),
+                          onPressed: () => Navigator.pop(d, (n, 2)),
+                        ),
+                      ],
                     ),
-                    IconButton(
-                      tooltip: 'قطع دارو',
-                      icon: const Icon(Icons.remove_circle_outline),
-                      onPressed: () => Navigator.pop(d, (n, 2)),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
+                  ),
+              ],
+            ),
+          ),
+        );
     if (choice == null || !c.mounted || prefs != _prefs) return;
     final old = choice.$1;
     if (choice.$2 == 2) {

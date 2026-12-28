@@ -79,3 +79,40 @@ def purpose(q):
 def join_restatements(text):
     # A trailing request for explanation modifies the preceding clause.
     return re.sub(r'[؟?؛]+\s*(?:مکانیسمش|مکانیزمش|سازوکارش|علتش|دلیلش)\s+(?:چیه|چیست|رو توضیح بده)(?=\s*[؟?؛]|\s*$)', '',text).strip()
+
+
+def recall(db,uid,chat,parent,session,now,q):
+    """Keep clinical state short-lived. Recover topical anchors only from this thread."""
+    rows=db.execute("""SELECT id,question,state,created,session FROM assistant_turns
+      JOIN assistant_detail ON turn=id WHERE uid=? AND chat=? AND
+      (? IS NULL OR id<=?) AND (chat<>'' OR (session=? AND created>?) OR id=?)
+      ORDER BY id DESC LIMIT 16""",(uid,chat,parent,parent,session,now-1800,parent)).fetchall()
+    if not rows or (parent and rows[0]['id']!=parent):
+        return None
+    import json
+    last=dict(rows[0])
+    if last['session']!=session or last['created']<=now-1800:
+        last['state']='{}'
+    if parent or interactions.mentioned(q) and not re.match(r'^با ',q):
+        return last
+    for row in rows:
+        prev=row['question']
+        if re.search('موضوع جدید|سؤال جدید|سوال جدید',prev):
+            break
+        if interactions.mentioned(prev) or online14.concepts(prev) or cv.topic_evidence(prev)[0]:
+            last['question']=prev
+            break
+        if not (knowledge.is_followup(prev) or re.fullmatch(
+            r'(?:مرسی|ممنون|باشه|خب|بعدش|ادامه بده|بیشتر بگو|ساده تر بگو|واضح تر بگو|چرا|متوجه نشدم|میشه بیشتر توضیح بدی)',knowledge.norm(prev))):
+            break
+    return last
+
+
+def simple_local(q,docs,online):
+    if online or not docs or len(q)>95 or len(interactions.mentioned(q))>1:
+        return False
+    if classify(q) not in ('explain','steps') or knowledge.sensitive_question(q):
+        return False
+    if re.search(r'چرا|علت|مکان|سازوکار|تحلیل|خطر|باردار|کلیه|کبد|عوارض|همزمان|هم‌زمان|مقایسه|[؛]|[؟?].+\S|mechanism|why|risk',q,re.I):
+        return False
+    return bool(re.search(r'چیست|چیه|تعریف|کاربرد|برای چه|چطور|چگونه|what is|what are',q,re.I))
