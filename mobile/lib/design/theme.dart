@@ -432,6 +432,17 @@ ThemeData buildTheme(
 
   return ThemeData(
     useMaterial3: medTheme.useMaterial3,
+    dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 16),
+    listTileTheme: ListTileThemeData(
+      iconColor: c.textSecondary,
+      selectedColor: c.primaryInk,
+      selectedTileColor: c.primaryContainer,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: c.primary,
+      linearTrackColor: c.primaryContainer,
+    ),
     brightness: medTheme.brightness,
     fontFamily: MedTheme.fontFamily,
     colorScheme: scheme,

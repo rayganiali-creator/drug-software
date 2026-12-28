@@ -9,3 +9,6 @@ Future<String?> pickPdf() async {
   if (b.length > 1200000) throw FormatException();
   return base64Encode(b);
 }
+
+Future<void> openSource(String url) =>
+    const MethodChannel('medsmarter/source').invokeMethod('open', url);

@@ -12,3 +12,7 @@ Future<String?> pickPdf() async {
   await r.onLoadEnd.first;
   return (r.result as String).split(',').last;
 }
+
+Future<void> openSource(String url) async {
+  window.open(url, '_blank', 'noopener,noreferrer');
+}

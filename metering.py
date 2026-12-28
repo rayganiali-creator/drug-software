@@ -6,6 +6,7 @@ import os
 from datetime import datetime, timezone, timedelta
 import source_manager
 
+job_id=contextvars.ContextVar('agent_job',default=None)
 identity = contextvars.ContextVar('identity',default=('system','internal'))
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS ai_policy(id INTEGER PRIMARY KEY, cap INTEGER NOT NULL);
@@ -44,7 +45,7 @@ def reserve(api,payload):
         if recent or pending>=q['remaining'] or not q['global_left']:
             raise api.Error(429)
         db.execute("UPDATE ai_meter SET fingerprint=hex(randomblob(24)) WHERE uid=? AND fingerprint=?",(uid,key))
-        db.execute("INSERT INTO ai_meter VALUES(?,?,?,?,?,?,'pending',NULL,NULL,NULL)",(uid,period,key,ts,feature,payload['model']))
+        db.execute("INSERT INTO ai_meter(uid,period,fingerprint,created,feature,model,state,job_id) VALUES(?,?,?,?,?,?,'pending',?)",(uid,period,key,ts,feature,payload['model'],job_id.get()))
         db.execute("INSERT INTO limits VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1",('ai:'+period,ts+32*86400))
     return uid,period,key
 

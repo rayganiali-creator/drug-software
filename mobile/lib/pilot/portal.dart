@@ -18,6 +18,7 @@ import '../features/auth/local_care_directory.dart';
 import 'session.dart';
 
 part 'directory.dart';
+part 'conversations.dart';
 
 String _t(BuildContext c, String fa, String en) =>
     Directionality.of(c) == TextDirection.rtl ? fa : en;
@@ -1199,6 +1200,9 @@ class _ThreadState extends State<_Thread> {
     );
   }
 
+  String title15 = '';
+  bool switching = false, olderTurns = false;
+  int? parent;
   bool useMeds = false;
   bool get ai => widget.peer == null;
   @override
@@ -1262,12 +1266,21 @@ class _ThreadState extends State<_Thread> {
     });
   }
 
-  Future<void> loadAssistantHistory() async {
+  Future<void> loadAssistantHistory({bool older = false}) async {
     try {
-      final result = await widget.session.call('assistant_history', {});
+      final cid = widget.session.currentChat;
+      final result = await widget.session.call('assistant_history', {
+        'chat': cid,
+        if (older) 'before': widget.session.evidence.last['turn_id'],
+      });
+      if (cid != widget.session.currentChat) return;
       if (!mounted || sending) return;
-      widget.session.answers.clear();
-      widget.session.evidence.clear();
+      if (!older) {
+        widget.session.answers.clear();
+        widget.session.evidence.clear();
+      }
+      title15 = result['title'] ?? '';
+      olderTurns = result['more'] == true;
       setState(() {
         for (final turn in (result['turns'] as List? ?? const [])) {
           widget.session.evidence.add(Map<String, dynamic>.from(turn));
@@ -1349,6 +1362,8 @@ class _ThreadState extends State<_Thread> {
       'question': text,
       'nonce': nonce,
       'verify': verifying,
+      'chat': widget.session.currentChat,
+      if (parent != null) 'parent': parent,
       if (pdf != null) 'pdf': pdf,
       if (useMeds && !verifying) 'use_medications': true,
     });
@@ -1358,7 +1373,7 @@ class _ThreadState extends State<_Thread> {
         throw StateError('توقف بررسی');
       setState(() {
         job = r['id'];
-        progress = r['progress'] ?? '';
+        progress = [r['phase'], r['progress']].whereType<String>().join('  ');
       });
       await Future.delayed(const Duration(milliseconds: 1300));
       if (!mounted) throw StateError('closed');
@@ -1369,7 +1384,7 @@ class _ThreadState extends State<_Thread> {
 
   Future<void> send() async {
     final text = editor.text.trim();
-    if (sending || blocked || text.isEmpty) return;
+    if (sending || switching || blocked || text.isEmpty) return;
     if (pending != text) {
       final random = Random.secure();
       nonce = List.generate(
@@ -1383,12 +1398,26 @@ class _ThreadState extends State<_Thread> {
       error = null;
     });
     try {
-      final result = ai && (verifying || multi || text.startsWith('https://'))
+      final result =
+          ai &&
+              (verifying ||
+                  multi ||
+                  text.startsWith('https://') ||
+                  RegExp(
+                    r'تحقیق|جستجو|جست‌وجو|آخرین|گایدلاین|research|latest|[؟?].+[؟?]',
+                    caseSensitive: false,
+                  ).hasMatch(text))
           ? await runJob(text)
           : await widget.session.call(
               ai ? 'ask' : 'send',
               ai
-                  ? {'question': text, if (useMeds) 'use_medications': true}
+                  ? {
+                      'question': text,
+                      'chat': widget.session.currentChat,
+                      'nonce': nonce,
+                      if (parent != null) 'parent': parent,
+                      if (useMeds) 'use_medications': true,
+                    }
                   : {
                       'peer': widget.peer,
                       'text': text,
@@ -1397,6 +1426,7 @@ class _ThreadState extends State<_Thread> {
                     },
             );
       if (ai) {
+        parent = null;
         widget.session.evidence.insert(0, result);
         widget.session.answers.insertAll(0, [result['answer'] as String, text]);
         useMeds = false;
@@ -1559,10 +1589,12 @@ class _ThreadState extends State<_Thread> {
                     ),
                   ),
                 if (row == null)
-                  SelectableText(
-                    body,
-                    style: TextStyle(color: ink, height: 1.65),
-                  )
+                  !mine
+                      ? _formattedAnswer(body, ink)
+                      : SelectableText(
+                          body,
+                          style: TextStyle(color: ink, height: 1.65),
+                        )
                 else
                   Text(body, style: TextStyle(color: ink, height: 1.65)),
                 if (row != null)
@@ -1738,7 +1770,10 @@ class _ThreadState extends State<_Thread> {
               constraints: const BoxConstraints(maxWidth: 820),
               child: Column(
                 children: [
-                  if (ai)
+                  if (ai) chatHeader(),
+                  if (ai &&
+                      count == 0 &&
+                      MediaQuery.viewInsetsOf(context).bottom == 0)
                     Padding(
                       padding: const EdgeInsets.all(8),
                       child: Text(
@@ -1752,7 +1787,9 @@ class _ThreadState extends State<_Thread> {
                       ),
                     ),
                   Expanded(
-                    child: count == 0
+                    child: count == 0 && ai
+                        ? startPanel()
+                        : count == 0
                         ? Center(
                             child: Padding(
                               padding: const EdgeInsets.all(28),
@@ -1806,7 +1843,8 @@ class _ThreadState extends State<_Thread> {
                             controller: scroll,
                             reverse: true,
                             padding: const EdgeInsets.all(14),
-                            itemCount: count + (more ? 1 : 0),
+                            itemCount:
+                                count + ((ai ? olderTurns : more) ? 1 : 0),
                             separatorBuilder: (_, _) =>
                                 const SizedBox(height: 8),
                             itemBuilder: (context, index) {
@@ -1815,7 +1853,11 @@ class _ThreadState extends State<_Thread> {
                                   child: TextButton(
                                     onPressed: loading
                                         ? null
-                                        : () => read(older: true),
+                                        : () => ai
+                                              ? loadAssistantHistory(
+                                                  older: true,
+                                                )
+                                              : read(older: true),
                                     child: Text(
                                       _t(
                                         context,
@@ -1855,6 +1897,11 @@ class _ThreadState extends State<_Thread> {
                                         ),
                                       ),
                                     bubble,
+                                    turnTools(
+                                      info,
+                                      answers[index + 1],
+                                      answers[index],
+                                    ),
                                     Wrap(
                                       children: [
                                         if (refs.isNotEmpty)
@@ -1874,9 +1921,7 @@ class _ThreadState extends State<_Thread> {
                                               builder: (ctx) => AlertDialog(
                                                 title: const Text('منابع پاسخ'),
                                                 content: SingleChildScrollView(
-                                                  child: SelectableText(
-                                                    refs.join('\n\n'),
-                                                  ),
+                                                  child: sourceList(refs),
                                                 ),
                                                 actions: [
                                                   TextButton(
@@ -1975,6 +2020,26 @@ class _ThreadState extends State<_Thread> {
                               }),
                       ),
                     ),
+                  if (ai && parent != null)
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.reply),
+                      title: Text(
+                        widget.session.evidence.firstWhere(
+                              (v) => v['turn_id'] == parent,
+                              orElse: () => {},
+                            )['question'] ??
+                            label(
+                              'پاسخ به سؤال قبلی',
+                              'Reply to previous question',
+                            ),
+                        maxLines: 1,
+                      ),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => setState(() => parent = null),
+                      ),
+                    ),
                   if (ai && !sending)
                     Wrap(
                       spacing: 6,
@@ -1982,7 +2047,9 @@ class _ThreadState extends State<_Thread> {
                       children: [
                         FilterChip(
                           avatar: const Icon(Icons.link, size: 17),
-                          label: const Text('راستی‌آزمایی لینک'),
+                          label: Text(
+                            label('راستی‌آزمایی لینک', 'Verify link'),
+                          ),
                           selected: verifying,
                           onSelected: (v) => setState(() {
                             verifying = v;
@@ -1994,7 +2061,7 @@ class _ThreadState extends State<_Thread> {
                         ),
                         if (!verifying)
                           FilterChip(
-                            label: const Text('چندمرحله‌ای'),
+                            label: Text(label('چندمرحله‌ای', 'Multi-step')),
                             selected: multi,
                             onSelected: (v) => setState(() {
                               multi = v;

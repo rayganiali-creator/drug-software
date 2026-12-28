@@ -77,6 +77,11 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        MethodChannel(engine.dartExecutor.binaryMessenger,"medsmarter/source").setMethodCallHandler { call,result ->
+            val uri = android.net.Uri.parse(call.arguments as? String ?: "")
+            if(uri.scheme != "https" || uri.host == null || uri.userInfo != null) result.error("invalid","Invalid URL",null)
+            else try { startActivity(Intent(Intent.ACTION_VIEW, uri)); result.success(null) } catch (_: ActivityNotFoundException) { result.error("missing","Browser unavailable",null) }
+        }
         PilotSessionStorage(this).attach(engine.dartExecutor.binaryMessenger)
         MethodChannel(engine.dartExecutor.binaryMessenger,"medsmarter/dose_alerts").setMethodCallHandler { call, result ->
             when (call.method) {

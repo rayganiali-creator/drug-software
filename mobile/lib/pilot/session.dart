@@ -85,6 +85,7 @@ class PilotSession extends ChangeNotifier {
   }
 
   final drafts = <String, String>{};
+  String currentChat = '';
   final answers = <String>[];
   final evidence = <Map<String, dynamic>>[];
 
@@ -141,6 +142,7 @@ class PilotSession extends ChangeNotifier {
     if (role != null && result['user']['role'] != role)
       throw const PilotError(403);
     drafts.clear();
+    currentChat = '';
     answers.clear();
     evidence.clear();
     _token = kIsWeb && remember ? _webSession : result['token'] as String;
@@ -221,6 +223,7 @@ class PilotSession extends ChangeNotifier {
     _token = null;
     user = null;
     drafts.clear();
+    currentChat = '';
     answers.clear();
     evidence.clear();
     if (old != null) unawaited(_revoke(old));

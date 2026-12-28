@@ -25,6 +25,7 @@ with gzip.open(ROOT/'fda10.json.gz','rt') as stream:
     SNAPSHOT = json.load(stream)
 PAPERS=json.loads((ROOT/'papers10.json').read_text())
 PAPERS.update(json.loads((ROOT/'papers13.json').read_text()))
+PAPERS.update(json.loads((ROOT/'papers15.json').read_text()))
 REGISTRY.append(dict(name='Europe PMC',url='https://europepmc.org/',categories=['H. مطالعات'],topics=sorted({x['fa'] for x in PAPERS.values()}),access='API',license='CC BY (metadata supplied by Europe PMC)',api='https://europepmc.org/RestfulWebService',status='Available',published=None,updated=None,received=None,error=None,restriction='Abstracts only, attribute authors. No individual treatment advice.'))
 PRODUCTS = SNAPSHOT['products']
 SIGNALS = SNAPSHOT['signals']
@@ -130,7 +131,7 @@ def setup():
         CREATE TABLE IF NOT EXISTS revision(value TEXT PRIMARY KEY);
         """)
         release=SNAPSHOT['received']
-        revision=release+'-'+hashlib.sha256((ROOT/'papers13.json').read_bytes()).hexdigest()
+        revision=release+'-'+hashlib.sha256(json.dumps(PAPERS,sort_keys=True).encode()).hexdigest()
         if db.execute('SELECT 1 FROM revision WHERE value=?',(revision,)).fetchone():return
         for n,r in PRODUCTS.items():
             ingest(db,'openFDA',n,r['version'],'https://api.fda.gov/drug/label.json?search=set_id:'+r['set_id']+'&limit=1',dt.datetime.strptime(r['date'],'%Y%m%d').date().isoformat(),
@@ -302,13 +303,14 @@ def literature(q):
     text=cv.fold(q)
     if not cv.active() or not path().exists() or not re.search('پژوهش|مرور سیستماتیک|مطالعه|مقاله|متا انالیز|شواهد پژوهشی',text):
         return None,[]
-    matches=[p for p in PAPERS.values() if cv.fold(p['fa']) in text or p['topic'] in text]
+    matches=[p for p in PAPERS.values() if ' '+cv.fold(p['fa'])+' ' in ' '+text+' ' or ' '+cv.fold(p['topic'])+' ' in ' '+text+' ']
     if not matches:return None,[]
     topic=max(matches,key=lambda p:len(p['fa']))['topic']
+    if topic=='diabetes mellitus':topic='diabetes'
     docs=[]
     with connect() as db:
         for paper in matches:
-            if paper['topic']!=topic:continue
+            if paper['topic']!=topic and {topic,paper['topic']}!={'diabetes','diabetes mellitus'}:continue
             age=(dt.date.today()-dt.date.fromisoformat(paper['firstPublicationDate'])).days
             if age<0 or age>1826:continue
             row=db.execute("""SELECT id FROM docs WHERE provider='Europe PMC' AND name=? AND status='active'""",(paper['doi'],)).fetchone()

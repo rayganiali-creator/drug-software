@@ -13,7 +13,9 @@ CREATE INDEX IF NOT EXISTS agent_queue ON agent_jobs(status,updated);
 def view(r):
     plan=json.loads(r['plan'])
     done=len(json.loads(r['outputs']))
-    return dict(id=r['id'],status=r['status'],progress=f"{done} / {len(plan)}",
+    phases={'triage':'بررسی علائم هشدار','medications':'بررسی داروها','retrieve':'بازیابی منابع','clinical':'آماده‌سازی پاسخ','verify':'بررسی محتوا','web':'جست‌وجو در وب'}
+    phase=phases.get(plan[done][0],'') if done<len(plan) else ''
+    return dict(id=r['id'],phase=phase,status=r['status'],progress=f"{done} / {len(plan)}",
                 steps=[p[0] for p in plan],error=r['error'],**json.loads(r['result'] or '{}'))
 
 def route(api,route,me,session,data):
@@ -40,12 +42,15 @@ def route(api,route,me,session,data):
             parts=[p.strip() for p in re.split(r'[؟?؛\n]+|\s+(?:سپس|و بعد|همچنین)\s+',q) if p.strip()]
             if not 1<=len(parts)<=4:raise api.Error(400)
             for p in parts:
-                plan.extend([['retrieve',p],['clinical',p]])
+                plan.append(['retrieve',p])
+                if api.online14.requested(p):plan.append(['web',p])
+                plan.append(['clinical',p])
     with api.transaction() as db:
         if not active(db,session,uid,api.now()):raise api.Error(401)
         if route=='agent_start':
-            db.execute('INSERT OR IGNORE INTO agent_jobs(id,uid,session,nonce,question,plan,created,updated) VALUES(?,?,?,?,?,?,?,?)',
-                       (secrets.token_hex(16),uid,session,nonce,'بررسی سند PDF' if 'pdf' in data else q,json.dumps(plan),api.now(),api.now()))
+            api.conversations15.require(api,db,uid,data.get('chat',''))
+            db.execute('INSERT OR IGNORE INTO agent_jobs(id,uid,session,nonce,question,plan,created,updated,chat) VALUES(?,?,?,?,?,?,?,?,?)',
+                       (secrets.token_hex(16),uid,session,nonce,'بررسی سند PDF' if 'pdf' in data else q,json.dumps(plan),api.now(),api.now(),data.get("chat","")))
             r=db.execute('SELECT * FROM agent_jobs WHERE uid=? AND session=? AND nonce=?',(uid,session,nonce)).fetchone()
         else:
             key=api.clean(data.get('id'),40)
@@ -53,8 +58,12 @@ def route(api,route,me,session,data):
                 permissions_api.audit(db,uid,uid,'agent.cancel_request','self',api.now())
                 db.execute("UPDATE agent_jobs SET status='cancelled',updated=?,lease=NULL WHERE uid=? AND session=? AND id=? AND status IN ('pending','running')",(api.now(),uid,session,key))
             r=db.execute('SELECT * FROM agent_jobs WHERE id=? AND uid=? AND session=?',(key,uid,session)).fetchone()
-        if not r:raise api.Error(404)
-        return view(r)
+        if not r or route=='agent_start' and r['chat']!=data.get('chat',''):raise api.Error(404)
+        info=view(r)
+        info['usage']=dict(db.execute('''SELECT count(*) calls, sum(input) input_tokens, sum(output) output_tokens,
+             CASE WHEN count(cost)=count(*) THEN coalesce(sum(cost),0) END toman
+             FROM ai_meter WHERE uid=? AND job_id=?''',(uid,r['id'])).fetchone())
+        return info
 
 def active(db,session,uid,now):
     return db.execute('SELECT role FROM users JOIN sessions ON users.id=sessions.uid WHERE hash=? AND uid=? AND enabled=1 AND expires>?',(session,uid,now)).fetchone()
@@ -78,9 +87,14 @@ def execute(api,r,role,tool,q,prior):
     if tool=='retrieve':
         _,docs=clinical_search.retrieve(q)
         return dict(references=[api.reference_label(d) for d in docs[:3]])
+    if tool=='web':
+        key,docs=api.online14.investigate(q)
+        return dict(research=[key,docs])
     if tool=='clinical':
         local=clinical.assess(q)
-        if local:return local
+        if local and (local.get('urgency_level') or 'research' not in prior[-1]):return local
+        if 'research' in prior[-1]:
+            return api.answer_public_question(q,dict(answer=api.NOT_IN_SOURCE),role,research=prior[-1]['research'])
         return api.answer_public_question(q,dict(answer=api.NOT_IN_SOURCE),role,allowed=prior[-1]['references'])
     raise ValueError()
 
@@ -99,6 +113,7 @@ def tick(api):
             db.execute("UPDATE agent_jobs SET status='failed',error='expired_or_interrupted',lease=NULL WHERE id=?",(r['id'],))
             return True
         db.execute("UPDATE agent_jobs SET lease=?,status='running',attempts=attempts+1,updated=? WHERE id=?",(lease,now,r['id']))
+    job=metering.job_id.set(r['id'])
     token=metering.identity.set((r['uid'],'agent.'+tool))
     error=None
     try:
@@ -108,6 +123,7 @@ def tick(api):
         error=type(exc).__name__
     finally:
         metering.identity.reset(token)
+        metering.job_id.reset(job)
     with api.transaction() as db:
         if not db.execute('SELECT 1 FROM agent_jobs WHERE id=? AND lease=?',(r['id'],lease)).fetchone():return True
         if not active(db,r['session'],r['uid'],api.now()) or api.now()-now>=55 or api.now()-r['created']>150:
@@ -122,10 +138,10 @@ def tick(api):
             sources=list(dict.fromkeys(s for o in outputs for s in o.get('sources',[])))[:8]
             response=result.copy() if tool=='triage' else dict(answer='\n\n'.join(o['answer'][:4000] for o in outputs if o.get('answer')),sources=sources)
             if tool=='clinical':
-                response['answer']='\n\n'.join(f"{plan[j][1][:120]}\n{o['answer'][:2000]}" if plan[j][0]=='clinical' else o['answer'][:2000] for j,o in enumerate(outputs) if o.get('answer'))
+                response['answer']='\n\n'.join(f"{1+sum(x[0]=='clinical' for x in plan[:j])}. {o['answer'][:2000]}" if plan[j][0]=='clinical' else o['answer'][:2000] for j,o in enumerate(outputs) if o.get('answer'))
             response['outcome']='limited' if any(o.get('limited') or o.get('answer')==api.NOT_IN_SOURCE or 'سرویس هوش مصنوعی' in o.get('answer','') for o in outputs) else 'answered'
             response['tools_run']=[step[0] for step in plan[:len(outputs)]]
-            final=json.dumps(api.remember_answer(db,r['uid'],r['session'],response,r['question']))
+            final=json.dumps(api.remember_answer(db,r['uid'],r['session'],response,r['question'],r['chat'],r['nonce']))
             permissions_api.audit(db,r['uid'],r['uid'],'agent.completed',str(len(outputs)),api.now())
         db.execute('UPDATE agent_jobs SET outputs=?,status=?,updated=?,lease=NULL,attempts=0,error=NULL,result=? WHERE id=?',
                    (json.dumps(outputs),'completed' if done else 'pending',api.now(),final,r['id']))

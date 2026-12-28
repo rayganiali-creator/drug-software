@@ -85,12 +85,16 @@ def search(key):
     else:
         query=' AND '.join('TITLE_ABS:"'+term+'"' for term in key[1:])
         query+=f' AND (TITLE:"systematic review" OR TITLE:"meta-analysis") AND FIRST_PDATE:[{cutoff} TO {today}] AND OPEN_ACCESS:y AND LICENSE:"cc by"'
+        if key[0]=='guideline':
+            query=query.replace('TITLE_ABS:', 'TITLE:').replace('(TITLE:"systematic review" OR TITLE:"meta-analysis")','(TITLE:"guideline" OR TITLE:"guidelines")')
+        query+=' NOT TITLE:"protocol"'
         rows=get('https://www.ebi.ac.uk/europepmc/webservices/rest/search',dict(query=query,format='json',resultType='core',pageSize=8))['resultList']['result']
         for r in rows:
             if r.get('license')!='cc by' or not r.get('abstractText') or not r.get('authorString'):continue
             if not re.fullmatch(r'10\.\d{4,9}/[A-Za-z0-9._/-]+',r.get('doi','')):continue
             if re.search('protocol|retract|correction|erratum',r['title'],re.I):continue
             if not cutoff.isoformat()<=r.get('firstPublicationDate','')<=today.isoformat():continue
+            if key[0]=='guideline' and not re.search(r'guidelines? (for|on)|practice guidelines?|consensus guideline',r['title'],re.I):continue
             body=clean(r['abstractText'])
             if len(body)<200:continue
             docs.append(dict(source=clean(r['title'])+' | '+r['authorString']+' | CC BY | https://doi.org/'+r['doi'],
@@ -111,3 +115,68 @@ def retrieve(q):
             if len(cache)>=256:cache.pop(next(iter(cache)))
             cache[key]=(time.monotonic()+(21600 if docs else 120),docs)
     return ' '.join(key[1:]),docs
+
+# Explicit research uses an independent, allowlisted public vocabulary.
+RESEARCH=re.compile(r'جست.?وجو|جستجو|آخرین|گایدلاین|تازه.?ترین|تحقیق|latest|guideline|research|به.?روز',re.I)
+GUIDE=re.compile('گایدلاین|راهنمای بالینی|guideline',re.I)
+
+def requested(q):
+    return bool(RESEARCH.search(q)) and os.getenv('AI_WEB_SEARCH','1')=='1'
+
+def official(key):
+    """Optional Brave discovery. Only open pages explicitly licensed by operator."""
+    import verification
+    token=os.getenv('BRAVE_SEARCH_KEY')
+    hosts=set(os.getenv('AI_LICENSED_HOSTS','').split(',')) & verification.HOSTS
+    if not token or not hosts:return []
+    terms=' '.join(key[1:])+' clinical guideline'
+    req=urllib.request.Request('https://api.search.brave.com/res/v1/web/search?'+urllib.parse.urlencode(dict(q=terms,count=8)),headers={'X-Subscription-Token':token,'Accept':'application/json'})
+    with urllib.request.build_opener(NoRedirect).open(req,timeout=3) as res:
+        rows=json.loads(res.read(500000))['web']['results']
+    for row in rows:
+        url=row['url']
+        if urllib.parse.urlsplit(url).hostname not in hosts:continue
+        final,meta,text=verification.fetch(url)
+        if urllib.parse.urlsplit(final).hostname not in hosts:break
+        date=next((meta[k][:10] for k in ('article:published_time','citation_date','date') if meta.get(k)),None)
+        if not date or not 0<=(dt.date.today()-dt.date.fromisoformat(date)).days<=1825:break
+        if not all(t.lower() in text.lower() for t in key[1:]):break
+        paragraphs=[p for p in text.splitlines() if len(p)>90 and any(t.lower() in p.lower() for t in key[1:])]
+        if paragraphs:return [dict(source=final,published=date,section='public web',text=' '.join(paragraphs)[:850])]
+        break
+    return []
+
+def investigate(q):
+    import concurrent.futures
+    key=concepts(q)
+    if not key or not requested(q):return None,[]
+    if GUIDE.search(q):
+        directory=guide_link(key)
+        if directory:return 'guideline '+key[1],directory
+        key=('guideline',*key[1:2]) if key[0]=='label' else ('guideline',*key[1:])
+    def fetch(fn):
+        try:return fn()
+        except Exception:return []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        a=pool.submit(fetch,lambda:official(key))
+        b=pool.submit(fetch,lambda:search(key) if key[0]=='guideline' else retrieve(q)[1])
+    docs=a.result()+b.result()
+    return ' '.join(key),[dict(d,source=d['source']+' | بررسی آنلاین '+dt.date.today().isoformat()) for d in docs[:3]]
+
+# These are discovery records. Do not copy guidance into the model context.
+NICE={'hypertension':'ng136','asthma':'ng245','migraine':'cg150','heart failure':'ng106',
+      'atrial fibrillation':'ng196','depression':'ng222','chronic kidney disease':'ng203',
+      'gout':'ng219','rheumatoid arthritis':'ng100','endometriosis':'ng73'}
+
+def guide_link(key):
+    import verification
+    if not key or len(key)!=2 or key[1] not in NICE:return []
+    code=NICE[key[1]]
+    try:
+        final,metadata,_=verification.fetch('https://www.nice.org.uk/guidance/'+code)
+        if urllib.parse.urlsplit(final).hostname!='www.nice.org.uk' or '/'+code not in final.lower():return []
+        title=metadata.get('title','')
+        if not title or re.search('withdrawn|replaced|not found',title,re.I):return []
+        return [dict(source=title+' | '+final+' | بررسی آنلاین '+dt.date.today().isoformat(),
+                     document_id=code,section='directory',text='')]
+    except Exception:return []
