@@ -775,6 +775,8 @@ def reference_label(item):
 
 def answer_public_question(question, fallback, role="patient", *, allowed=None, online=False, research=None):
     api=runtime_sys.modules[__name__]
+    purpose=intent15.purpose(question)
+    question=intent15.normalize_query(question)
     safe_question,candidates=clinical_search.retrieve(question)
     if allowed is not None:
         candidates=[d for d in candidates if reference_label(d) in allowed]
@@ -821,7 +823,7 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
                 "If the references do not answer the question, reply {\"ids\":[],\"answer\":\"\"}."
             )},
             {"role": "user", "content": json.dumps(
-                {"question": safe_question, "references": references}, ensure_ascii=False
+                {"question": safe_question, "request": purpose, "references": references}, ensure_ascii=False
             )},
         ], (620 if len(candidates)>1 else 320) if online else 500)
     except (Error, OSError, ValueError) as error:
@@ -1142,8 +1144,15 @@ def _dispatch(route, data, auth, ip):
                 (uid,chat,parent,token_hash,now()-1800,parent)).fetchone()
             if parent and not previous:raise Error(404)
             state = json.loads(previous["state"]) if previous else None
+            resolved,ambiguity=intent15.resolve(question,previous["question"] if previous else None,state)
+            if data.get("use_medications"):
+                resolved,ambiguity=question,None
             if interactions.mentioned(question) or re.search('موضوع جدید|سؤال جدید',question):state=None
             local = clinical.assess(question,state)
+            if not local:
+                local=ambiguity
+            if not local and resolved!=question:
+                local=clinical.assess(resolved,state)
             if not local and not data.get("use_medications"):
                 local=intent15.clarify(question,previous)
             if local:
@@ -1189,13 +1198,13 @@ def _dispatch(route, data, auth, ip):
                 return remember_answer(db,uid,token_hash,local,question if "chat" in data else topic,chat,nonce)
             direct = os.getenv("AI_ASSISTANT_DIRECT") == "1"
             result = answer(
-                db, me, question, token_hash,
+                db, me, intent15.normalize_query(resolved), token_hash,
                 excerpt=not direct and os.getenv("AI_ASSISTANT_EXCERPT") == "1",
                 direct=direct,
             )
         if result.pop("_try_direct", False):
-            retrieval_question = question
-            if previous and (parent or not state or knowledge.is_followup(question)):
+            retrieval_question = resolved
+            if resolved==question and previous and (parent or not state or knowledge.is_followup(question)):
                 retrieval_question=intent15.context(question,previous['question'],bool(parent))
             response = answer_public_question(retrieval_question, result, me["role"])
             if response["answer"] == NOT_IN_SOURCE:
@@ -1205,6 +1214,8 @@ def _dispatch(route, data, auth, ip):
                                       ON CONFLICT(topic) DO UPDATE SET occurrences=occurrences+1,updated=excluded.updated""",
                                (topic or "unmatched", now()))
             context = response.pop("_context", None)
+            if resolved!=question and not interactions.mentioned(question):
+                response.setdefault("_state",{})["dialog_drugs"]=interactions.mentioned(resolved)
             if context or "chat" in data:
                 with transaction() as db:
                     if not db.execute("SELECT 1 FROM sessions WHERE hash=? AND expires>?", (token_hash, now())).fetchone():
@@ -1212,6 +1223,8 @@ def _dispatch(route, data, auth, ip):
                     return remember_answer(db,uid,token_hash,response,question if "chat" in data else context,chat,nonce)
             return clinical.present(response)
         result=add_public_excerpt(result)
+        if resolved!=question:
+            result.setdefault("_state",{})["dialog_drugs"]=interactions.mentioned(resolved)
         if "chat" in data:
             with transaction() as db:
                 if not agents13.active(db,token_hash,uid,now()):raise Error(401)

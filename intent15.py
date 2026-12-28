@@ -34,3 +34,43 @@ def checks(q,response):
                 repeats_question=text.strip().startswith(q.strip()),
                 checked_excerpts=len(quotes),
                 cited_claims=sum(c.get('source') in sources and c.get('sentence','') in text for c in quotes))
+
+# Resolve elliptical turns locally. Never concatenate free-form patient history
+# to a provider request or infer a drug pair from a new standalone topic.
+def resolve(q, previous, state):
+    text=knowledge.norm(q)
+    if not previous or re.search('موضوع جدید|سؤال جدید|سوال جدید',text):
+        return q,None
+    names=interactions.mentioned(q)
+    prior=(state or {}).get('dialog_drugs') or interactions.mentioned(previous)
+    pair=re.fullmatch(r'(?:و |پس )?با (?:قرص )?[^ ]+(?: هم)?(?: چی| چطور| چطوره| مشکلی داره| تداخل داره| میشه خورد| بخورم)?',text)
+    timing=re.fullmatch(r'(?:صبح|شب|قبل|بعد|کی|چه وقتی|چه موقع|ناشتا|با غذا)(?: .*)?',text) and re.search('بخورمش|بخورم|مصرفش|مصرف کنم|صبح یا شب|شب یا صبح',text)
+    if names and not (pair and len(names)==1 and names[0] not in prior):
+        return q,None
+    if not (pair or timing or knowledge.is_followup(q)):
+        return q,None
+    if not prior:
+        return q,None
+    if len(prior)>1:
+        return q,dict(intent='clarify',answer='منظورتان کدام دارو است؟ لطفاً نامش را بنویسید.')
+    if pair and names:
+        return 'تداخل '+prior[0]+' با '+names[0],None
+    if not names and (timing or knowledge.is_followup(q)) and not cv.topic_evidence(q)[0] and not online14.concepts(q):
+        return prior[0]+' '+q,None
+    return q,None
+
+
+def normalize_query(q):
+    text=knowledge.norm(q)
+    if re.fullmatch(r'(?:لطفا )?(?:چجوری|چطوری|چطور|چگونه) فشار(?:مو|م رو| خونمو| خونم رو| خون رو) (?:تو|توی|در) (?:خونه|خانه|منزل) (?:بگیرم|اندازه بگیرم|اندازه گیری کنم)',text):
+        return 'چگونه فشار خون را در خانه اندازه گیری کنم'
+    q=re.sub(r'با (?:چی|چه داروهایی) نباید (?:بخورم|مصرف کنم)', 'تداخلات دارویی و غذایی',q)
+    q=re.sub(r'\b(?:بخورمش|بخورم|میخورمش|میخورم)\b','مصرف',q)
+    return q
+
+
+def purpose(q):
+    # Preserve ordered constraints independently of the search engine's
+    # deduplicated and potentially translated bag of terms.
+    cues=set('چرا چگونه چطور چجوری چه چی کدام کدوم فرق تفاوت مقایسه بین با یا و همزمان نباید باید نیست ندارد بدون نه باعث قبل بعد غذا ناشتا صبح شب زمان مصرف عوارض تداخل تداخلات علائم خطر علت کاربرد پیشگیری درمان توضیح ساده خلاصه کامل دقیق'.split())
+    return dict(intent=classify(q),constraints=[w for w in knowledge.question_terms(q) if w in cues][:32])
