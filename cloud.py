@@ -94,7 +94,7 @@ if __name__ == "__main__":
             "--threads",
             "6",
             "--timeout",
-            "35",
+            "90",
             "--limit-request-line",
             "1024",
             "--limit-request-fields",

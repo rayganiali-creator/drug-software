@@ -466,11 +466,11 @@ def answer(db, me, q, session, *, excerpt=False, direct=False):
                 + "\nبررسی محدود است. نبود هشدار به معنی ایمنی نیست. / Limited coverage."
             )
         return {"answer": (text or "—") + "\nپرونده ثبت‌شده / Saved record"}
+    if direct:
+        return {"_try_direct": True}
     items = knowledge.lookup(q)
     if not items:
         result = {"answer": NOT_IN_SOURCE}
-        if direct:
-            result["_try_direct"] = True
         return result
     item = items[0]
     result = {"answer": item["text"] + "\n" + item["source"]}
@@ -481,7 +481,7 @@ def answer(db, me, q, session, *, excerpt=False, direct=False):
     return result
 
 
-def model_completion(messages, max_tokens):
+def model_completion(messages, max_tokens, timeout=18):
     endpoint, key, model = (os.getenv(k, "") for k in ("AI_URL", "AI_KEY", "AI_MODEL"))
     url = urlsplit(endpoint)
     if (
@@ -507,7 +507,7 @@ def model_completion(messages, max_tokens):
         "stream": False,
         "messages": messages,
     }
-    con = HTTPSConnection(url.hostname, timeout=12)
+    con = HTTPSConnection(url.hostname, timeout=timeout)
     try:
         con.request(
             "POST",
@@ -518,8 +518,8 @@ def model_completion(messages, max_tokens):
         response = con.getresponse()
         if response.status != 200:
             raise Error(502)
-        result = json.loads(response.read(65536))
-        return clean(result["choices"][0]["message"]["content"], 4000)
+        result = json.loads(response.read(262144))
+        return clean(result["choices"][0]["message"]["content"], 12000)
     except Exception:
         raise Error(502) from None
     finally:
@@ -581,12 +581,54 @@ def parse_model_answer(reply, count):
         return None
     if len(ids) > count or any(type(i) is not int or not 1 <= i <= count for i in ids):
         return None
-    if not ids:
-        return [], ""
     try:
-        return list(dict.fromkeys(ids)), clean(answer, 1500)
+        body = clean(answer, 6000) if answer.strip() else ""
     except Error:
         return None
+    if not ids:
+        return [], body
+    if not body:
+        return None
+    return list(dict.fromkeys(ids)), body
+
+
+def expand_question(question):
+    """Let the model turn everyday wording into bank search words."""
+    reply = model_completion([
+        {"role": "system", "content": (
+            "You help search a Persian medical reference bank. Read the user's message "
+            "like a conversation and return JSON only: "
+            "{\"keywords\":\"...\",\"reply\":\"...\"}. Put 2 to 6 main Persian medical "
+            "words (disease, drug, symptom or test) in keywords, even when the message "
+            "uses everyday or broken Persian. If the message is only a greeting, thanks "
+            "or small talk, leave keywords empty and write a short polite Persian reply "
+            "in reply. Do not answer medical questions here."
+        )},
+        {"role": "user", "content": question},
+    ], 180, timeout=8)
+    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", reply.strip())
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        return "", ""
+    try:
+        value = json.loads(text[start:end + 1])
+    except ValueError:
+        return "", ""
+    if not isinstance(value, dict):
+        return "", ""
+    keywords = value.get("keywords", "")
+    small_talk = value.get("reply", "")
+    if isinstance(keywords, list):
+        keywords = " ".join(str(word) for word in keywords)
+    if not isinstance(keywords, str) or not isinstance(small_talk, str):
+        return "", ""
+    try:
+        return (
+            clean(keywords, 200) if keywords.strip() else "",
+            clean(small_talk, 600) if small_talk.strip() else "",
+        )
+    except Error:
+        return "", ""
 
 
 def source_answer(candidates):
@@ -598,6 +640,15 @@ def source_answer(candidates):
 def answer_public_question(question, fallback):
     safe_question, candidates = knowledge.public_candidates(question)
     if not candidates:
+        try:
+            keywords, small_talk = expand_question(safe_question or question)
+        except (Error, OSError, ValueError):
+            keywords, small_talk = "", ""
+        if small_talk:
+            return {"answer": small_talk}
+        if keywords:
+            safe_question, candidates = knowledge.public_candidates(keywords)
+    if not candidates:
         return {"answer": NOT_IN_SOURCE}
     references = [
         {"id": index, "text": item["text"], "source": item["source"]}
@@ -606,17 +657,26 @@ def answer_public_question(question, fallback):
     try:
         reply = model_completion([
             {"role": "system", "content": (
-                "You answer health questions in Persian, using ONLY the given references. "
-                "Do not diagnose, prescribe or give doses. If the question is about the user's "
-                "own symptoms, give the general information from the references and advise "
-                "seeing a doctor. Reply with JSON only: "
-                "{\"ids\":[numbers of used references],\"answer\":\"short Persian answer\"}. "
-                "If the references do not answer the question, reply {\"ids\":[],\"answer\":\"\"}."
+                "You are a careful Persian medical information assistant. Read the user's "
+                "message like a real conversation: understand what the person means, even "
+                "in everyday or broken Persian, and analyze what they ask. Use ONLY the facts "
+                "in the given references. Do not add medical facts, numbers, diagnoses or "
+                "doses that are not in the references. Explain the answer in clear, simple "
+                "Persian in your own words: first answer the question directly, then add the "
+                "important details and practical points from the references. If the message "
+                "is about the user's own symptoms or situation, give the general information "
+                "from the references and tell them to see a doctor or pharmacist; for chest "
+                "pain, fainting, severe shortness of breath or other emergency signs, tell "
+                "them to get emergency care now. If the message is only a greeting, thanks "
+                "or small talk, reply briefly and politely with ids []. If the references "
+                "do not answer the question, use ids [] and answer empty. Never invent a "
+                "reference number or a fact. Reply with JSON only: "
+                "{\"ids\":[numbers of references you used],\"answer\":\"your Persian answer\"}."
             )},
             {"role": "user", "content": json.dumps(
-                {"question": safe_question, "references": references}, ensure_ascii=False
+                {"question": question, "references": references}, ensure_ascii=False
             )},
-        ], 500)
+        ], 1800, timeout=18)
     except (Error, OSError, ValueError):
         return source_answer(candidates)
     choice = parse_model_answer(reply, len(candidates))
@@ -624,6 +684,8 @@ def answer_public_question(question, fallback):
         return source_answer(candidates)
     used, text = choice
     if not used:
+        if text:
+            return {"answer": text}
         return {"answer": NOT_IN_SOURCE}
     sources = []
     for index in used:
@@ -714,7 +776,7 @@ def dispatch(route, data, auth, ip):
                 "SELECT 1 FROM sessions WHERE hash=? AND expires>?", (token_hash, now())
             ).fetchone():
                 raise Error(401)
-            question = clean(data.get("question"), 350)
+            question = clean(data.get("question"), 800)
             direct = os.getenv("AI_ASSISTANT_DIRECT") == "1"
             result = answer(
                 db, me, question, token_hash,

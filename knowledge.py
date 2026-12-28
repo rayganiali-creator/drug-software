@@ -191,9 +191,7 @@ def related_tokens(term, vocabulary, tokens):
 
 def public_candidates(question):
     terms = question_terms(question)
-    if not terms or len(terms) > 24 or re.search(r"\d|[@:/\\]", question):
-        return None, []
-    if PRIVATE_WORDS.intersection(terms):
+    if not terms or len(terms) > 40 or re.search(r"@|https?://|www\.|\d{5,}", question, re.I):
         return None, []
     state = index()
     if not state:
