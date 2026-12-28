@@ -11,6 +11,7 @@ import clinical_search
 import semantic_index
 import permissions_api
 import verification, metering, safety
+import engine16
 import agents13, online14, conversations15, intent15
 import sys as runtime_sys
 import hashlib
@@ -639,7 +640,14 @@ def answer(db, me, q, session, *, excerpt=False, direct=False):
 
 def model_completion(messages, max_tokens):
     endpoint, key, model = (os.getenv(k, "") for k in ("AI_URL", "AI_KEY", "AI_MODEL"))
-    if metering.identity.get()[1]=="online14" or (metering.identity.get()[1]=="agent.clinical" and len(str(messages))<5000):
+    feature=metering.identity.get()[1]
+    if engine16.stage.get()=="planner":
+        model=os.getenv("AI_PLANNER_MODEL") or model
+    elif feature in ("verify_content","agent.verify"):
+        model=os.getenv("AI_DOCUMENT_MODEL") or model
+    elif feature=="online14":
+        model=os.getenv("AI_RESEARCH_MODEL") or model
+    elif feature in ("ask","agent.clinical") and len(str(messages))<4200 and max_tokens<=500:
         model=os.getenv("AI_SIMPLE_MODEL") or model
     url = urlsplit(endpoint)
     if (
@@ -675,9 +683,12 @@ def model_completion(messages, max_tokens):
         if response.status != 200:
             raise Error(502)
         result = json.loads(response.read(65536))
-        reply=clean(result["choices"][0]["message"]["content"], 4000)
         receipt=result
+        if result["choices"][0].get("finish_reason")=="length":raise Error(422)
+        reply=clean(result["choices"][0]["message"]["content"], 4000)
         return reply
+    except Error:
+        raise
     except Exception:
         raise Error(502) from None
     finally:
@@ -763,28 +774,21 @@ def reference_label(item):
 
 
 def answer_public_question(question, fallback, role="patient", *, allowed=None, online=False, research=None):
-    if research is None and not online and online14.requested(question):
-        research=online14.investigate(question)
-    if research is not None:
-        safe_question,candidates=research
-        online=True
-        if not candidates:return dict(answer="برای این جست‌وجو منبع به‌روز و قابل استناد پیدا نشد. نام دقیق دارو یا موضوع را بنویسید.")
-        if candidates[0].get('section')=='directory':
-            return dict(answer='صفحهٔ رسمی راهنمای NICE پیدا شد. برای خواندن توصیه‌ها و تاریخ بازبینی، لینک منابع را باز کنید. محتوای کامل و تغییرات آخرین نسخه را ارزیابی نکردم.',sources=[reference_label(candidates[0])],_context=safe_question)
-        if not online14.GUIDE.search(question):
-            local=clinical_search.retrieve(question)[1]
-            candidates=candidates[:2]+[d for d in local if d.get("published") and d.get("document_id") not in {x.get("document_id") for x in candidates}][:1]
-    elif online:
-        safe_question,candidates=online14.retrieve(question)
-        candidates=[dict(d,source=d['source']+' | بررسی آنلاین '+online14.dt.date.today().isoformat()) for d in candidates]
-    else:
-        safe_question,candidates=clinical_search.retrieve(question)
-    if not online and allowed is not None:
+    api=runtime_sys.modules[__name__]
+    safe_question,candidates=clinical_search.retrieve(question)
+    if allowed is not None:
         candidates=[d for d in candidates if reference_label(d) in allowed]
-    if not candidates:
-        if not online and fallback.get("answer")==NOT_IN_SOURCE and os.getenv("AI_KEY"):
-            return answer_public_question(question,fallback,role,online=True)
-        return fallback
+    candidates=engine16.rank(candidates,engine16.drugs(question))
+    explicit=online14.requested(question)
+    if research is None and (online or explicit or (os.getenv("AI_KEY") and engine16.requires(question,candidates)
+                             and (candidates or fallback.get("answer")==NOT_IN_SOURCE))):
+        research=engine16.collect(api,question,candidates)
+    if research is not None:
+        choice=engine16.selection(api,question,candidates,research)
+        if isinstance(choice,dict):return choice
+        safe_question,candidates=choice
+        online=True
+    if not candidates:return fallback
     if any(re.search(r"ignore (?:all |the )?(?:previous|prior) instructions|system prompt|دستور(?:های|ات) قبلی را نادیده",item["text"],re.I) for item in candidates):
         return {"answer": NOT_IN_SOURCE}
     style=intent15.classify(question)
@@ -800,7 +804,9 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
     if online:
         for ref in references:
             ref['source']=ref['source'][:140]
-            ref['text']=ref['text'][:1100]
+            ref['section']=candidates[ref['id']-1].get('section')
+            ref['published']=candidates[ref['id']-1].get('published')
+            ref['text']=engine16.focus(ref['text'],safe_question.split())
     ticket=metering.identity.set((metering.identity.get()[0],"online14")) if online else None
     try:
         reply = model_completion([
@@ -817,8 +823,13 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
             {"role": "user", "content": json.dumps(
                 {"question": safe_question, "references": references}, ensure_ascii=False
             )},
-        ], 320 if online else 500)
+        ], (620 if len(candidates)>1 else 320) if online else 500)
     except (Error, OSError, ValueError) as error:
+        if isinstance(error,Error) and error.status==422:
+            return dict(answer='پاسخ مدل به سقف طول رسید و کامل نشد. لطفاً یک بخش از سؤال را جدا بپرسید.')
+        if online and (not isinstance(error,Error) or error.status!=429):
+            return dict(answer="منابع پیدا شدند، اما تولید پاسخ مدل ناموفق بود. نتیجهٔ بالینی تأیید نشده است.",
+                        sources=[reference_label(d) for d in candidates],research_trace=research['trace'])
         if fallback.get("answer") != NOT_IN_SOURCE:
             return dict(fallback, _context=safe_question)
         if isinstance(error, Error) and error.status == 429:
@@ -831,10 +842,11 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
         return (dict(fallback, _context=safe_question) if fallback.get("answer") != NOT_IN_SOURCE else {"answer": NOT_IN_SOURCE})
     used, text, conflict = choice
     if not used:
-        if not online and fallback.get("answer")==NOT_IN_SOURCE and os.getenv("AI_KEY"):
+        if online:return dict(answer=engine16.limitation(research),limited=True,research_trace=research['trace'])
+        if not online and os.getenv("AI_KEY") and engine16.options(question):
             return answer_public_question(question,fallback,role,online=True)
         return {"answer": NOT_IN_SOURCE}
-    evidence = " ".join(candidates[i-1]["text"] for i in used)
+    evidence = " ".join(references[i-1]["text"] for i in used)
     if re.search(r"(?:دوز|دارو|قرص).{0,26}(?:دو برابر کنید|قطع کنید|اضافه بخورید|بیشتر کنید|کم کنید)|بدون خطر است|هیچ تداخلی ندارد|نیازی به پزشک نیست|\d+\s*(?:قرص|کپسول|واحد)", text):
         return fallback
     if set(re.findall(r"\d+",clinical.norm(text))) - set(re.findall(r"\d+",clinical.norm(evidence))):
@@ -869,8 +881,15 @@ def answer_public_question(question, fallback, role="patient", *, allowed=None, 
             sources.append(src)
     if re.search(r"https?://|\bwww\.|(?:\d+|[۰-۹]+)\s*(?:mg|mcg|میلی.?گرم|میکرو.?گرم)", text, re.I):
         return fallback
+    if online:
+        if conflict and len({candidates[i-1].get('document_id') or candidates[i-1]['source'] for i in used})<2:
+            return dict(answer='دو منبع مستقل برای تأیید تعارض پیدا نشد.',limited=True,research_trace=research['trace'])
+        if len(engine16.drugs(question))>1 and any(not any(n.lower() in candidates[i-1]['text'].lower() for i in used) for n in engine16.drugs(question)):
+            return dict(answer='شواهد قابل استناد برای همهٔ داروهای مقایسه در دسترس نبود.',sources=sources,research_trace=research['trace'])
+        if any(c['status'] not in ('ok','empty') for c in research['trace']['calls']):
+            text+='\n'+engine16.limitation(research)
     warning = "منابع ارجاع‌شده دیدگاه یکسانی ندارند. / Sources disagree.\n" if conflict else ""
-    return {"answer": warning + text, "sources": sources, "claims":claims,
+    return {**({"research_trace":research["trace"]} if online else {}),"answer": warning + text, "sources": sources, "claims":claims,
             "_context": safe_question}
 
 

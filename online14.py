@@ -80,7 +80,7 @@ def search(key):
             if len(body)<60:continue
             docs.append(dict(source='openFDA | https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid='+r['set_id'],
                        published=str(date),version=r['version'],section=section,document_id=r['set_id'],
-                       text=drug+' '+str(r['openfda'].get('route',[]))+' '+body[:1100]))
+                       text=drug+' '+str(r['openfda'].get('route',[]))+' '+body[:12000]))
             break
     else:
         query=' AND '.join('TITLE_ABS:"'+term+'"' for term in key[1:])
@@ -99,7 +99,7 @@ def search(key):
             if len(body)<200:continue
             docs.append(dict(source=clean(r['title'])+' | '+r['authorString']+' | CC BY | https://doi.org/'+r['doi'],
                 published=r['firstPublicationDate'],section='abstract',document_id=r['doi'],version=r['pmid'],
-                text=clean(r['title'])[:200]+' … '+body[-700:]))
+                text=clean(r['title'])[:200]+' — '+body[:6500]))
             if len(docs)==2:break
     return docs
 

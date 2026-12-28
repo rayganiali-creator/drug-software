@@ -96,7 +96,12 @@ def fetch(url):
             if kind!='text/html':
                 return url,{},re.sub(r'(?m)^.*-->.*$','',raw.decode('utf-8','replace'))
             parser=Article()
-            parser.feed(raw.decode('utf-8','replace'))
+            page=raw.decode('utf-8','replace')
+            parser.feed(page)
+            if u.netloc=='www.nice.org.uk':
+                dates=re.findall(r'<time[^>]+datetime="(\d{4}-\d{2}-\d{2})"',page)
+                if dates:parser.meta['published']=dates[0]
+                if len(dates)>1:parser.meta['updated']=dates[1]
             body='\n'.join(parser.blocks)
             if len(body)<120 or re.search('captcha|access denied|checking your browser',body[:300],re.I):
                 raise ValueError()

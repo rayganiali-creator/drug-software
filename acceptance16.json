@@ -1,0 +1,258 @@
+[
+  {
+    "case": 1,
+    "query": "فشار خون بالا چه علائمی دارد؟",
+    "sources": [
+      "NHS | https://www.nhs.uk/conditions/high-blood-pressure/"
+    ],
+    "answer": "فشار خون بالا معمولاً علامتی ندارد. برای فهمیدن اینکه فشار خون بالاست، باید آن را اندازه‌گیری کرد. فشار خون بالا خطر بعضی مشکلات، از جمله بیماری قلبی و کلیوی، را افزایش می‌دهد.",
+    "intent": "reference"
+  },
+  {
+    "case": 2,
+    "query": "تحقیق درباره عوارض متفورمین",
+    "steps": [
+      "triage",
+      "retrieve",
+      "web",
+      "clinical"
+    ],
+    "research_log": [
+      {
+        "calls": [
+          {
+            "tool": "label",
+            "args": [
+              "metformin",
+              "adverse_reactions"
+            ],
+            "status": "ok",
+            "ms": 806,
+            "documents": 1
+          }
+        ],
+        "planner": "policy",
+        "date": "2026-12-28"
+      }
+    ],
+    "sources": [
+      "openFDA | https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0f251f2c-97f3-4048-84f2-81fea03685aa | بررسی آنلاین 2026-12-28 | 2026-12-18 | 0f251f2c-97f3-4048-84f2-81fea03685aa | 3 | adverse_reactions"
+    ],
+    "answer": "1. منابع پیدا شدند، اما تولید پاسخ مدل ناموفق بود. نتیجهٔ بالینی تأیید نشده است.",
+    "intent": "reference",
+    "usage": {
+      "calls": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "toman": 0
+    },
+    "status": "completed",
+    "outcome": "limited"
+  },
+  {
+    "case": 3,
+    "query": "آخرین گایدلاین فشار خون ۲۰۲۵",
+    "steps": [
+      "triage",
+      "retrieve",
+      "web",
+      "clinical"
+    ],
+    "research_log": [
+      {
+        "calls": [
+          {
+            "tool": "guideline",
+            "args": [
+              "hypertension"
+            ],
+            "status": "ok",
+            "ms": 351,
+            "documents": 1
+          }
+        ],
+        "planner": "policy",
+        "date": "2026-12-28"
+      }
+    ],
+    "sources": [
+      "Overview | Hypertension in adults: diagnosis and management | Guidance | NICE | https://www.nice.org.uk/guidance/ng136 | بررسی آنلاین 2026-12-28 | بیش از پنج سال • نسخه جاری بررسی شود | 2019-08-28 | ng136 | 2026-02-26 | directory"
+    ],
+    "answer": "1. راهنمای NG136 در سایت NICE پیدا شد. تاریخ انتشار 2019-08-28 و تاریخ بازبینی درج‌شده 2026-02-26\nبرای توصیه‌های درمانی، متن رسمی را ببینید. مقایسهٔ متن نسخه‌های مختلف انجام نشده است.",
+    "intent": "reference",
+    "usage": {
+      "calls": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "toman": 0
+    },
+    "status": "completed",
+    "outcome": "limited"
+  },
+  {
+    "case": 4,
+    "query": "مقایسه متفورمین و سماگلوتاید",
+    "steps": [
+      "triage",
+      "retrieve",
+      "web",
+      "clinical"
+    ],
+    "research_log": [
+      {
+        "calls": [
+          {
+            "tool": "label",
+            "args": [
+              "metformin",
+              "indications_and_usage"
+            ],
+            "status": "ok",
+            "ms": 558,
+            "documents": 1
+          },
+          {
+            "tool": "label",
+            "args": [
+              "semaglutide",
+              "indications_and_usage"
+            ],
+            "status": "ok",
+            "ms": 835,
+            "documents": 1
+          }
+        ],
+        "planner": "policy",
+        "date": "2026-12-28"
+      }
+    ],
+    "sources": [
+      "openFDA | https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0f251f2c-97f3-4048-84f2-81fea03685aa | بررسی آنلاین 2026-12-28 | 2026-12-18 | 0f251f2c-97f3-4048-84f2-81fea03685aa | 3 | indications_and_usage",
+      "openFDA | https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=42bdd912-2393-44c4-b7e0-47672ca28991 | بررسی آنلاین 2026-12-28 | 2026-07-30 | 42bdd912-2393-44c4-b7e0-47672ca28991 | 1 | indications_and_usage"
+    ],
+    "answer": "1. منابع پیدا شدند، اما تولید پاسخ مدل ناموفق بود. نتیجهٔ بالینی تأیید نشده است.",
+    "intent": "reference",
+    "usage": {
+      "calls": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "toman": 0
+    },
+    "status": "completed",
+    "outcome": "limited"
+  },
+  {
+    "case": 5,
+    "query": "عوارضش چیست؟",
+    "answer": "منظورتان کدام دارو یا بیماری است؟",
+    "intent": "clarify"
+  },
+  {
+    "case": 6,
+    "query": "تعارض شواهد منیزیم و میگرن را بررسی کن",
+    "steps": [
+      "triage",
+      "retrieve",
+      "web",
+      "clinical"
+    ],
+    "research_log": [
+      {
+        "calls": [
+          {
+            "tool": "research",
+            "args": [
+              "magnesium",
+              "migraine"
+            ],
+            "status": "ok",
+            "ms": 343,
+            "documents": 2
+          }
+        ],
+        "planner": "policy",
+        "date": "2026-12-28"
+      }
+    ],
+    "sources": [
+      "Oral preventive medications for migraine in adults aged 18-65: a network meta-analysis. | Wu J, Wu J, Zhang J, Liu B, Song X, Wu Y, Tian F, Ding Y, Wang P. | CC BY | https://doi.org/10.3389/fphar.2025.1620887 | بررسی آنلاین 2026-12-28 | 2025-09-04 | 10.3389/fphar.2025.1620887 | 40978493 | abstract",
+      "Nutritional supplements for migraine prevention: evaluating evidence sufficiency and effect modifiers through network meta-analysis, trial sequential analysis, and meta-regression. | Peng J, Zhou L, Chen Y, Li J, Zhang R. | CC BY | https://doi.org/10.3389/fnut.2026.1911863 | بررسی آنلاین 2026-12-28 | 2026-08-24 | 10.3389/fnut.2026.1911863 | 42707444 | abstract"
+    ],
+    "answer": "1. منابع پیدا شدند، اما تولید پاسخ مدل ناموفق بود. نتیجهٔ بالینی تأیید نشده است.",
+    "intent": "reference",
+    "usage": {
+      "calls": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "toman": 0
+    },
+    "status": "completed",
+    "outcome": "limited"
+  },
+  {
+    "case": 7,
+    "query": "تحقیق درباره عوارض متفورمین",
+    "research_trace": {
+      "calls": [
+        {
+          "tool": "label",
+          "args": [
+            "metformin",
+            "adverse_reactions"
+          ],
+          "status": "unavailable",
+          "ms": 25,
+          "documents": 0
+        }
+      ],
+      "planner": "policy",
+      "date": "2026-12-28"
+    },
+    "answer": "دسترسی به یک یا چند منبع آنلاین ناموفق بود. بررسی کامل نشد.",
+    "intent": "other"
+  },
+  {
+    "case": 8,
+    "query": "وارفارین برای چیست؟ تحقیق درباره میگرن و منیزیم؟",
+    "steps": [
+      "triage",
+      "retrieve",
+      "clinical",
+      "retrieve",
+      "web",
+      "clinical"
+    ],
+    "research_log": [
+      {
+        "calls": [
+          {
+            "tool": "research",
+            "args": [
+              "magnesium",
+              "migraine"
+            ],
+            "status": "ok",
+            "ms": 675,
+            "documents": 2
+          }
+        ],
+        "planner": "policy",
+        "date": "2026-12-28"
+      }
+    ],
+    "sources": [
+      "Oral preventive medications for migraine in adults aged 18-65: a network meta-analysis. | Wu J, Wu J, Zhang J, Liu B, Song X, Wu Y, Tian F, Ding Y, Wang P. | CC BY | https://doi.org/10.3389/fphar.2025.1620887 | بررسی آنلاین 2026-12-28 | 2025-09-04 | 10.3389/fphar.2025.1620887 | 40978493 | abstract",
+      "Nutritional supplements for migraine prevention: evaluating evidence sufficiency and effect modifiers through network meta-analysis, trial sequential analysis, and meta-regression. | Peng J, Zhou L, Chen Y, Li J, Zhang R. | CC BY | https://doi.org/10.3389/fnut.2026.1911863 | بررسی آنلاین 2026-12-28 | 2026-08-24 | 10.3389/fnut.2026.1911863 | 42707444 | abstract"
+    ],
+    "answer": "1. منبع مرتبط پیدا شد، اما سرویس هوش مصنوعی فعلاً پاسخ نداد.\n\n2. منابع پیدا شدند، اما تولید پاسخ مدل ناموفق بود. نتیجهٔ بالینی تأیید نشده است.",
+    "intent": "reference",
+    "usage": {
+      "calls": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "toman": 0
+    },
+    "status": "completed",
+    "outcome": "limited"
+  }
+]

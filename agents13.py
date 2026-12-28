@@ -43,7 +43,7 @@ def route(api,route,me,session,data):
             if not 1<=len(parts)<=4:raise api.Error(400)
             for p in parts:
                 plan.append(['retrieve',p])
-                if api.online14.requested(p):plan.append(['web',p])
+                if api.online14.requested(p) or api.engine16.need.search(p):plan.append(['web',p])
                 plan.append(['clinical',p])
     with api.transaction() as db:
         if not active(db,session,uid,api.now()):raise api.Error(401)
@@ -88,11 +88,12 @@ def execute(api,r,role,tool,q,prior):
         _,docs=clinical_search.retrieve(q)
         return dict(references=[api.reference_label(d) for d in docs[:3]])
     if tool=='web':
-        key,docs=api.online14.investigate(q)
-        return dict(research=[key,docs])
+        return dict(research=api.engine16.collect(api,q,clinical_search.retrieve(q)[1]))
     if tool=='clinical':
         local=clinical.assess(q)
         if local and (local.get('urgency_level') or 'research' not in prior[-1]):return local
+        clarification=api.intent15.clarify(q,None)
+        if clarification:return clarification
         if 'research' in prior[-1]:
             return api.answer_public_question(q,dict(answer=api.NOT_IN_SOURCE),role,research=prior[-1]['research'])
         return api.answer_public_question(q,dict(answer=api.NOT_IN_SOURCE),role,allowed=prior[-1]['references'])
@@ -140,6 +141,12 @@ def tick(api):
             if tool=='clinical':
                 response['answer']='\n\n'.join(f"{1+sum(x[0]=='clinical' for x in plan[:j])}. {o['answer'][:2000]}" if plan[j][0]=='clinical' else o['answer'][:2000] for j,o in enumerate(outputs) if o.get('answer'))
             response['outcome']='limited' if any(o.get('limited') or o.get('answer')==api.NOT_IN_SOURCE or 'سرویس هوش مصنوعی' in o.get('answer','') for o in outputs) else 'answered'
+            response['research_log']=[]
+            for o in outputs:
+                trace=o.get('research',{}).get('trace') or o.get('research_trace')
+                if trace and trace not in response['research_log']:response['research_log'].append(trace)
+                if o.get('limited') or 'تأیید نشده' in o.get('answer','') or 'پاسخ مدل' in o.get('answer',''):
+                    response['outcome']='limited'
             response['tools_run']=[step[0] for step in plan[:len(outputs)]]
             final=json.dumps(api.remember_answer(db,r['uid'],r['session'],response,r['question'],r['chat'],r['nonce']))
             permissions_api.audit(db,r['uid'],r['uid'],'agent.completed',str(len(outputs)),api.now())

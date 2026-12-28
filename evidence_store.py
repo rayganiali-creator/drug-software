@@ -26,6 +26,7 @@ with gzip.open(ROOT/'fda10.json.gz','rt') as stream:
 PAPERS=json.loads((ROOT/'papers10.json').read_text())
 PAPERS.update(json.loads((ROOT/'papers13.json').read_text()))
 PAPERS.update(json.loads((ROOT/'papers15.json').read_text()))
+PAPERS.update(json.loads((ROOT/"papers16.json").read_text()))
 REGISTRY.append(dict(name='Europe PMC',url='https://europepmc.org/',categories=['H. مطالعات'],topics=sorted({x['fa'] for x in PAPERS.values()}),access='API',license='CC BY (metadata supplied by Europe PMC)',api='https://europepmc.org/RestfulWebService',status='Available',published=None,updated=None,received=None,error=None,restriction='Abstracts only, attribute authors. No individual treatment advice.'))
 PRODUCTS = SNAPSHOT['products']
 SIGNALS = SNAPSHOT['signals']
