@@ -1,6 +1,6 @@
 """Single persistent volume, single instance, TLS terminated at the platform."""
 
-import os, sqlite3, time, threading
+import os, sqlite3, time, threading, json
 import mimetypes
 from pathlib import Path
 import server, knowledge, evidence_store
@@ -75,7 +75,9 @@ def application(env, start):
     path = env.get("PATH_INFO", "")
     if env.get("REQUEST_METHOD") == "GET" and path == "/version":
         start("200 OK", [("Content-Type", "application/json"), ("Cache-Control", "no-store")])
-        return [b'{"release":"care-integrated-v22"}']
+        return [json.dumps(dict(release="care-research-v23",
+                                google_overview_configured=server.overview23.enabled(),
+                                monthly_questions=server.source_manager.monthly_cap())).encode()]
     if env.get("REQUEST_METHOD") in ("GET", "HEAD") and not path.startswith("/v1/"):
         root = Path(__file__).with_name("web").resolve()
         target = (root / (path.lstrip("/") or "index.html")).resolve()
@@ -123,7 +125,7 @@ if __name__ == "__main__":
             "--threads",
             "24",
             "--timeout",
-            "35",
+            "190",
             "--limit-request-line",
             "1024",
             "--limit-request-fields",

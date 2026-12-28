@@ -6,6 +6,7 @@ import os
 from datetime import datetime, timezone, timedelta
 import source_manager
 
+question_id=contextvars.ContextVar("question_id",default=None)
 job_id=contextvars.ContextVar('agent_job',default=None)
 identity = contextvars.ContextVar('identity',default=('system','internal'))
 SCHEMA = """
@@ -22,7 +23,7 @@ def quota(db,uid,ts):
     start=datetime.fromtimestamp(ts,timezone.utc).date().replace(day=1)
     month=str(start)[:7]
     cap=db.execute('SELECT cap FROM ai_policy WHERE id=1').fetchone()[0]
-    used=db.execute("SELECT COUNT(*) FROM ai_meter WHERE uid=? AND period=? AND state='done'",(uid,month)).fetchone()[0]
+    used=db.execute("SELECT COUNT(DISTINCT coalesce(question_id,fingerprint)) FROM ai_meter WHERE uid=? AND period=? AND state='done'",(uid,month)).fetchone()[0]
     count=db.execute("SELECT n FROM limits WHERE k=?",('ai:'+month,)).fetchone()
     return dict(start=str(start),renew=str((start+timedelta(days=32)).replace(day=1)),cap=cap,
                 used=used,remaining=max(0,cap-used),global_left=max(0,source_manager.monthly_cap()-(count[0] if count else 0)))
@@ -31,6 +32,7 @@ def quota(db,uid,ts):
 def reserve(api,payload):
     uid,feature=identity.get()
     ts=api.now()
+    question=job_id.get() or question_id.get() or os.urandom(16).hex()
     # Suppress concurrent and immediate identical retries without saving PHI.
     encoded=json.dumps(payload,ensure_ascii=False,sort_keys=True).encode()
     if len(encoded)>60000:
@@ -39,17 +41,19 @@ def reserve(api,payload):
     with api.transaction() as db:
         q=quota(db,uid,ts)
         period=q['start'][:7]
-        db.execute("DELETE FROM ai_meter WHERE state='pending' AND created<?",(ts-120,))
+        db.execute("DELETE FROM ai_meter WHERE state='pending' AND created<?",(ts-210,))
+        existing=db.execute("SELECT 1 FROM ai_meter WHERE uid=? AND period=? AND question_id=?", (uid,period,question)).fetchone()
         recent=db.execute("SELECT 1 FROM ai_meter WHERE uid=? AND fingerprint=? AND created>?",(uid,key,ts-30)).fetchone()
-        pending=db.execute("SELECT COUNT(*) FROM ai_meter WHERE uid=? AND period=? AND state='pending'",(uid,period)).fetchone()[0]
-        if recent or pending>=q['remaining'] or not q['global_left']:
+        pending=db.execute("SELECT COUNT(DISTINCT question_id) FROM ai_meter WHERE uid=? AND period=? AND state='pending' AND NOT EXISTS (SELECT 1 FROM ai_meter m WHERE m.uid=ai_meter.uid AND m.period=ai_meter.period AND m.question_id=ai_meter.question_id AND m.state='done')",(uid,period)).fetchone()[0]
+        if recent or (not existing and (pending>=q['remaining'] or not q['global_left'])):
             err=api.Error(429)
             err.reason=('global' if not q['global_left'] else 'account' if not q['remaining']
                         else 'repeat' if recent else 'pending')
             raise err
         db.execute("UPDATE ai_meter SET fingerprint=hex(randomblob(24)) WHERE uid=? AND fingerprint=?",(uid,key))
-        db.execute("INSERT INTO ai_meter(uid,period,fingerprint,created,feature,model,state,job_id) VALUES(?,?,?,?,?,?,'pending',?)",(uid,period,key,ts,feature,payload['model'],job_id.get()))
-        db.execute("INSERT INTO limits VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1",('ai:'+period,ts+32*86400))
+        db.execute("INSERT INTO ai_meter(uid,period,fingerprint,created,feature,model,state,job_id,question_id) VALUES(?,?,?,?,?,?,'pending',?,?)",(uid,period,key,ts,feature,payload['model'],job_id.get(),question))
+        if not existing:
+            db.execute("INSERT INTO limits VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1",('ai:'+period,ts+32*86400))
     return uid,period,key
 
 
@@ -57,7 +61,10 @@ def finish(api,ticket,result):
     with api.transaction() as db:
         match=" WHERE uid=? AND period=? AND fingerprint=? AND state='pending'"
         if result is None:
+            row=db.execute("SELECT question_id FROM ai_meter"+match,ticket).fetchone()
             db.execute("DELETE FROM ai_meter"+match,ticket)
+            if row and not db.execute("SELECT 1 FROM ai_meter WHERE uid=? AND period=? AND question_id=?",(*ticket[:2],row[0])).fetchone():
+                db.execute("UPDATE limits SET n=max(0,n-1) WHERE k=?",("ai:"+ticket[1],))
             return
         usage=result.get('usage') or {}
         if not isinstance(usage,dict):

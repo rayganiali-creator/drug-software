@@ -1383,7 +1383,8 @@ class _ThreadState extends State<_Thread> {
       if (pdf != null) 'pdf': pdf,
       if (useMeds && !verifying) 'use_medications': true,
     });
-    for (var i = 0; i < 100; i++) {
+    final elapsed = Stopwatch()..start();
+    while (elapsed.elapsed < const Duration(minutes: 8)) {
       if (r['status'] == 'completed') return r;
       if (!mounted || ['failed', 'cancelled'].contains(r['status']))
         throw StateError('توقف بررسی');
@@ -1391,7 +1392,7 @@ class _ThreadState extends State<_Thread> {
         job = r['id'];
         progress = [r['phase'], r['progress']].whereType<String>().join('  ');
       });
-      await Future.delayed(const Duration(milliseconds: 1300));
+      await Future.delayed(Duration(milliseconds: elapsed.elapsed.inSeconds < 15 ? 1300 : 3000));
       if (!mounted) throw StateError('closed');
       r = await widget.session.call('agent_status', {'id': job});
     }
@@ -1420,7 +1421,7 @@ class _ThreadState extends State<_Thread> {
                   multi ||
                   text.startsWith('https://') ||
                   RegExp(
-                    r'تحقیق|جستجو|جست‌وجو|آخرین|گایدلاین|research|latest|[؟?].+[؟?]',
+                    r'سرچ|جست و جو|جست وجو|search|تحقیق|جستجو|جست‌وجو|آخرین|گایدلاین|research|latest|[؟?].+[؟?]',
                     caseSensitive: false,
                   ).hasMatch(text))
           ? await runJob(text)
@@ -2182,7 +2183,7 @@ class _ThreadState extends State<_Thread> {
                                 maxLength: verifying
                                     ? 3000
                                     : ai
-                                    ? 350
+                                    ? 1500
                                     : 1200,
                                 onChanged: (text) {
                                   if (!ai)

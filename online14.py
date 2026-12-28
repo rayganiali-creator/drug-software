@@ -26,6 +26,22 @@ TOPICS.update({
  'نمک':'sodium intake','اضطراب':'anxiety','درد مفصل':'joint pain','ریزش مو':'hair loss'})
 DRUGS={'متفورمین':'metformin','امپرازول':'omeprazole','سیتریزین':'cetirizine',
        'سماگلوتاید':'semaglutide','ملاتونین':'melatonin','لووتیروکسین':'levothyroxine'}
+TOPICS.update({cv.fold(k):v for k,v in {
+ 'فیبرومیالژیا':'fibromyalgia','فیبرومیالژی':'fibromyalgia','سردرد':'headache',
+ 'سرگیجه':'dizziness','تپش قلب':'palpitations','کمردرد':'low back pain',
+ 'بی اشتهایی':'loss of appetite','خستگی':'fatigue','اسهال':'diarrhea','یبوست':'constipation',
+ 'گلودرد':'sore throat','سرماخوردگی':'common cold','آنفولانزا':'influenza',
+ 'سندروم روده تحریک پذیر':'irritable bowel syndrome','سندرم روده تحریک پذیر':'irritable bowel syndrome',
+ 'روماتیسم مفصلی':'rheumatoid arthritis','لوپوس':'lupus','آرتروز':'osteoarthritis',
+ 'زخم معده':'gastric ulcer','سلیاک':'celiac disease','پارکینسون':'Parkinson disease',
+ 'آلزایمر':'Alzheimer disease','صرع':'epilepsy','ام اس':'multiple sclerosis',
+ 'تنبلی تخمدان':'polycystic ovary syndrome','تخمدان پلی کیستیک':'polycystic ovary syndrome',
+ 'پرکاری تیروئید':'hyperthyroidism','کمکاری تیروئید':'hypothyroidism',
+ 'کمبود آهن':'iron deficiency','چاقی':'obesity','لاغری':'weight loss','کاهش وزن':'weight loss',
+ 'آکنه':'acne','جوش صورت':'acne','وزوز گوش':'tinnitus','آپنه خواب':'sleep apnea',
+ 'اضطراب اجتماعی':'social anxiety','وسواس':'obsessive compulsive disorder',
+ 'اختلال دوقطبی':'bipolar disorder','حمله پانیک':'panic attack','سرفه':'cough'
+}.items()})
 SECTIONS=[('عوارض|عارضه|adverse|side effect','adverse_reactions'),
           ('منع مصرف|contraindication','contraindications'),
           ('شیردهی|lactation','nursing_mothers'),('بارداری|pregnan','pregnancy'),
@@ -57,7 +73,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args):return None
 
 def get(url,params):
-    with urllib.request.build_opener(NoRedirect).open(url+'?'+urllib.parse.urlencode(params),timeout=4) as res:
+    with urllib.request.build_opener(NoRedirect).open(url+'?'+urllib.parse.urlencode(params),timeout=10) as res:
         return json.loads(res.read(1500000))
 
 def clean(s):
@@ -117,7 +133,7 @@ def retrieve(q):
     return ' '.join(key[1:]),docs
 
 # Explicit research uses an independent, allowlisted public vocabulary.
-RESEARCH=re.compile(r'جست.?وجو|جستجو|آخرین|گایدلاین|تازه.?ترین|تحقیق|latest|guideline|research|به.?روز',re.I)
+RESEARCH=re.compile(r'سرچ|بگرد|پیدا کن|جست[‌ ]*و[‌ ]*جو|search|جست.?وجو|جستجو|آخرین|گایدلاین|تازه.?ترین|تحقیق|latest|guideline|research|به.?روز',re.I)
 GUIDE=re.compile('گایدلاین|راهنمای بالینی|guideline',re.I)
 
 def requested(q):

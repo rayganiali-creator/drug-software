@@ -105,7 +105,7 @@ class PilotSession extends ChangeNotifier {
       ..bodyBytes = utf8.encode(jsonEncode(data));
     if (token != null && token != _webSession)
       req.headers['Authorization'] = 'Bearer $token';
-    final res = await _client.send(req).timeout(const Duration(seconds: 32));
+    final res = await _client.send(req).timeout(Duration(seconds: path == 'ask' ? 170 : 32));
     final bytes = <int>[];
     await for (final part in res.stream.timeout(const Duration(seconds: 10))) {
       if (bytes.length + part.length > 300000) throw const PilotError(502);

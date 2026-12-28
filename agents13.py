@@ -21,7 +21,7 @@ def view(r):
 def route(api,route,me,session,data):
     uid=me['id']
     if route=='agent_start':
-        api.limit('plans:'+uid,5,60)
+        api.limit('plans:'+uid,15,60)
         nonce=api.clean(data.get('nonce'),80)
         q=api.clean(data.get('question'),3000)
         check=data.get('verify') is True or q.lower().startswith(('https://','http://'))
@@ -49,7 +49,7 @@ def route(api,route,me,session,data):
                     merged.append(p)
             for p in merged:
                 plan.append(['retrieve',p])
-                if api.online14.requested(p) or api.engine16.need.search(p):plan.append(['web',p])
+                if api.online14.requested(p) or (not api.overview23.enabled() and api.engine16.need.search(p)):plan.append(['web',p])
                 plan.append(['clinical',p])
     with api.transaction() as db:
         if not active(db,session,uid,api.now()):raise api.Error(401)
@@ -123,13 +123,13 @@ def tick(api):
     lease=secrets.token_hex(12)
     with api.transaction() as db:
         db.execute('DELETE FROM agent_jobs WHERE created<?',(now-86400,))
-        r=db.execute("SELECT * FROM agent_jobs WHERE status='pending' OR (status='running' AND updated<?) ORDER BY updated,created LIMIT 1",(now-55,)).fetchone()
+        r=db.execute("SELECT * FROM agent_jobs WHERE status='pending' OR (status='running' AND updated<?) ORDER BY updated,created LIMIT 1",(now-205,)).fetchone()
         if not r:return False
         outputs=json.loads(r['outputs'])
         plan=json.loads(r['plan'])
         tool,q=plan[len(outputs)]
         user=active(db,r['session'],r['uid'],now)
-        if not user or now-r['created']>150 or r['attempts']>=2 or (r['status']=='running' and tool in ('verify','clinical')):
+        if not user or now-r['created']>450 or r['attempts']>=2 or (r['status']=='running' and tool in ('verify','clinical')):
             db.execute("UPDATE agent_jobs SET status='failed',error='expired_or_interrupted',lease=NULL WHERE id=?",(r['id'],))
             return True
         db.execute("UPDATE agent_jobs SET lease=?,status='running',attempts=attempts+1,updated=? WHERE id=?",(lease,now,r['id']))
@@ -156,9 +156,9 @@ def tick(api):
         final=None
         if done:
             sources=list(dict.fromkeys(s for o in outputs for s in o.get('sources',[])))[:8]
-            response=result.copy() if tool=='triage' else dict(answer='\n\n'.join(o['answer'][:4000] for o in outputs if o.get('answer')),sources=sources)
+            response=result.copy() if tool=='triage' else dict(answer='\n\n'.join(o['answer'] for o in outputs if o.get('answer')),sources=sources)
             if tool=='clinical':
-                response['answer']='\n\n'.join(f"{1+sum(x[0]=='clinical' for x in plan[:j])}. {o['answer'][:2000]}" if plan[j][0]=='clinical' else o['answer'][:2000] for j,o in enumerate(outputs) if o.get('answer'))
+                response['answer']='\n\n'.join(f"{1+sum(x[0]=='clinical' for x in plan[:j])}. {o['answer']}" if plan[j][0]=='clinical' else o['answer'] for j,o in enumerate(outputs) if o.get('answer'))
             response['outcome']='limited' if any(o.get('limited') or o.get('answer')==api.NOT_IN_SOURCE or 'سرویس هوش مصنوعی' in o.get('answer','') for o in outputs) else 'answered'
             response['research_log']=[]
             for o in outputs:

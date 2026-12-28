@@ -56,6 +56,7 @@ def options(q):
     if len(names)>2:return []
     sections=[s for pat,s in web.SECTIONS if re.search(pat,clean,re.I)]
     choices=[('label',n,s) for s in (sections or ['indications_and_usage']) for n in names]
+    if not names:choices.extend(focused_keys(clean,key))
     if key and key not in choices:choices.append(key)
     if names and not sections and len(names)==1:choices.append(('label',names[0],'adverse_reactions'))
     if len(names)==1 and not sections:
@@ -67,6 +68,8 @@ def options(q):
 def requires(q,docs):
     if web.requested(q) or need.search(q) or year.search(q.translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹','0123456789'))):return True
     if not docs:return True
+    for facet in question_frame(q)['aspects']:
+        if facet in ('latest','comparison'):return True
     if all(d.get('published') and not current(d) and not d.get('expires') for d in docs):return True
     text=' '.join(d.get('text','').lower() for d in docs)
     return any(n.lower() not in text for n in drugs(q)) or any(d.get('conflict') for d in docs)
@@ -74,13 +77,13 @@ def requires(q,docs):
 def plan(api,q,keys,local):
     # No free text, session data or secret is exposed to the planning model.
     baseline=list(range(min(3,len(keys))))
-    if len(keys)<2 or not os.getenv('AI_KEY') or not os.getenv('AI_MODEL'):
+    if len(keys)<2 or all(k[0]=='research' for k in keys) or not os.getenv('AI_KEY') or not os.getenv('AI_MODEL'):
         return baseline,'policy'
     token=stage.set('planner')
     try:
         prompt=[dict(role='system',content='Select up to three distinct tool indices for this public medical intent. Prefer official labels for drug facts, systematic reviews for research. Return JSON {"intent":"compare|research|explain","calls":[0,1]} only.'),
-                dict(role='user',content=json.dumps(dict(intent=intent15.classify(q),tools=keys,local_sections=[d.get('section') for d in local[:3]])))]
-        obj=json.loads(api.model_completion(prompt,95))
+                dict(role='user',content=json.dumps(dict(intent=intent15.classify(q),request=question_frame(q),tools=keys,local_sections=[d.get('section') for d in local[:3]])))]
+        obj=json.loads(api.model_completion(prompt,1024))
         calls=obj['calls']
         if obj['intent'] not in ('compare','research','explain') or not isinstance(calls,list) or not 1<=len(calls)<=3 or not all(type(i)==int and 0<=i<len(keys) for i in calls):raise ValueError()
         mandatory=baseline[:len(drugs(q))] if len(drugs(q))>1 else [0]
@@ -119,6 +122,9 @@ def execute(key):
     return dict(tool=key[0],args=list(key[1:]),status=state,ms=int((time.monotonic()-start)*1000),documents=len(docs)),docs
 
 def collect(api,q,local):
+    import overview23
+    if overview23.enabled():
+        return overview23.collect(api,q)
     keys=options(q)
     trace=dict(calls=[],planner='policy',date=dt.date.today().isoformat())
     if not keys or os.getenv('AI_WEB_SEARCH','1')!='1':
@@ -136,7 +142,11 @@ def collect(api,q,local):
 
 def limitation(result):
     trace=result['trace']
-    if trace.get('reason')=='disabled':return 'جست‌وجوی آنلاین در تنظیمات سرور غیرفعال است.'
+    if trace.get('planner')=='google_ai_overview' and trace.get('calls'):
+        import overview23
+        if result['docs']:return 'خلاصهٔ گوگل برای پاسخ به این سؤال اطلاعات کافی نداشت.'
+        return overview23.limitation(trace)
+    if trace.get('reason')=='disabled' :return 'جست‌وجوی آنلاین در تنظیمات سرور غیرفعال است.'
     if trace.get('reason'):return 'عبارت عمومی مطمئنی برای جست‌وجو پیدا نکردم. نام دقیق دارو یا بیماری را بدون اطلاعات شخصی می‌نویسید؟'
     if any(c['status'] not in ('ok','empty') for c in trace['calls']):return 'دسترسی به یک یا چند منبع آنلاین ناموفق بود. بررسی کامل نشد.'
     return 'در منابع بررسی‌شده شواهد کافی پیدا نشد.'
@@ -146,6 +156,7 @@ def selection(api,q,local,result):
     docs=result['docs']
     if not docs:return dict(answer=limitation(result),limited=True,research_trace=trace)
     d=docs[0]
+    if trace.get('planner')=='google_ai_overview':return result['query'],docs
     if d.get('section')=='directory':
         dates=('تاریخ انتشار '+d['published']+' ' if d.get('published') else '')+('و تاریخ بازبینی درج‌شده '+d['version'] if d.get('version') else '')
         return dict(answer='راهنمای '+d['document_id'].upper()+' در سایت NICE پیدا شد. '+dates+
@@ -157,7 +168,7 @@ def selection(api,q,local,result):
     if not merged:return dict(answer=limitation(result),limited=True,research_trace=trace)
     return result['query'],merged[:4]
 
-def focus(body,terms,limit=1100):
+def focus(body,terms,limit=3600):
     """Select intact relevant sentences, retaining conclusions when available."""
     if len(body)<=limit:return body
     sentences=re.split(r'(?<=[.!?])\s+|\n+',body)
@@ -193,9 +204,49 @@ def display_config():
                 simple=simple_model(),
                 document=os.getenv('AI_DOCUMENT_MODEL') or base,
                 direct=os.getenv('AI_ASSISTANT_DIRECT')=='1',
-                web=os.getenv('AI_WEB_SEARCH','1')=='1',
+                web=os.getenv('AI_WEB_SEARCH','1')=='1',google_overview=bool(os.getenv('SERPAPI_KEY','').strip()),
                 key_present=bool(os.getenv('AI_KEY')),configured=bool(os.getenv('AI_URL')),
                 embeddings=os.getenv('MED_EMBED_MODEL'),protocol='validated JSON tool plan')
 
 if __name__=='__main__':
     print(json.dumps(display_config(),ensure_ascii=False))
+
+# Translate facets, never interpolate arbitrary user text into remote queries.
+FACETS = (
+    (r'علت|دلایل|چرا|علل|سبب|cause|etiolog','risk factors'),
+    (r'درمان|درمون|معالجه|بهبود|treat|therapy','treatment'),
+    (r'پیشگیری|جلوگیری|prevent','prevention'),
+    (r'نشانه|علائم|علایم|علامت|symptom','symptoms'),
+    (r'تشخیص|diagnos','diagnosis'),
+    (r'عوارض|عارضه|side effects','adverse effects'),
+    (r'مکانیسم|مکانیزم|سازوکار|mechanism','mechanism'),
+    (r'اثربخشی|موثر|تاثیر|تأثیر|efficacy','efficacy'),
+    (r'رژیم|تغذیه|غذا|diet','diet'),
+    (r'چیست|چیه|تعریف|what is','definition'),
+    (r'مقایسه|تفاوت|فرق|compare','comparison'),
+    (r'سالمند|elderly','older adults'),
+    (r'طولانی مدت|بلندمدت|long term','long term'),
+    (r'جدیدترین|آخرین|تازه ترین|latest','latest'),
+    (r'جامع|کامل|مفصل|با جزئیات|تحلیل','detailed explanation'),
+)
+def question_frame(q):
+    text=web.cv.fold(q)
+    ordered=[]
+    for pattern,facet in FACETS:
+        m=re.search(pattern,text,re.I)
+        if m:ordered.append((m.start(),facet))
+    subjects=[]
+    for word,label in list(web.TOPICS.items())+list(web.DRUGS.items())+[(n,n) for n in drugs(q)]:
+        for term in (word,label):
+            i=(' '+text+' ').find(' '+web.cv.fold(term)+' ')
+            if i>=0:subjects.append((i,label))
+    return dict(aspects=[v for _,v in sorted(ordered)],
+                subjects=list(dict.fromkeys(v for _,v in sorted(subjects)))[:6])
+
+def focused_keys(q,key):
+    if not key or key[0]!='research':return []
+    choices=[]
+    for facet in question_frame(q)['aspects']:
+        if facet in ('definition','latest','comparison','detailed explanation') or facet in key:continue
+        choices.append((*key,facet))
+    return choices[:2]
