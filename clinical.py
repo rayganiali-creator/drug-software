@@ -33,6 +33,17 @@ def reply(intent,level,reason,action,refs,missing='',avoid='',follow=''):
                 sources=sources,missing_information=[missing] if missing else [],
                 safety_flags=[intent] if level in (1,2) else [],evidence_quality='pilot' if sources else 'insufficient')
 
+# Symptom reports in either word order, including Persian possessive clitics.
+_SITE = r'(?:قلب|سینه|سین)(?: ?(?:ام|اش|م|ش))?'
+_CHEST = re.compile(
+    rf'\b{_SITE} (?:خیلی |شدید |بدجور |یه کم |یکم |الان )*'
+    r'(?:درد(?:م)?(?! (?:نمی|ندار|نیست|نکرد))|تیر می ?کش[هد]|سنگین(?:ه| شده| است)|می ?سوز[هد]|گرفته)\b'
+    rf'|\b(?:درد|سنگینی|فشار) (?:توی |در |روی )?{_SITE} (?:دارم|داره|داریم|دارند|دارم الان)\b'
+    r'|\b(?:قلبم|سینم|سینه ام)درد\b'
+    r'|\bmy (?:heart|chest) hurts\b'
+)
+
+
 def assess(q, prior=None, saved=()):
     t=norm(q)
     has=lambda pattern:re.search(pattern,t)
@@ -44,6 +55,10 @@ def assess(q, prior=None, saved=()):
         return reply("aorta",1,"درد ناگهانی شدید",DANGER,['aorta'])
     if has('کف صورتی|خلط کف الود|لبم کبود|کبود شدن لب|نفس نمی کشم|تنگی نفس همراه درد'):
         return reply("respiratory",1,"مشکل تنفسی",DANGER,['ahf','pe'])
+    if _CHEST.search(t):
+        return reply("chest_pain",1,"درد یا فشار در قفسه سینه",
+                     DANGER+" علت درد از راه چت مشخص نمی‌شود.",
+                     ["https://www.nhs.uk/conditions/chest-pain/"])
     for key,pattern in RED:
         if has(pattern):
             return reply(key,1,'علامت خطر احتمالی',DANGER,[key],avoid='دوز اضافه نخورید.')
