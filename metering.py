@@ -70,10 +70,14 @@ def finish(api,ticket,result):
                     cost=None
             except (KeyError,ValueError):
                 pass
-        db.execute("UPDATE ai_meter SET state='done',input=?,output=?,cost=?"+match,(a,b,cost,*ticket))
+        import re
+        reported=result.get("model")
+        if not isinstance(reported,str) or not re.fullmatch(r"[a-zA-Z0-9._:/-]{1,120}",reported):
+            reported=None
+        db.execute("UPDATE ai_meter SET state='done',input=?,output=?,cost=?,reported=?"+match,(a,b,cost,reported,*ticket))
 
 
 def stats(db,ts):
-    return [dict(r) for r in db.execute("""SELECT period,feature,model,count(*) calls,
+    return [dict(r) for r in db.execute("""SELECT period,feature,model,reported,max(created) latest,count(*) calls,
         count(input) measured,sum(input) input,sum(output) output,count(cost) priced,sum(cost) toman
-        FROM ai_meter WHERE state='done' GROUP BY period,feature,model ORDER BY period DESC LIMIT 50""")]
+        FROM ai_meter WHERE state='done' GROUP BY period,feature,model,reported ORDER BY latest DESC LIMIT 50""")]

@@ -110,6 +110,8 @@ def init():
           topic TEXT PRIMARY KEY, occurrences INTEGER, updated INTEGER);
         """)
         conversations15.migrate(db)
+        if 'reported' not in {r[1] for r in db.execute("PRAGMA table_info(ai_meter)")}:
+            db.execute("ALTER TABLE ai_meter ADD COLUMN reported TEXT")
         if 'expires' not in {r[1] for r in db.execute("PRAGMA table_info(chart_reviews)")}:
             db.execute("ALTER TABLE chart_reviews ADD COLUMN expires INTEGER NOT NULL DEFAULT 0")
         db.execute("""CREATE TABLE IF NOT EXISTS medication_log(

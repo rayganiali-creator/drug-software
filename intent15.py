@@ -72,5 +72,10 @@ def normalize_query(q):
 def purpose(q):
     # Preserve ordered constraints independently of the search engine's
     # deduplicated and potentially translated bag of terms.
-    cues=set('چرا چگونه چطور چجوری چه چی کدام کدوم فرق تفاوت مقایسه بین با یا و همزمان نباید باید نیست ندارد بدون نه باعث قبل بعد غذا ناشتا صبح شب زمان مصرف عوارض تداخل تداخلات علائم خطر علت کاربرد پیشگیری درمان توضیح ساده خلاصه کامل دقیق'.split())
+    cues=set('مکانیسم مکانیزم سازوکار چرا چگونه چطور چجوری چه چی کدام کدوم فرق تفاوت مقایسه بین با یا و همزمان نباید باید نیست ندارد بدون نه باعث قبل بعد غذا ناشتا صبح شب زمان مصرف عوارض تداخل تداخلات علائم خطر علت کاربرد پیشگیری درمان توضیح ساده خلاصه کامل دقیق'.split())
     return dict(intent=classify(q),constraints=[w for w in knowledge.question_terms(q) if w in cues][:32])
+
+
+def join_restatements(text):
+    # A trailing request for explanation modifies the preceding clause.
+    return re.sub(r'[؟?؛]+\s*(?:مکانیسمش|مکانیزمش|سازوکارش|علتش|دلیلش)\s+(?:چیه|چیست|رو توضیح بده)(?=\s*[؟?؛]|\s*$)', '',text).strip()

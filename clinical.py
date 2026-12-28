@@ -136,7 +136,11 @@ def assess(q, prior=None, saved=()):
         if matches:
             return out('profile_ddi',3,'هشدار احتمالی','\n'.join(ddi.describe(dict(m,source=None)) for m in matches[:4]),[m['source'] for m in matches[:4]],avoid=AVOID,follow='فهرست کامل را با داروساز بررسی کنید. این بررسی محدود است.')
         return out('unknown',None,'پوشش ناکافی',cv.MISSING,[])
-    if swollen and has('پام|پاها|پا |مچ|کرده|دارم|هر دو|یک طرف'):
+    # General mechanism questions do not imply the user currently has edema.
+    educational = (names and has(r'چرا|مکانیسم|مکانیزم|چگونه|چطور|علت')
+                   and has(r'باعث|ایجاد|عارضه|عوارض|ناشی|مکانیسم|مکانیزم')
+                   and not has(r'دارم|داره|کرده|کردم|کرده ام|گرفتم|شدم|خوردم|می خورم|میخورم|پام|پایم|پاهام|پاهامون|پاهایم|مچم|پاش|مادرم|پدرم|درد|قرمز|گرم|یک طرف|یک پا|تنگی نفس|نفس کم|ناگهانی|شدید|امروز|الان'))
+    if swollen and not educational and has('پام|پاها|پا |مچ|کرده|دارم|هر دو|یک طرف'):
         known='amlodipine' in names
         unilateral=has('یک طرف|یک پا|قرمز|گرم|دردناک')
         return out('edema',2 if unilateral else 3,'ورم جدید',('آملودیپین می‌تواند ورم پا ایجاد کند، ولی علت قطعی نیست. ' if known else '')+'ورم همراه تنگی نفس یا درد سینه نیازمند تماس فوری با اورژانس است. ورم یک‌طرفه، دردناک، قرمز یا گرم را فوری بررسی کنید.',['edema','pe']+(['amlodipine'] if known else []),('' if unilateral or has('هر دو') else 'یک پا یا هر دو؟ درد، گرمی یا قرمزی دارید؟ ')+'از چه زمانی شروع شد؟ تنگی نفس دارید؟ مقدار دارو و داروهای همراه چیست؟',AVOID,'امروز با پزشک تماس بگیرید.')

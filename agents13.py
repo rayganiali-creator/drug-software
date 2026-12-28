@@ -41,7 +41,13 @@ def route(api,route,me,session,data):
                 plan.append(['medications',q])
             parts=[p.strip() for p in re.split(r'[؟?؛\n]+|\s+(?:سپس|و بعد|همچنین)\s+',q) if p.strip()]
             if not 1<=len(parts)<=4:raise api.Error(400)
+            merged=[]
             for p in parts:
+                if merged and re.fullmatch(r'(?:مکانیسمش|مکانیزمش|سازوکارش|علتش|دلیلش) (?:چیه|چیست|رو توضیح بده)',p):
+                    merged[-1]+='؟ '+p
+                else:
+                    merged.append(p)
+            for p in merged:
                 plan.append(['retrieve',p])
                 if api.online14.requested(p) or api.engine16.need.search(p):plan.append(['web',p])
                 plan.append(['clinical',p])

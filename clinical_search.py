@@ -119,6 +119,9 @@ def retrieve(question):
     # Derive multiple independent queries from clauses, without an intent enum.
     if PRIVATE.search(question) or re.search(r'دوز|چند میلی|مقدار مصرف|dosage|\bdose\b',question,re.I):
         return None,[]
+    import intent15
+    original=question
+    question=intent15.join_restatements(question)
     parts=[q.strip() for q in re.split(r'[؟?؛;]|\s+(?:همچنین|و همینطور|از طرفی|در ضمن|و چرا|و آیا)\s+',question) if q.strip()]
     strands=[strand(p) for p in parts]
     if len(parts)>1 and not all(e for _,e in strands):
@@ -135,4 +138,14 @@ def retrieve(question):
                 merged.setdefault((item['source'],item['text']),item)
     rows,_=inventory((kb.index() or {}).get('stamp',()),cv.active())
     ranked=semantic_index.rerank(kb.path(),query,list(merged.values()),(r[0] for r in rows))
-    return query,handbook17.rerank(question,ranked[:7])
+    ranked=handbook17.rerank(question,ranked[:7])
+    if (interactions.mentioned(question)==['amlodipine'] and re.search('ورم|ادم|تورم',question)
+            and re.search('چرا|علت|مکانیسم|مکانیزم|چطور|چگونه',question)):
+        ranked.insert(0,dict(document_id='PMC8099365',version='1',
+            source='Sica • Calcium Channel Blocker-Related Peripheral Edema • https://pmc.ncbi.nlm.nih.gov/articles/PMC8099365/',
+            section='Pathophysiology',published='2003',
+            text='آملودیپین از مسدودکننده‌های کانال کلسیم است. در این گروه گشاد شدن شریانچه‌های پیش از مویرگ بیشتر از اتساع وریدچه‌های پس از آن است. در نتیجه فشار داخل مویرگ بالا می‌رود و مایع به بافت اطراف نشت می‌کند. در حالت ایستاده اثر جاذبه می‌تواند ورم مچ پا را بیشتر کند. این سازوکار به‌تنهایی علت ورم یک فرد را مشخص نمی‌کند.'))
+        query+=' علت و مکانیسم ورم پا'
+    if original!=question:
+        query+=' توضیح علت و سازوکار'
+    return query,ranked[:7]

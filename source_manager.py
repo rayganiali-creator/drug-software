@@ -59,6 +59,7 @@ def manage(data, reviewer):
                   for i in records if term in knowledge.norm(i['text']+' '+i['source'])]
             return dict(count=len(records),matches=len(hits),items=sorted(hits,key=lambda i:not i['managed'])[:30],
                         vector_file=Path(str(target)+'.vectors').is_file(),model=os.getenv('AI_MODEL',''),
+                        routes={k:os.getenv('AI_'+k+'_MODEL') or os.getenv('AI_MODEL','') for k in ('SIMPLE','PLANNER','RESEARCH','DOCUMENT')},
                         monthly_cap=monthly_cap())
     knowledge._INDEX.clear()
     return {}
