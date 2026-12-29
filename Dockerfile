@@ -9,3 +9,5 @@ ENV GUNICORN_CMD_ARGS=--no-control-socket
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s CMD python -c "import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:'+os.getenv('PORT','8080')+'/healthz',timeout=3)"
 CMD ["python","mount_init.py"]
+
+ENV AI_CARDIAC_LOCAL=1

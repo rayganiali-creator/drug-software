@@ -2,6 +2,7 @@
 
 import argparse
 import symptoms26
+import cardiac27
 import knowledge
 import interactions
 import cv_evidence as cv
@@ -647,7 +648,11 @@ def answer(db, me, q, session, *, excerpt=False, direct=False):
 def model_completion(messages, max_tokens):
     endpoint, key, model = (os.getenv(k, "") for k in ("AI_URL", "AI_KEY", "AI_MODEL"))
     feature=metering.identity.get()[1]
-    if engine16.stage.get()=="planner":
+    if engine16.stage.get()=="cardiac_draft":
+        model=os.getenv("AI_SIMPLE_MODEL") or "gpt-4.1-nano"
+    elif engine16.stage.get()=="cardiac_polish":
+        model=os.getenv("AI_RESEARCH_MODEL") or "deepseek-flash"
+    elif engine16.stage.get()=="planner":
         model=os.getenv("AI_PLANNER_MODEL") or model
     elif feature in ("verify_content","agent.verify"):
         model=os.getenv("AI_DOCUMENT_MODEL") or model
@@ -797,6 +802,8 @@ def reference_label(item):
 
 
 def answer_public_question(question, fallback, role="patient", **kwargs):
+    if cardiac27.enabled():
+        return cardiac27.answer(runtime_sys.modules[__name__],question,kwargs.get("allowed"),role)
     result=_answer_public(question,fallback,role,**kwargs)
     return symptoms26.protect(question,result)
 
@@ -1177,7 +1184,7 @@ def _dispatch(route, data, auth, ip):
         limit("verify:"+uid,5,60)
         metering.identity.set((uid,"verify_content"))
         content=clean(data.get("content" if route=="verify_content" else "question"),3000)
-        answer_text=verification.verify(api,content)
+        answer_text=("بررسی آنلاین در حالت منابع قلبی غیرفعال است." if cardiac27.enabled() else verification.verify(api,content))
         with transaction() as db:
             if not db.execute("SELECT 1 FROM sessions WHERE hash=? AND expires>?",(token_hash,now())).fetchone():
                 raise Error(401)
@@ -1283,7 +1290,7 @@ def _dispatch(route, data, auth, ip):
             if local:
                 topic = "بررسی بالینی • " + local.get("urgency_reason","گزارش عوارض")
                 return remember_answer(db,uid,token_hash,local,question if "chat" in data else topic,chat,nonce)
-            direct = google25.enabled() or os.getenv("AI_ASSISTANT_DIRECT") == "1"
+            direct = cardiac27.enabled() or google25.enabled() or os.getenv("AI_ASSISTANT_DIRECT") == "1"
             result = answer(
                 db, me, intent15.normalize_query(resolved), token_hash,
                 excerpt=not direct and os.getenv("AI_ASSISTANT_EXCERPT") == "1",

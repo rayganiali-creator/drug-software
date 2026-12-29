@@ -40,6 +40,8 @@ def build(path, cards):
 
 
 def rerank(path, question, candidates, corpus=()):
+    if os.getenv("AI_CARDIAC_LOCAL") == "1":
+        return candidates
     target = Path(str(path) + ".vectors")
     if not target.is_file() or not os.getenv("MED_EMBED_MODEL"):
         return candidates

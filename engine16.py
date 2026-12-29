@@ -122,6 +122,8 @@ def execute(key):
     return dict(tool=key[0],args=list(key[1:]),status=state,ms=int((time.monotonic()-start)*1000),documents=len(docs)),docs
 
 def collect(api,q,local):
+    if api.cardiac27.enabled():
+        return dict(trace=dict(calls=[],reason="disabled"),docs=[],query="")
     import google25
     if not google25.enabled():
         return scientific(api,q,local)

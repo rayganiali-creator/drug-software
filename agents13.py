@@ -49,7 +49,7 @@ def route(api,route,me,session,data):
                     merged.append(p)
             for p in merged:
                 plan.append(['retrieve',p])
-                if api.google25.enabled() or api.online14.requested(p) or (not api.native24.enabled() and api.engine16.need.search(p)):plan.append(['web',p])
+                if not api.cardiac27.enabled() and (api.google25.enabled() or api.online14.requested(p) or (not api.native24.enabled() and api.engine16.need.search(p))):plan.append(['web',p])
                 plan.append(['clinical',p])
     with api.transaction() as db:
         if not active(db,session,uid,api.now()):raise api.Error(401)
@@ -93,6 +93,7 @@ def execute(api,r,role,tool,q,prior):
         if a and a.get('urgency_level') in (1,2):return a
         return {}
     if tool=='verify':
+        if api.cardiac27.enabled():return dict(answer='بررسی آنلاین در حالت منابع قلبی غیرفعال است.',limited=True)
         answer=verification.verify(api,q)
         return dict(answer=answer,limited=answer==verification.MISSING or verification.UNSURE in answer or answer.startswith('فقط متن عمومی'))
     if tool=='medications':
@@ -107,6 +108,7 @@ def execute(api,r,role,tool,q,prior):
         _,docs=clinical_search.retrieve(q)
         return dict(references=[api.reference_label(d) for d in docs[:3]])
     if tool=='web':
+        if api.cardiac27.enabled():return {}
         return dict(research=api.engine16.collect(api,q,clinical_search.retrieve(q)[1]))
     if tool=='clinical':
         local=clinical.assess(q)
