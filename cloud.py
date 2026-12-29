@@ -82,7 +82,7 @@ def application(env, start):
     path = env.get("PATH_INFO", "")
     if env.get("REQUEST_METHOD") == "GET" and path == "/version":
         start("200 OK", [("Content-Type", "application/json"), ("Cache-Control", "no-store")])
-        return [json.dumps(dict(release="care-cardiac-v37",
+        return [json.dumps(dict(release="care-cardiac-v38",
                                 google_search_configured=not server.cardiac27.enabled() and server.google25.enabled(),
                                 deepseek_web_configured=not server.cardiac27.enabled() and server.native24.enabled(),
                                 monthly_questions=server.source_manager.monthly_cap())).encode()]

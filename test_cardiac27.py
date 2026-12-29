@@ -81,3 +81,27 @@ class CardiacLocal(unittest.TestCase):
         self.assertTrue(result["limited"])
         self.assertNotEqual(result["answer"], answer)
         model.assert_called_once()
+
+    @patch.dict(os.environ, AI_CARDIAC_LOCAL="1")
+    def test_educational_emergency_case_reaches_source_analysis(self):
+        passage = "درد فشاری قفسه سینه با انتشار به بازو احتمال سندرم کرونری حاد را مطرح می‌کند."
+        with server.transaction() as db:
+            cardiac27.handbook17.import_cardiovascular(db, "## فصل۱۶: تریاژ\n" + passage + "\n")
+
+        def completion(messages, tokens):
+            request = json.loads(messages[-1]["content"])
+            self.assertTrue(request["educational_case"])
+            evidence = request["evidence"]
+            index = int(next(i for i, body in evidence.items() if passage in body))
+            return json.dumps(dict(ids=[index], answer=passage,
+                                   claims=[dict(id=index, sentence=passage, quote=passage)]))
+
+        with patch.object(server, "model_completion", side_effect=completion) as model:
+            result = self.call("patient", "ask", {
+                "question": "کیس آموزشی: بیمار ۶۲ ساله با فشار ۱۶۰/۹۵ درد فشاری قفسه سینه با انتشار به بازو دارد. اقدام چیست؟",
+            })
+            self.assertEqual(result["answer"], passage, result)
+            urgent = self.call("patient", "ask", {"question": "قلبم درد می‌کنه چیکار کنم؟"})
+            self.assertEqual(urgent["urgency_level"], 1)
+            self.assertIn("۱۱۵", urgent["answer"])
+            model.assert_called_once()

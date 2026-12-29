@@ -557,9 +557,9 @@ TOPICS = {
 
 def answer(db, me, q, session, *, excerpt=False, direct=False):
     key = knowledge.norm(q)
-    if alert := cv.emergency(q):
+    if not (cardiac27.enabled() and cardiac27.educational_case(q)) and (alert := cv.emergency(q)):
         return {"answer": alert}
-    if re.search(r"تداخل|interaction|هم ?زمان|با هم|باهم|\bبا\b|مشکلی", key):
+    if not cardiac27.enabled() and re.search(r"تداخل|interaction|هم ?زمان|با هم|باهم|\bبا\b|مشکلی", key):
         mentioned = interactions.mentioned(q)
         if len(mentioned) >= 2:
             assessment = interactions.check(mentioned, knowledge.lookup() + list(interactions.starter_rules()))
@@ -1240,12 +1240,16 @@ def _dispatch(route, data, auth, ip):
             if data.get("use_medications") or symptoms26.anchors(question):
                 resolved,ambiguity=question,None
             if interactions.mentioned(question) or re.search('موضوع جدید|سؤال جدید',question):state=None
-            local = clinical.assess(question,state)
+            case_question = (cardiac27.enabled() and not data.get("use_medications")
+                             and cardiac27.educational_case(question))
+            if case_question:
+                resolved, ambiguity = question, None
+            local = None if case_question else clinical.assess(question,state)
             if not local:
                 local=ambiguity
             if not local and resolved!=question:
                 local=clinical.assess(resolved,state)
-            if not local and not data.get("use_medications"):
+            if not local and not case_question and not data.get("use_medications"):
                 local=intent15.clarify(question,previous)
             if local:
                 clinical.localize(local,data.get("country"))
@@ -1296,7 +1300,7 @@ def _dispatch(route, data, auth, ip):
             )
         if result.pop("_try_direct", False):
             retrieval_question = resolved
-            if not symptoms26.anchors(question) and resolved==question and previous and (parent or not state or knowledge.is_followup(question)):
+            if not case_question and not symptoms26.anchors(question) and resolved==question and previous and (parent or not state or knowledge.is_followup(question)):
                 retrieval_question=intent15.context(question,previous['question'],bool(parent))
             response = answer_public_question(retrieval_question, result, me["role"])
             if response["answer"] == NOT_IN_SOURCE:

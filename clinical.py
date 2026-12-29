@@ -62,8 +62,11 @@ def assess(q, prior=None, saved=()):
         return reply("respiratory",1,"مشکل تنفسی",DANGER,['ahf','pe'])
     if _CHEST.search(t):
         return reply("chest_pain",1,"درد یا فشار در قفسه سینه",
-                     DANGER+" علت درد از راه چت مشخص نمی‌شود.",
-                     ["https://www.nhs.uk/conditions/chest-pain/"])
+                     DANGER+" درد تازه یا فشاری، درد منتشر به بازو، فک یا پشت، تنگی نفس، "
+                     "تعریق سرد یا تهوع می‌تواند نشانهٔ مشکل جدی باشد. علت درد از راه چت مشخص نمی‌شود.",
+                     ["مرجع جامع بیماری‌ها و فارماکوتراپی قلب و عروق، فصل ۱۶، تریاژ درد قفسهٔ سینه",
+                      "https://www.nhs.uk/conditions/chest-pain/"],
+                     follow="اگر درد کاملاً برطرف شده و تازه رخ نداده، برای ارزیابی پزشکی سریع اقدام کنید.")
     for key,pattern in RED:
         if has(pattern):
             return reply(key,1,'علامت خطر احتمالی',DANGER,[key],avoid='دوز اضافه نخورید.')
@@ -184,6 +187,8 @@ def present(r):
 def localize(result,country):
     numbers={'IR':'۱۱۵','US':'۹۱۱','CA':'۹۱۱','GB':'۹۹۹','DE':'۱۱۲','FR':'۱۱۲','AU':'۰۰۰'}
     number=numbers.get(country.upper()) if isinstance(country,str) else None
+    if not country and result.get('intent') == 'chest_pain':
+        return result
     for key in ('answer','response_text','immediate_actions','avoid_actions','follow_up','referral_recommendation'):
         def replace(s):
             s=s.replace(' (ایران ۱۱۵)','').replace(' در ایران شماره اورژانس ۱۱۵ است.','')
