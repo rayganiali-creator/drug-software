@@ -18,7 +18,7 @@ class Chest(unittest.TestCase):
         case=test_upgrade.Upgrade()
         self.addCleanup(case.doCleanups)
         case.setUp()
-        r=case.call('patient','ask',dict(question='قلبم درد میکنه',chat='',country='IR'))
+        r=case.call('patient','ask',dict(question='برای درد قلب چه پیشنهادی داری؟',chat='',country='IR'))
         self.assertEqual(r['urgency_level'],1)
         self.assertIn('۱۱۵',r['answer'])
         self.assertIn('رانندگی نکنید',r['answer'])

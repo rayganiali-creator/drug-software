@@ -84,8 +84,10 @@ def answer(api, question, allowed, role):
     try:
         reply = api.model_completion(messages, 1800)
         draft = api.parse_model_answer(reply, len(candidates))
-    except (api.Error, OSError, ValueError):
-        return dict(unavailable, answer="سرویس مدل فعلاً نتوانست پاسخ مستند تولید کند.")
+    except (api.Error, OSError, ValueError) as error:
+        print(f"Cardiac model request failed: {getattr(error, 'status', type(error).__name__)}", flush=True)
+        return dict(unavailable, answer="سرویس مدل فعلاً نتوانست پاسخ مستند تولید کند.",
+                    sources=list(dict.fromkeys(api.reference_label(doc) for doc in candidates)))
     finally:
         engine16.stage.reset(stage)
     if not draft or not draft[0]:

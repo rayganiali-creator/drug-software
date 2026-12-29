@@ -701,6 +701,8 @@ def model_completion(messages, max_tokens):
             {"Authorization": "Bearer " + key, "Content-Type": "application/json"},
         )
         response = con.getresponse()
+        if response.status != 200 and engine16.stage.get() == "cardiac_answer":
+            print(f"Cardiac model provider HTTP {response.status}", flush=True)
         if response.status == 429:
             err=Error(429)
             err.reason="provider"
