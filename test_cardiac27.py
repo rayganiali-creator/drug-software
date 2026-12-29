@@ -13,27 +13,31 @@ class CardiacLocal(unittest.TestCase):
     setUp = test_upgrade.Upgrade.setUp
     call = test_upgrade.Upgrade.call
 
-    @patch.dict(os.environ, AI_CARDIAC_LOCAL="1")
-    def test_local_draft_then_polish(self):
+    @patch.dict(os.environ, AI_CARDIAC_LOCAL="1", AI_SIMPLE_MODEL="gpt-4.1-nano",
+                AI_URL="https://example.org/chat", AI_KEY="unit",
+                AI_MODEL="deepseek-flash", AI_RESEARCH_MODEL="gpt-4.1-nano")
+    def test_only_deepseek_with_verified_excerpt(self):
         heart_faq.install()
-        draft = "وارفارین یک داروی ضدانعقاد است."
-        polished = "وارفارین از داروهای ضدانعقاد است."
-        stages = []
+        answer = "وارفارین یک داروی ضدانعقاد است."
 
-        def completion(messages, tokens):
-            stages.append(server.engine16.stage.get())
-            if len(stages) == 1:
-                evidence = json.loads(messages[-1]["content"])["evidence"]
-                index = next(i for i, body in evidence.items() if "وارفارین" in body)
-                return json.dumps(dict(ids=[int(index)], answer=draft, conflict=False))
-            self.assertEqual(messages[-1]["content"], draft)
-            return polished
+        def request(method, path, body, headers):
+            payload = json.loads(body)
+            self.assertEqual(payload["model"], "deepseek-flash")
+            evidence = json.loads(payload["messages"][-1]["content"])["evidence"]
+            index = next(i for i, excerpt in evidence.items() if "وارفارین" in excerpt)
+            response = dict(ids=[int(index)], answer=answer, conflict=False,
+                            claims=[dict(sentence=answer, id=int(index), quote=evidence[index][:80])])
+            provider = json.dumps(dict(choices=[dict(message=dict(content=json.dumps(response)))]))
+            connection.getresponse.return_value.read.return_value = provider.encode()
 
-        with patch.object(server, "model_completion", side_effect=completion), patch.object(server.engine16, "collect") as web:
+        with patch.object(server, "HTTPSConnection") as http, patch.object(server.engine16, "collect") as web:
+            connection = http.return_value
+            connection.request.side_effect = request
+            connection.getresponse.return_value.status = 200
             result = self.call("patient", "ask", {"question": "وارفارین چیست؟"})
-            self.assertEqual(result["answer"], polished, result)
+            self.assertEqual(result["answer"], answer, result)
             self.assertTrue(result["sources"])
-            self.assertEqual(stages, ["cardiac_draft", "cardiac_polish"])
+            connection.request.assert_called_once()
             web.assert_not_called()
 
     @patch.dict(os.environ, AI_CARDIAC_LOCAL="1")
@@ -54,13 +58,26 @@ class CardiacLocal(unittest.TestCase):
             self.assertEqual(db.execute("SELECT body FROM cardiac_handbook_source").fetchone()[0], text)
 
         def completion(messages, tokens):
-            if server.engine16.stage.get() == "cardiac_draft":
-                evidence = json.loads(messages[-1]["content"])["evidence"]
-                index = next(i for i, body in evidence.items() if passage in body)
-                return json.dumps(dict(ids=[int(index)], answer=passage))
-            return passage
+            self.assertEqual(server.engine16.stage.get(), "cardiac_answer")
+            evidence = json.loads(messages[-1]["content"])["evidence"]
+            index = int(next(i for i, body in evidence.items() if passage in body))
+            return json.dumps(dict(ids=[index], answer=passage,
+                                   claims=[dict(id=index, sentence=passage, quote=passage)]))
 
         with patch.object(server, "model_completion", side_effect=completion):
             result = self.call("patient", "ask", {"question": "فرمول فشار شریانی متوسط چیست؟"})
         self.assertIn(passage, result["answer"])
         self.assertIn("مرجع جامع", result["sources"][0])
+
+
+    @patch.dict(os.environ, AI_CARDIAC_LOCAL="1")
+    def test_rejects_unverified_support(self):
+        heart_faq.install()
+        answer = "وارفارین یک داروی ضدانعقاد است."
+        fabricated = dict(ids=[1], answer=answer,
+                          claims=[dict(id=1, sentence=answer, quote="نقل قول ساختگی برای آزمون")])
+        with patch.object(server, "model_completion", return_value=json.dumps(fabricated)) as model:
+            result = self.call("patient", "ask", {"question": "وارفارین چیست؟"})
+        self.assertTrue(result["limited"])
+        self.assertNotEqual(result["answer"], answer)
+        model.assert_called_once()

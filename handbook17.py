@@ -128,7 +128,7 @@ def import_cardiovascular(db, text):
     return len(records)
 
 
-def cardiovascular_passages(db, question):
+def cardiovascular_passages(db, question, *, limit=4):
     if not db.execute("SELECT 1 FROM sqlite_master WHERE name='cardiac_handbook_fts'").fetchone():
         return []
     words = sorted(terms(question))[:16]
@@ -138,7 +138,7 @@ def cardiovascular_passages(db, question):
     version = db.execute("SELECT version FROM cardiac_handbook_source WHERE id=1").fetchone()[0]
     rows = db.execute(
         "SELECT offset, chapter, body FROM cardiac_handbook_fts "
-        "WHERE cardiac_handbook_fts MATCH ? ORDER BY rank LIMIT 4", (match,)
+        "WHERE cardiac_handbook_fts MATCH ? ORDER BY rank LIMIT ?", (match, limit)
     )
     return [
         {"source": "مرجع جامع بیماری‌ها و فارماکوتراپی قلب و عروق (گزیدهٔ آموزشی)"

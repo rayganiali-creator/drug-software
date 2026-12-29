@@ -648,10 +648,8 @@ def answer(db, me, q, session, *, excerpt=False, direct=False):
 def model_completion(messages, max_tokens):
     endpoint, key, model = (os.getenv(k, "") for k in ("AI_URL", "AI_KEY", "AI_MODEL"))
     feature=metering.identity.get()[1]
-    if engine16.stage.get()=="cardiac_draft":
-        model=os.getenv("AI_SIMPLE_MODEL") or "gpt-4.1-nano"
-    elif engine16.stage.get()=="cardiac_polish":
-        model=os.getenv("AI_RESEARCH_MODEL") or "deepseek-flash"
+    if engine16.stage.get()=="cardiac_answer":
+        model=cardiac27.model_name()
     elif engine16.stage.get()=="planner":
         model=os.getenv("AI_PLANNER_MODEL") or model
     elif feature in ("verify_content","agent.verify"):
