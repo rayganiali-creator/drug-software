@@ -40,7 +40,7 @@ def setup():
         with server.transaction() as db:
             exists = db.execute("SELECT 1 FROM sqlite_master WHERE name='cardiac_handbook_source'").fetchone()
             version = db.execute("SELECT version FROM cardiac_handbook_source WHERE id=1").fetchone() if exists else None
-            if version is None or version[0] in ("7ad92dd05cc6bd44406882fc2c1d88733572b9aef12e732f29ba80952e4e1abd", "df0a6e65cccc1f7cd3bfc777ec56b5b1cb0b47720b935ba6235008e4fe81bc18", "5b303b5833cbf6fdaf18961c1b824e35fb31bad9fc37f381d433d84aa9e56055", "2256e61c4e6a75ab80b64b864285910aa87ffa30a6d3dc9b07db6aab7316a762", "513a13bb84d52aaa436eee3e3fd496f2846bcb1702cffca5b9232001fbfed633", "f4b57134ad87e6cffc5a3fae12477f48e8c986294ad04eee4b171d9c9bd3c84d"):
+            if version is None or version[0] in ("7ad92dd05cc6bd44406882fc2c1d88733572b9aef12e732f29ba80952e4e1abd", "df0a6e65cccc1f7cd3bfc777ec56b5b1cb0b47720b935ba6235008e4fe81bc18", "5b303b5833cbf6fdaf18961c1b824e35fb31bad9fc37f381d433d84aa9e56055", "2256e61c4e6a75ab80b64b864285910aa87ffa30a6d3dc9b07db6aab7316a762", "513a13bb84d52aaa436eee3e3fd496f2846bcb1702cffca5b9232001fbfed633", "f4b57134ad87e6cffc5a3fae12477f48e8c986294ad04eee4b171d9c9bd3c84d", "e39f52300ff62ac308eb4bc1b077507332c5d0790aefb88eea0f8af11438fcf3"):
                 server.cardiac27.handbook17.import_cardiovascular(db, notes.read_text(encoding="utf-8"))
     evidence_store.setup()
     purge()
@@ -82,7 +82,7 @@ def application(env, start):
     path = env.get("PATH_INFO", "")
     if env.get("REQUEST_METHOD") == "GET" and path == "/version":
         start("200 OK", [("Content-Type", "application/json"), ("Cache-Control", "no-store")])
-        return [json.dumps(dict(release="care-cardiac-v34",
+        return [json.dumps(dict(release="care-cardiac-v35",
                                 google_search_configured=not server.cardiac27.enabled() and server.google25.enabled(),
                                 deepseek_web_configured=not server.cardiac27.enabled() and server.native24.enabled(),
                                 monthly_questions=server.source_manager.monthly_cap())).encode()]
