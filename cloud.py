@@ -38,7 +38,9 @@ def setup():
     notes = Path(__file__).with_name("cardiac_handbook_notes.md")
     if server.cardiac27.enabled() and notes.is_file():
         with server.transaction() as db:
-            if not db.execute("SELECT 1 FROM sqlite_master WHERE name='cardiac_handbook_source'").fetchone():
+            exists = db.execute("SELECT 1 FROM sqlite_master WHERE name='cardiac_handbook_source'").fetchone()
+            version = db.execute("SELECT version FROM cardiac_handbook_source WHERE id=1").fetchone() if exists else None
+            if version is None or version[0] == "7ad92dd05cc6bd44406882fc2c1d88733572b9aef12e732f29ba80952e4e1abd":
                 server.cardiac27.handbook17.import_cardiovascular(db, notes.read_text(encoding="utf-8"))
     evidence_store.setup()
     purge()
@@ -80,7 +82,7 @@ def application(env, start):
     path = env.get("PATH_INFO", "")
     if env.get("REQUEST_METHOD") == "GET" and path == "/version":
         start("200 OK", [("Content-Type", "application/json"), ("Cache-Control", "no-store")])
-        return [json.dumps(dict(release="care-cardiac-v28",
+        return [json.dumps(dict(release="care-cardiac-v29",
                                 google_search_configured=not server.cardiac27.enabled() and server.google25.enabled(),
                                 deepseek_web_configured=not server.cardiac27.enabled() and server.native24.enabled(),
                                 monthly_questions=server.source_manager.monthly_cap())).encode()]
