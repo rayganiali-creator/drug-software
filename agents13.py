@@ -117,7 +117,8 @@ def execute(api,r,role,tool,q,prior):
         if clarification:return clarification
         if 'research' in prior[-1]:
             return api.answer_public_question(q,dict(answer=api.NOT_IN_SOURCE),role,research=prior[-1]['research'])
-        return api.answer_public_question(q,dict(answer=api.NOT_IN_SOURCE),role,allowed=prior[-1]['references'])
+        allowed = None if api.cardiac27.enabled() else prior[-1]['references']
+        return api.answer_public_question(q,dict(answer=api.NOT_IN_SOURCE),role,allowed=allowed)
     raise ValueError()
 
 def tick(api):

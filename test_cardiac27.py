@@ -44,3 +44,23 @@ class CardiacLocal(unittest.TestCase):
             self.call("patient", "ask", {"question": "https://example.org/"})
             model.assert_not_called()
             web.assert_not_called()
+
+    @patch.dict(os.environ, AI_CARDIAC_LOCAL="1")
+    def test_imported_handbook_passage_reaches_assistant(self):
+        passage = "MAP ≈ DBP + 1/3(SBP - DBP)"
+        text = f"## فصل۱: فشار شریانی متوسط\n{passage}\n"
+        with server.transaction() as db:
+            cardiac27.handbook17.import_cardiovascular(db, text)
+            self.assertEqual(db.execute("SELECT body FROM cardiac_handbook_source").fetchone()[0], text)
+
+        def completion(messages, tokens):
+            if server.engine16.stage.get() == "cardiac_draft":
+                evidence = json.loads(messages[-1]["content"])["evidence"]
+                index = next(i for i, body in evidence.items() if passage in body)
+                return json.dumps(dict(ids=[int(index)], answer=passage))
+            return passage
+
+        with patch.object(server, "model_completion", side_effect=completion):
+            result = self.call("patient", "ask", {"question": "فرمول فشار شریانی متوسط چیست؟"})
+        self.assertIn(passage, result["answer"])
+        self.assertIn("مرجع جامع", result["sources"][0])

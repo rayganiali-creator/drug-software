@@ -103,3 +103,46 @@ def manage(db,data):
 if __name__=='__main__':
     import sys
     MODEL.write_text(json.dumps(fit(Path(sys.argv[1]).read_text()),sort_keys=True)+'\n')
+
+
+def import_cardiovascular(db, text):
+    """Preserve the supplied edition verbatim and index whole lines, including table rows."""
+    if not text.strip():
+        raise ValueError("Empty cardiovascular handbook")
+    version = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    lines = text.splitlines(keepends=True)
+    records = []
+    offset = 0
+    chapter = ""
+    for line in lines:
+        if re.search(r"فصل\s*[۰-۹0-9]+", line) and line.lstrip().startswith("#"):
+            chapter = line.strip()
+        if line.strip():
+            records.append((offset, chapter, line, " ".join(sorted(terms(line + " " + chapter)))))
+        offset += len(line)
+    db.execute("CREATE TABLE IF NOT EXISTS cardiac_handbook_source (id INTEGER PRIMARY KEY, version TEXT, body TEXT)")
+    db.execute("CREATE VIRTUAL TABLE IF NOT EXISTS cardiac_handbook_fts USING fts5(offset UNINDEXED, chapter UNINDEXED, body, keywords)")
+    db.execute("INSERT OR REPLACE INTO cardiac_handbook_source VALUES (1, ?, ?)", (version, text))
+    db.execute("DELETE FROM cardiac_handbook_fts")
+    db.executemany("INSERT INTO cardiac_handbook_fts VALUES (?, ?, ?, ?)", records)
+    return len(records)
+
+
+def cardiovascular_passages(db, question):
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='cardiac_handbook_fts'").fetchone():
+        return []
+    words = sorted(terms(question))[:16]
+    if not words:
+        return []
+    match = "keywords : (" + " OR ".join(words) + ")"
+    version = db.execute("SELECT version FROM cardiac_handbook_source WHERE id=1").fetchone()[0]
+    rows = db.execute(
+        "SELECT offset, chapter, body FROM cardiac_handbook_fts "
+        "WHERE cardiac_handbook_fts MATCH ? ORDER BY rank LIMIT 4", (match,)
+    )
+    return [
+        {"source": "مرجع جامع بیماری‌ها و فارماکوتراپی قلب و عروق (گزیدهٔ آموزشی)"
+                   + (f" • {chapter}" if chapter else "") + f" • نویسهٔ {offset}",
+         "text": body, "version": version}
+        for offset, chapter, body in rows
+    ]

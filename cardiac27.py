@@ -2,10 +2,13 @@
 import functools
 import json
 import os
+from pathlib import Path
 import re
 
 import engine16
 import heart_faq
+import handbook17
+from clinical_search import PRIVATE
 
 
 def enabled():
@@ -19,10 +22,17 @@ def library():
 
 def answer(api, question, allowed, role):
     unavailable = {"answer": "در منابع قلب و عروق موجود، اطلاعات کافی برای پاسخ معتبر پیدا نکردم.", "limited": True}
-    query, candidates = api.clinical_search.retrieve(api.intent15.normalize_query(question))
-    candidates = [doc for doc in candidates
-                  if (doc["source"], doc["text"]) in library()
-                  and (allowed is None or api.reference_label(doc) in allowed)]
+    normalized = api.intent15.normalize_query(question)
+    query, candidates = api.clinical_search.retrieve(normalized)
+    candidates = [doc for doc in candidates if (doc["source"], doc["text"]) in library()]
+    if not PRIVATE.search(normalized):
+        with api.transaction() as db:
+            passages = handbook17.cardiovascular_passages(db, normalized)
+            if passages:
+                candidates = passages + candidates
+    if allowed is not None:
+        candidates = [doc for doc in candidates if api.reference_label(doc) in allowed]
+    query = query or normalized
     candidates = engine16.rank(candidates, engine16.drugs(question))[:4]
     if not candidates:
         return unavailable
