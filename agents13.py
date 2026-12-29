@@ -146,7 +146,7 @@ def tick(api):
         metering.job_id.reset(job)
     with api.transaction() as db:
         if not db.execute('SELECT 1 FROM agent_jobs WHERE id=? AND lease=?',(r['id'],lease)).fetchone():return True
-        if not active(db,r['session'],r['uid'],api.now()) or api.now()-now>=55 or api.now()-r['created']>150:
+        if not active(db,r['session'],r['uid'],api.now()) or api.now()-now>=205 or api.now()-r['created']>450:
             error='expired'
         if error:
             retry=error in ('TimeoutError','OperationalError','ConnectionError') and not r['attempts'] and tool not in ('clinical','verify')

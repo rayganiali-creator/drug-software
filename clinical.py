@@ -1,5 +1,6 @@
 """Local pilot triage. Never forward patient narratives to an external model."""
 import re
+import symptoms26
 import cv_evidence as cv
 import interactions as ddi
 
@@ -49,6 +50,9 @@ def assess(q, prior=None, saved=()):
     t=norm(q)
     has=lambda pattern:re.search(pattern,t)
     names=ddi.mentioned(q)
+    if symptoms26.emergency(q) or (prior and prior.get('intent')=='headache'
+            and symptoms26.emergency('سردرد '+q) and not symptoms26.anchors(q)):
+        return reply('headache_alarm',1,'سردرد همراه علامت هشدار',DANGER,[symptoms26.NHS])
     oxygen=has(r"(?:اشباع اکسیژن|اکسیژن خونم|اکسیژنم|spo2)(?: شده| روی| الان)? (\d{2,3})\b")
     if oxygen and 0<int(oxygen[1])<=92:
         return reply("hypoxia",1,"اشباع اکسیژن پایین",DANGER,["https://www.england.nhs.uk/coronavirus/wp-content/uploads/sites/52/2020/06/C0445-remote-monitoring-in-primary-care-jan-2021-v1.1.pdf"])

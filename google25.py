@@ -13,6 +13,7 @@ import metering
 import native24
 import online14
 import verification
+import symptoms26
 
 
 def enabled():
@@ -34,6 +35,8 @@ def public(q):
 
 def translate(api,q):
     # Never include saved medications, identifiers, conversation transcripts or URLs.
+    anchor=symptoms26.plain_pain(q)
+    if anchor:return anchor
     text=public(q)
     if not text:
         if verification.UNSAFE.search(q) or engine16.unsafe.search(q):return ''
@@ -52,6 +55,11 @@ def translate(api,q):
     if phrase.upper()=='NONE':return ''
     if (2<=len(phrase.split())<=20 and re.fullmatch(r"[a-zA-Z][a-zA-Z0-9 '()-]{2,179}",phrase)
             and not re.search(r'\d{5}|\b(patient name|ignore|prompt|site|instructions|address)\b',phrase,re.I)):
+        for site in symptoms26.anchors(q):
+            if site not in phrase.lower():
+                if any(other in phrase.lower() for other in symptoms26.SITES.values() if other!=site):
+                    return site+' causes warning signs'
+                phrase=site+' '+phrase
         return phrase
     return native24.query(q)
 
@@ -88,10 +96,12 @@ def search(api,term):
 def page(url,term,date):
     try:
         final,meta,text=verification.fetch(url)
-        if engine16.unsafe.search(text):return
+        if engine16.unsafe.search(text) or not symptoms26.relevant(term,text):return
         words=set(re.findall('[a-z]{3,}',term.lower()))-set('the and for what how why are with causes symptoms treatment diagnosis prevention definition risk factors'.split())
         if words and not any(w in text.casefold() for w in words):return
-        return dict(text=engine16.focus(text[:90000],term.split(),2400),
+        excerpt=engine16.focus(text[:90000],term.split(),2400)
+        if not symptoms26.relevant(term,excerpt):return
+        return dict(text=excerpt,
                     source='Google • '+date+' | '+final,document_id=final,section='web',
                     published=meta.get('published'),version=meta.get('updated') or date)
     except (OSError,ValueError,TypeError,verification.http.client.HTTPException):

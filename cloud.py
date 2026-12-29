@@ -75,7 +75,7 @@ def application(env, start):
     path = env.get("PATH_INFO", "")
     if env.get("REQUEST_METHOD") == "GET" and path == "/version":
         start("200 OK", [("Content-Type", "application/json"), ("Cache-Control", "no-store")])
-        return [json.dumps(dict(release="care-google-v25",
+        return [json.dumps(dict(release="care-symptoms-v26",
                                 google_search_configured=server.google25.enabled(),
                                 deepseek_web_configured=server.native24.enabled(),
                                 monthly_questions=server.source_manager.monthly_cap())).encode()]
