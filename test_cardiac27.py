@@ -15,14 +15,18 @@ class CardiacLocal(unittest.TestCase):
 
     @patch.dict(os.environ, AI_CARDIAC_LOCAL="1", AI_SIMPLE_MODEL="gpt-4.1-nano",
                 AI_URL="https://example.org/chat", AI_KEY="unit",
-                AI_MODEL="deepseek-flash", AI_RESEARCH_MODEL="gpt-4.1-nano")
+                AI_MODEL="deepseek-flash", AI_RESEARCH_MODEL="gpt-4.1-nano",
+                AI_SERVICE_CAP="0", AI_ANSWER_TOKENS="256")
     def test_only_deepseek_with_verified_excerpt(self):
         heart_faq.install()
+        with server.transaction() as db:
+            db.execute("UPDATE ai_policy SET cap=0")
         answer = "وارفارین یک داروی ضدانعقاد است."
 
         def request(method, path, body, headers):
             payload = json.loads(body)
             self.assertEqual(payload["model"], "deepseek-flash")
+            self.assertNotIn("max_tokens", payload)
             evidence = json.loads(payload["messages"][-1]["content"])["evidence"]
             index = next(i for i, excerpt in evidence.items() if "وارفارین" in excerpt)
             response = dict(ids=[int(index)], answer=answer, conflict=False,
@@ -105,3 +109,25 @@ class CardiacLocal(unittest.TestCase):
             self.assertEqual(urgent["urgency_level"], 1)
             self.assertIn("۱۱۵", urgent["answer"])
             model.assert_called_once()
+
+    @patch.dict(os.environ, AI_CARDIAC_LOCAL="1")
+    def test_deepseek_can_search_for_additional_evidence(self):
+        initial = "وارفارین یک داروی ضدانعقاد است."
+        found = "برای سنجش اثر درمان، پایش INR اهمیت دارد."
+        with server.transaction() as db:
+            cardiac27.handbook17.import_cardiovascular(db, initial + "\n" + found + "\n")
+
+        def completion(messages, tokens):
+            request = json.loads(messages[-1]["content"])
+            evidence = request["evidence"]
+            if not any(found in line for line in evidence.values()):
+                self.assertTrue(request["search_available"])
+                return json.dumps({"search": ["پایش INR"]})
+            index = int(next(i for i, line in evidence.items() if found in line))
+            return json.dumps(dict(ids=[index], answer=found,
+                                   claims=[dict(id=index, sentence=found, quote=found)]))
+
+        with patch.object(server, "model_completion", side_effect=completion) as model:
+            result = self.call("patient", "ask", {"question": "وارفارین چیست؟"})
+            self.assertEqual(result["answer"], found, result)
+            self.assertEqual(model.call_count, 2)

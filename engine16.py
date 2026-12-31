@@ -32,7 +32,7 @@ def current(d):
         return 0<=(dt.date.today()-date).days<=1826
     except (ValueError,TypeError,KeyError):return False
 
-def rank(items,terms):
+def rank(items,terms, *, limit=5):
     ranked=[]
     seen=set()
     for pos,d in enumerate(items):
@@ -44,7 +44,7 @@ def rank(items,terms):
         seen.add(key)
         hits=sum(t.lower() in body.lower() for t in terms if len(t)>2)
         ranked.append((hits,int(current(d)), -pos,d))
-    return [d for *_,d in sorted(ranked,reverse=True)[:5]]
+    return [d for *_,d in sorted(ranked,reverse=True)[:limit]]
 
 def options(q):
     clean=public(q)

@@ -29,7 +29,7 @@ def quota(db,uid,ts):
                 used=used,remaining=max(0,cap-used),global_left=max(0,source_manager.monthly_cap()-(count[0] if count else 0)))
 
 
-def reserve(api,payload):
+def reserve(api,payload, *, unlimited=False):
     uid,feature=identity.get()
     ts=api.now()
     question=job_id.get() or question_id.get() or os.urandom(16).hex()
@@ -39,17 +39,24 @@ def reserve(api,payload):
         raise api.Error(413)
     key=hashlib.sha256(encoded).hexdigest()
     with api.transaction() as db:
-        q=quota(db,uid,ts)
-        period=q['start'][:7]
+        period = datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m")
         db.execute("DELETE FROM ai_meter WHERE state='pending' AND created<?",(ts-210,))
         existing=db.execute("SELECT 1 FROM ai_meter WHERE uid=? AND period=? AND question_id=?", (uid,period,question)).fetchone()
-        recent=db.execute("SELECT 1 FROM ai_meter WHERE uid=? AND fingerprint=? AND created>?",(uid,key,ts-30)).fetchone()
-        pending=db.execute("SELECT COUNT(DISTINCT question_id) FROM ai_meter WHERE uid=? AND period=? AND state='pending' AND NOT EXISTS (SELECT 1 FROM ai_meter m WHERE m.uid=ai_meter.uid AND m.period=ai_meter.period AND m.question_id=ai_meter.question_id AND m.state='done')",(uid,period)).fetchone()[0]
-        if recent or (not existing and (pending>=q['remaining'] or not q['global_left'])):
+        recent=db.execute(
+            "SELECT 1 FROM ai_meter WHERE uid=? AND fingerprint=? AND created>? AND (?=0 OR state='pending')",
+            (uid,key,ts-30,int(unlimited)),
+        ).fetchone()
+        if recent:
             err=api.Error(429)
-            err.reason=('global' if not q['global_left'] else 'account' if not q['remaining']
-                        else 'repeat' if recent else 'pending')
+            err.reason='repeat'
             raise err
+        if not unlimited and not existing:
+            q=quota(db,uid,ts)
+            pending=db.execute("SELECT COUNT(DISTINCT question_id) FROM ai_meter WHERE uid=? AND period=? AND state='pending' AND NOT EXISTS (SELECT 1 FROM ai_meter m WHERE m.uid=ai_meter.uid AND m.period=ai_meter.period AND m.question_id=ai_meter.question_id AND m.state='done')",(uid,period)).fetchone()[0]
+            if pending>=q['remaining'] or not q['global_left']:
+                err=api.Error(429)
+                err.reason='global' if not q['global_left'] else 'account' if not q['remaining'] else 'pending'
+                raise err
         db.execute("UPDATE ai_meter SET fingerprint=hex(randomblob(24)) WHERE uid=? AND fingerprint=?",(uid,key))
         db.execute("INSERT INTO ai_meter(uid,period,fingerprint,created,feature,model,state,job_id,question_id) VALUES(?,?,?,?,?,?,'pending',?,?)",(uid,period,key,ts,feature,payload['model'],job_id.get(),question))
         if not existing:

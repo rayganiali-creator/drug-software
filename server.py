@@ -648,7 +648,8 @@ def answer(db, me, q, session, *, excerpt=False, direct=False):
 def model_completion(messages, max_tokens):
     endpoint, key, model = (os.getenv(k, "") for k in ("AI_URL", "AI_KEY", "AI_MODEL"))
     feature=metering.identity.get()[1]
-    if engine16.stage.get()=="cardiac_answer":
+    cardiac_answer = engine16.stage.get() == "cardiac_answer"
+    if cardiac_answer:
         model=cardiac27.model_name()
     elif engine16.stage.get()=="planner":
         model=os.getenv("AI_PLANNER_MODEL") or model
@@ -672,7 +673,7 @@ def model_completion(messages, max_tokens):
         or url.port not in (None, 443)
     ):
         raise Error(503)
-    if model.startswith("deepseek-") and feature in ("ask","agent.clinical","online14") and engine16.stage.get()!="planner":
+    if not cardiac_answer and model.startswith("deepseek-") and feature in ("ask","agent.clinical","online14") and engine16.stage.get()!="planner":
         budget=os.getenv("AI_ANSWER_TOKENS","")
         if budget.isascii() and budget.isdigit() and len(budget)<=5:
             max_tokens=max(max_tokens,min(16384,int(budget)))
@@ -682,14 +683,15 @@ def model_completion(messages, max_tokens):
         max_tokens=max(max_tokens,1600)
     payload = {
         "model": model,
-        "max_tokens": max_tokens,
         "stream": False,
         "messages": messages,
     }
+    if not cardiac_answer:
+        payload["max_tokens"] = max_tokens
     api=runtime_sys.modules[__name__]
     if feature=="deepseek_web":
         payload["web_search_options"]={"search_context_size":"medium"}
-    ticket=metering.reserve(api,payload)
+    ticket=metering.reserve(api,payload,unlimited=cardiac_answer)
     receipt=None
     con=None
     try:
